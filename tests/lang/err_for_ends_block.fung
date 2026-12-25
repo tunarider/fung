@@ -1,0 +1,8 @@
+# A `for` is a statement and has no value (D174): a block that is a
+# value, a function's body here, cannot end with it. It ends with the
+# value it stands for, or with `nil`.
+fn show_all(xs):
+  # expect-error: E0224
+  for x in xs: print(x) ;;
+;;
+show_all([1, 2])

@@ -1195,7 +1195,7 @@ fn elided_tail_calls_count_past_u32() {
         b.sources,
     );
     let mut t = rt.task();
-    let globals = t.world.new_globals(0);
+    let globals = t.world.new_globals(&[]);
     let mut f = super::frame::Frame::body(main, globals, 0);
     f.ip = 1;
     f.tail_calls = u32::MAX as u64;
@@ -1376,7 +1376,7 @@ fn runtime_wording_of_the_third_review() {
             "a list has no fields: only maps and modules do",
         ),
         (
-            "print(for x in 5: x ;;)",
+            "for x in 5: print(x) ;;",
             "error[E0403]: argument `xs` must be list | range | receiver, got int",
             "",
         ),
@@ -1771,7 +1771,7 @@ fn the_globals_ring_is_freed_with_the_runtime() {
         s.rt.world()
             .globals
             .iter()
-            .map(std::rc::Rc::downgrade)
+            .map(|(g, _)| std::rc::Rc::downgrade(g))
             .collect();
     assert!(!tables.is_empty());
     drop(s);

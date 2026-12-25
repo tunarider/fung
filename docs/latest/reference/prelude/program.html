@@ -166,6 +166,7 @@ error[E0803]: bad port: 70000 (want 1..65535)
 <ul>
 <li><code>use</code>나 <code>release</code>의 런타임 에러는 그대로 난다(둘 다면 <code>use</code>의 에러에 <code>release</code>의 것이 붙는다).</li>
 <li><code>release</code>가 <code>Err</code>를 돌려주면 E0606.</li>
+<li>효과 없는 함수만 넘긴 호출은 결과를 계산할 뿐이라, 문장으로 쓰면 컴파일 에러 E0234다(<a href="../language/blocks.html">블록</a>).</li>
 </ul>
 <h4>예제</h4>
 <p><strong>정상으로 끝날 때</strong></p>

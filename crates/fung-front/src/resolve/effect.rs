@@ -10,8 +10,7 @@
 //! that calls a function it is given has no effect only when the one it
 //! is given has none, so each function's summary is "pure if the
 //! functions given at these parameters are" (`Purity`). A pure native
-//! calls the argument of its parameter `f` or `pred` (the spec's names
-//! for a function parameter). Functions that call one another start as
+//! calls the arguments of its parameters typed `fn` (D175). Functions that call one another start as
 //! pure and are worked out together, until nothing changes.
 //!
 //! When unsure, a call has an effect: what can go wrong is a mistake not
@@ -164,10 +163,17 @@ impl Resolver<'_> {
                 let args = by_param(self, &sig, &n.kids[1..], &kids[1..]);
                 // The underline starts where the callee is written. The
                 // error shows the callee as written, its help the
-                // function's own name (`s = sort; s(xs)`).
+                // function's own name (`s = sort; s(xs)`). A module's
+                // member is shown as written in both: the name its
+                // function has where it was made is not in this file
+                // (`fx.sh` for `sh = pure_one`, FE87).
                 let (shown, at) = match n.kids[0].head {
                     Head::Field => (
-                        format!("{}.{name}", super::lit_str(&n.kids[0].kids[0])),
+                        format!(
+                            "{}.{}",
+                            super::lit_str(&n.kids[0].kids[0]),
+                            super::lit_str(&n.kids[0])
+                        ),
                         n.kids[0].kids[0].pos,
                     ),
                     Head::Name => (super::lit_str(&n.kids[0]).to_string(), n.kids[0].pos),
@@ -371,12 +377,7 @@ fn eval(e: &Effect, table: &HashMap<FnKey, Purity>) -> Purity {
 }
 
 /// The parameters a function from the spec marked `pure` calls: those
-/// named `f` or `pred`.
+/// typed `fn` (D175).
 pub(super) fn spec_calls(sig: &Sig) -> Vec<usize> {
-    sig.params
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| p.name == "f" || p.name == "pred")
-        .map(|(i, _)| i)
-        .collect()
+    sig.fn_params()
 }

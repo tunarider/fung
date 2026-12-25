@@ -186,7 +186,7 @@ print(f(Ok(0)))</code></pre><pre class="out err plain" data-code="2"><code>error
 3 |   Ok(0) =&gt; &quot;zero&quot;
   |   ^
   |
- help: remove one of the two arms, or join their bodies in one</code></pre></div>
+ help: move this arm above line 2: the arm there matches everything this one does and more, so the narrower one goes first</code></pre></div>
 <div class="run"><pre><code>fn f(code) = match code:
   200 | 201 =&gt; &quot;ok&quot;
   201 | 204 =&gt; &quot;no content&quot;

@@ -129,6 +129,9 @@ impl Parser<'_> {
             self.next();
             return Ok(Node::new(Head::Tuple, pos, Vec::new()));
         }
+        // Parentheses do not change the place (D177): a `return` is read
+        // here, and refused after the parse where its value is used.
+        self.return_ok = true;
         let mut first = self.expr(0)?;
         self.gap();
         if self.at(Kind::RParen) {

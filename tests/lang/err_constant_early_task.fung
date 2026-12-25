@@ -1,0 +1,8 @@
+# A constant read before its assignment ran is named whichever task reads
+# it (VM62).
+fn check(host) = "${host}:${port}"
+
+results = scope(s => await(spawn(s, () => check("a"))))
+port = 443
+print(results)
+# expect-error: E0809

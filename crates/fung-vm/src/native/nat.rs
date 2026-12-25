@@ -347,6 +347,22 @@ pub fn wrong_arg(name: &str, want: &str, v: &Value) -> Stop {
     fail("E0403", vec![s(name), s(want), Arg::Str(type_name(v))])
 }
 
+/// E0403 for an element the argument `name` refuses (D180): what a
+/// function asks of the elements it reads is asked of its argument. `of`
+/// names the elements it takes, `kind` the type of the collection given
+/// (a list, a range or a receiving end) and `held` what it holds: a
+/// type, or the value when that is what is wrong.
+pub(crate) fn wrong_item(name: &str, of: &str, kind: &str, held: &str) -> Stop {
+    fail(
+        "E0403",
+        vec![
+            s(name),
+            Arg::Str(format!("a list, range or receiver of {of}")),
+            Arg::Str(format!("a {kind} holding {held}")),
+        ],
+    )
+}
+
 /// E0403: argument `name` must be a non-empty str, showing the value
 /// given when it is the empty string (`got ""`) and the type otherwise,
 /// as [`not_count`] shows a negative int.

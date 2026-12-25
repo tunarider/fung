@@ -23,7 +23,7 @@ fn resolved(src: &str, prelude: &[&str], ropts: &ROpts) -> Resolved {
     let mut sm = SourceMap::new();
     let f = sm.add("t.fung", src);
     let (toks, _) = lex(f, src).unwrap();
-    let core = desugar(&parse(&toks).unwrap(), true).unwrap();
+    let core = desugar(&parse(&toks).unwrap()).unwrap();
     let names: Vec<String> = prelude.iter().map(|s| s.to_string()).collect();
     // The last value is kept, as desugared.
     let ropts = ROpts {
@@ -299,11 +299,21 @@ fn compile_defaults_and_type_checks() {
     let p = comp("fn f(a: int, b = a * 2) -> num = a + b");
     let f = &p.protos[0];
     // JUMPIFSET skips the default expression and its store (index 5).
+    // `a` has no CHECKTYPE: an argument the call gave is checked at the
+    // call (VM61).
     assert_eq!(
         ops(f),
-        "JUMPIFSET(5) LOADLOCAL(0) CONST(0) MUL STORELOCAL(1) CHECKTYPE(0) MOVELOCAL(0) MOVELOCAL(1) ADD CHECKRETURN(1) RETURN"
+        "JUMPIFSET(5) LOADLOCAL(0) CONST(0) MUL STORELOCAL(1) MOVELOCAL(0) MOVELOCAL(1) ADD CHECKRETURN(1) RETURN"
     );
     assert_eq!(f.types, [vec!["int".to_string()], vec!["num".to_string()]]);
+    assert_eq!((f.param_pos[0].col, f.param_pos[1].col), (6, 14));
+    // A default is checked as it is filled, inside what JUMPIFSET skips.
+    let p = comp("fn g(n) = n\nfn f(a, b: int = g(a)) = a + b");
+    assert_eq!(
+        ops(&p.protos[1]),
+        "JUMPIFSET(6) LOADGLOBAL(0) LOADLOCAL(0) CALL(1) STORELOCAL(1) CHECKTYPE(1) MOVELOCAL(0) MOVELOCAL(1) ADD RETURN"
+    );
+    assert_eq!(p.protos[1].body, 6);
     assert_eq!(f.return_type, 1);
     assert_eq!((f.params[0].ty, f.params[1].ty), (0, -1));
     assert!(f.params[1].has_default && !f.params[0].has_default);
@@ -438,14 +448,14 @@ fn many_arguments_and_parameters_compile() {
 
 #[test]
 fn check_type_carries_the_parameter_position() {
-    let p = comp("fn f(_a,\n  b: int) = b");
-    let f = &p.protos[0];
+    let p = comp("fn g() = 1\nfn f(_a,\n  b: int = g()) = b");
+    let f = &p.protos[1];
     let i = f
         .code
         .iter()
         .position(|i| i.op() == Op::CheckType)
         .expect("no CHECKTYPE emitted");
-    assert_eq!((f.pos[i].line, f.pos[i].col), (2, 3));
+    assert_eq!((f.pos[i].line, f.pos[i].col), (3, 3));
 }
 
 // ---- collections and patterns (M4) ----
@@ -691,7 +701,7 @@ fn bytecode(src: &str) -> String {
     let (toks, _) = lex(f, src).unwrap();
     let names = builtins().prelude_names();
     let r = resolve(
-        &desugar(&parse(&toks).unwrap(), true).unwrap(),
+        &desugar(&parse(&toks).unwrap()).unwrap(),
         &names,
         &ROpts {
             keep_value: true,
@@ -997,11 +1007,11 @@ fn branches_and_captures_let_go_where_they_start() {
     // what only the other reads.
     let got = fn_ops(
         "fn f(flag):\n  (tx, rx) = channel(1)\n  if flag:\n    send(tx, 1)\n  else:\n    \
-         for x in rx: x ;;\n  ;;\n;;",
+         for x in rx: print(x) ;;\n  ;;\n  nil\n;;",
         "f",
     );
-    assert_eq!(got[4..7], ["MOVELOCAL 0", "JUMPIFFALSE 11", "CLEARLOCAL 2"]);
-    assert_eq!(got[11], "CLEARLOCAL 1");
+    assert_eq!(got[4..7], ["MOVELOCAL 0", "JUMPIFFALSE 12", "CLEARLOCAL 2"]);
+    assert_eq!(got[12], "CLEARLOCAL 1");
     // The capture is the last read of `tx`.
     let got = fn_ops(
         "fn f(s):\n  (tx, rx) = channel(1)\n  [spawn(s, () => send(tx, 1)), recv(rx)]\n;;",
@@ -1022,6 +1032,46 @@ fn branches_and_captures_let_go_where_they_start() {
     // Quiet: the base case returns at once.
     let got = fn_ops("fn f(n, y) = n == 0 then y else f(n - 1, y)", "f");
     assert!(!got.iter().any(|o| o.starts_with("CLEARLOCAL")), "{got:?}");
+}
+
+/// A branch that ends the frame is quiet, and lets go of nothing, when
+/// it only reads names and builds values (D182): nothing there can see a
+/// value go. An operator can: `+` and `"${…}"` extend a string or a list
+/// they alone hold in place, so a branch with one lets go of the dead
+/// subject first, as a branch with a call does. Without it the subject
+/// kept the string shared and every `+` copied it (VM60).
+#[test]
+fn a_quiet_branch_only_reads_and_builds_values() {
+    let lets_go = |src: &str, name: &str| {
+        fn_ops(src, name)
+            .iter()
+            .filter(|o| o.starts_with("CLEARLOCAL"))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    // `st` is slot 0: dead once the pattern took it apart
+    for src in [
+        "fn step(st, x):\n  match st:\n    (text, n) => (text + x, n + 1)\n  ;;\n;;",
+        "fn step(st, x) = match st: {text, n} => {text: \"${text}${x}\", n: n} ;;",
+        "fn step(st, x) = match st: Normal(buf) => Normal(buf + x); other => other ;;",
+        "fn step(st, x) = match st: (xs, n) => xs[n..] + x ;;",
+        "fn step(st, x) = match st: (a, b) => a == b or x ;;",
+        "fn step(st, x) = match st: (a, _) => -a + x ;;",
+    ] {
+        assert!(
+            lets_go(src, "step").contains(&"CLEARLOCAL 0".to_string()),
+            "{src}"
+        );
+    }
+    // reads, literals and built values see nothing: the return lets go
+    for src in [
+        "fn pick(st, x) = match st: (a, b) => (b, [a, x], {k: 'done, v: 1.5}) ;;",
+        "fn pick(st, x) = match st: (a, _) => a; _ => Err((x, \"no\", nil, true, 2s)) ;;",
+        "fn pick(st, x):\n  match st:\n    (a, _) => return a\n    _ => return x\n  ;;\n;;",
+        "fn pick(st, x) = match st: (a, b) => a then b else y => [x, y] ;;",
+    ] {
+        assert_eq!(lets_go(src, "pick"), Vec::<String>::new(), "{src}");
+    }
 }
 
 /// A call that passes every parameter by position starts past the
@@ -1065,7 +1115,7 @@ fn the_dump_names_locals_parameters_and_captures() {
         &b[from..],
         "== scale ==\n\
          params:   x, by: int = ?, ...rest\n\
-         0000  1:1   JUMPIFSET    3 1    ; by\n\
+         0000  1:1   JUMPIFSET    4 1    ; by\n\
          0001  1:23  CONST        0    ; 2\n\
          0002  1:1   STORELOCAL   1    ; by\n\
          0003  1:13  CHECKTYPE    1 0    ; by: int\n\
@@ -1136,7 +1186,7 @@ fn the_proto_dump_shows_every_table() {
     let (toks, _) = lex(f, src).unwrap();
     let names = builtins().prelude_names();
     let r = resolve(
-        &desugar(&parse(&toks).unwrap(), true).unwrap(),
+        &desugar(&parse(&toks).unwrap()).unwrap(),
         &names,
         &ROpts::default(),
     )
@@ -1185,9 +1235,9 @@ fn the_proto_dump_shows_every_table() {
          \x20  0  int\n\
          functions:\n\
          \x20  0  <lambda>\n\
-         body: 0003\n\
+         body: 0004\n\
          code:\n\
-         0000  1:1   JUMPIFSET    3 1    ; by\n\
+         0000  1:1   JUMPIFSET    4 1    ; by\n\
          0001  1:23  CONST        0    ; 2\n\
          0002  1:1   STORELOCAL   1    ; by\n\
          0003  1:13  CHECKTYPE    1 0    ; by: int\n\

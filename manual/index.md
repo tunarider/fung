@@ -82,7 +82,7 @@ match logs:
 <h3>핵심은 작게, 나머지는 fung으로</h3>
 <p>언어 핵심은 최소한의 값 연산과 원시 연산만 가진다. <code>take</code>·<code>sum</code>·<code>conc.pmap</code>·<code>cli.parse</code>, 그리고 HTTP 프로토콜 같은 것은 fung으로 작성해 실행 파일에 넣었다. Rust로 쓰는 것은 바깥세상과의 다리(파일·소켓·TLS·프로세스)와 성능이 필요한 안쪽 루프(JSON 파싱, 정규식)뿐이다. prelude에는 확실한 것만 두고, 나머지는 <code>import</code>하는 모듈로 둔다.</p>
 <h3>같은 일을 하는 방법은 하나다</h3>
-<p>주석은 <code>#</code>만, 문자열은 보간이 되는 <code>"…"</code>와 원시 <code>`…`</code>로 역할이 나뉘고, 맵 키는 항상 문자열이다. 반복은 <code>map</code>·<code>filter</code>·<code>fold</code>(와 그 설탕인 <code>for</code>), 꼬리 재귀뿐이고 <code>while</code>은 없다.</p>
+<p>주석은 <code>#</code>만, 문자열은 보간이 되는 <code>"…"</code>와 원시 <code>`…`</code>로 역할이 나뉘고, 맵 키는 항상 문자열이다. 반복은 <code>map</code>·<code>filter</code>·<code>fold</code>·<code>each</code>(와 <code>each</code>의 설탕인 문장 <code>for</code>), 꼬리 재귀뿐이고 <code>while</code>은 없다.</p>
 <h3>예외 조항을 줄인다</h3>
 <p>"이때는 이렇고 저때는 저렇다"는 규칙이 적어야 한다. 편의를 위한 특례를 더하기보다 규칙 하나에서 결과가 따라 나오게 한다. 예를 들어 클로저 규칙은 "함수는 만들어질 때 보이는 변수의 값을 복사한다" 하나뿐이고, 최상위 함수든 람다든 같다.</p>
 

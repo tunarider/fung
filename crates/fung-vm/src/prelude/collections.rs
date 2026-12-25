@@ -651,17 +651,19 @@ fn all_fn(t: &mut Task<'_>, mut a: Args) -> Result<Flow, Stop> {
 fn flatten_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
     nat::check_items(&a[0], "flatten")?;
     nat::limit_elements(&a[0])?;
+    let kind = crate::value::type_name(&a[0]);
     if let Value::List(xs) = &a[0] {
         let mut total: u64 = 0;
         for x in xs.iter() {
-            total = total.saturating_add(spliced_len(x)?);
+            total = total.saturating_add(spliced_len(x, &kind)?);
         }
         nat::check_len(total)?;
     }
-    struct Flatten(ListBuilder);
+    struct Flatten(ListBuilder, String);
     impl Collect for Flatten {
         fn item(&mut self, x: Value) -> Result<bool, Stop> {
-            nat::check_len((self.0.len() as u64).saturating_add(spliced_len(&x)?))?;
+            let n = spliced_len(&x, &self.1)?;
+            nat::check_len((self.0.len() as u64).saturating_add(n))?;
             match &x {
                 Value::List(inner) => inner.iter().for_each(|v| self.0.push(v.clone())),
                 Value::Range(r) => {
@@ -678,26 +680,25 @@ fn flatten_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
             Ok(Flow::Done(Value::List(Rc::new(out))))
         }
     }
-    drain_with(t, Cursor::new(&a[0]), Flatten(ListBuilder::default()))
+    drain_with(t, Cursor::new(&a[0]), Flatten(ListBuilder::default(), kind))
 }
 
-/// How many elements `flatten` splices from `x`: a list's or a range's,
-/// else E0506 (D77).
-fn spliced_len(x: &Value) -> Result<u64, Stop> {
+/// How many elements `flatten` splices from `x`: a list's or a range's.
+/// Another element of the collection (of type `kind`) is a wrong
+/// argument (E0403, D77, D180).
+fn spliced_len(x: &Value, kind: &str) -> Result<u64, Stop> {
     match x {
         Value::List(l) => Ok(l.len() as u64),
         Value::Range(r) => Ok(u64::try_from(r.len()).unwrap_or(u64::MAX)),
-        _ => Err(Stop::Error(Box::new(
-            fung_front::diag::error(
-                "E0506",
-                crate::vm::no_pos(),
-                vec![
-                    fung_front::diag::Arg::Str("flatten an element of type".into()),
-                    fung_front::diag::Arg::Str(crate::value::type_name(x)),
-                ],
-            )
-            .with_help("every element of `flatten`'s list is a list or a range; put a single value in a list: `[x]`"),
-        ))),
+        _ => {
+            let held = crate::value::type_name(x);
+            let Stop::Error(d) = nat::wrong_item("xs", "lists or ranges", kind, &held) else {
+                unreachable!("wrong_item is an error")
+            };
+            Err(Stop::Error(Box::new(d.with_help(
+                "every element of `flatten`'s list is a list or a range; put a single value in a list: `[x]`",
+            ))))
+        }
     }
 }
 
@@ -888,7 +889,7 @@ fn reverse_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
 
 /// `sum(xs)`: 0 when empty, else the elements added by `+` from the
 /// first. Only numbers and durations (D82): text is `join`ed and lists are
-/// `flatten`ed, and another element is E0506.
+/// `flatten`ed, and another element is a wrong argument (E0403, D180).
 fn sum_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
     nat::check_items(&a[0], "sum")?;
     if let Value::Range(r) = &a[0] {
@@ -896,21 +897,20 @@ fn sum_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
     }
     struct Sum {
         acc: Option<Value>,
+        kind: String,
     }
     impl Collect for Sum {
         fn item(&mut self, x: Value) -> Result<bool, Stop> {
             if !matches!(x, Value::Int(_) | Value::Float(_) | Value::Dur(_)) {
-                return Err(Stop::Error(Box::new(
-                    fung_front::diag::error(
-                        "E0506",
-                        crate::vm::no_pos(),
-                        vec![
-                            fung_front::diag::Arg::Str("sum".into()),
-                            fung_front::diag::Arg::Str(crate::value::type_name(&x)),
-                        ],
-                    )
-                    .with_help("`sum` adds numbers and durations; join text with `join`, lists with `flatten`"),
-                )));
+                let held = crate::value::type_name(&x);
+                let Stop::Error(d) =
+                    nat::wrong_item("xs", "numbers or durations", &self.kind, &held)
+                else {
+                    unreachable!("wrong_item is an error")
+                };
+                return Err(Stop::Error(Box::new(d.with_help(
+                    "`sum` adds numbers and durations; join text with `join`, lists with `flatten`",
+                ))));
             }
             self.acc = Some(match self.acc.take() {
                 None => x,
@@ -922,7 +922,8 @@ fn sum_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
             Ok(Flow::Done(self.acc.take().unwrap_or(Value::Int(0))))
         }
     }
-    drain_with(t, Cursor::new(&a[0]), Sum { acc: None })
+    let kind = crate::value::type_name(&a[0]);
+    drain_with(t, Cursor::new(&a[0]), Sum { acc: None, kind })
 }
 
 /// A range's sum without walking it, the same as `+` folded from its

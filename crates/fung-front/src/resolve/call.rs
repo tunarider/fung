@@ -44,6 +44,21 @@ pub struct Sig {
 pub const NAMELESS: &str = "the function";
 
 impl Sig {
+    /// The parameters typed `fn`: those a function of the spec marked
+    /// `pure` calls (D175), by index.
+    pub fn fn_params(&self) -> Vec<usize> {
+        self.params
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| {
+                p.types
+                    .as_ref()
+                    .is_some_and(|ts| ts.iter().any(|t| t == "fn"))
+            })
+            .map(|(i, _)| i)
+            .collect()
+    }
+
     /// A parameter list as `spec/builtins.txt` writes it: `xs, sep=?`,
     /// `...args`, `d: dur`, `cut: str | nil=?`, or nothing.
     pub fn parse(list: &str) -> Sig {
@@ -260,8 +275,8 @@ impl Resolver<'_> {
         sig
     }
 
-    /// Notes the top-level names whose one binding is visibly a function
-    /// (D110), before the top-level fns are resolved: a fn reads the
+    /// Notes the top-level names whose one binding `name = …` is visibly a
+    /// function (D110, D178), before the top-level fns are resolved: a fn reads the
     /// file's constants when called, so its calls of one are checked too.
     /// In order, so a name bound to an earlier such name is known. Not in
     /// the REPL, where a later input may bind the name again.
@@ -273,41 +288,36 @@ impl Resolver<'_> {
             if k.head != Head::Let {
                 continue;
             }
-            let mut pairs = Vec::new();
-            bound_values(&k.kids[0], &k.kids[1], None, &mut pairs);
-            for (name, value, _) in pairs {
-                let Some(&slot) = self.slots.get(name) else {
-                    continue;
-                };
-                if let Some(known) = self.function_value(value, None) {
-                    self.global_sigs.insert(slot, known);
-                }
+            let Some(&slot) = bound_name(&k.kids[0]).and_then(|name| self.slots.get(name)) else {
+                continue;
+            };
+            if let Some(known) = self.function_value(&k.kids[1], None) {
+                self.global_sigs.insert(slot, known);
             }
         }
     }
 
-    /// Notes what the names an assignment binds hold when it is visibly a
-    /// function (D110): a call through one is checked as the function's
-    /// own call is, in every block. `target` and `value` as written, `got`
-    /// the value resolved.
+    /// Notes what the name an assignment `name = …` binds holds when it
+    /// is visibly a function (D110, D178): a call through it is checked
+    /// as the function's own call is, in every block. `target` and
+    /// `value` as written, `got` the value resolved.
     pub(super) fn note_bound_functions(&mut self, target: &Node, value: &Node, got: &Node) {
-        let mut pairs = Vec::new();
-        bound_values(target, value, Some(got), &mut pairs);
-        for (name, value, got) in pairs {
-            let Some(known) = self.function_value(value, got) else {
-                continue;
-            };
-            let Some(b) = self.cur_block().names.get(name).copied() else {
-                continue;
-            };
-            if self.cur_block().file {
-                if self.opts.redefine {
-                    continue;
-                }
-                self.global_sigs.insert(b.index, known.clone());
+        let Some(name) = bound_name(target) else {
+            return;
+        };
+        let Some(known) = self.function_value(value, Some(got)) else {
+            return;
+        };
+        let Some(b) = self.cur_block().names.get(name).copied() else {
+            return;
+        };
+        if self.cur_block().file {
+            if self.opts.redefine {
+                return;
             }
-            self.cur_block().sigs.insert(name.to_string(), known);
+            self.global_sigs.insert(b.index, known.clone());
         }
+        self.cur_block().sigs.insert(name.to_string(), known);
     }
 
     /// The function `value` (as written; `got` resolved, or `None` before
@@ -380,7 +390,7 @@ impl Resolver<'_> {
         // literals written as arguments, not what a name holds (D164)
         let wrong = wrong.or_else(|| {
             let (_, sig) = known.as_ref()?;
-            super::annot::argument_error(sig, &n.kids[1..])
+            super::annot::argument_error(sig, &n.kids[1..], &|name| self.kept.get(name))
         });
         self.note_call(n, &kids, known, wrong.is_some());
         self.errs.extend(wrong);
@@ -440,28 +450,11 @@ impl Resolver<'_> {
     }
 }
 
-/// The names `target` binds whose values are written in `value`, each
-/// with that value (and the value resolved, when `got` is): the name of
-/// `f = …`, the names of a tuple or list pattern over a literal of the
-/// same shape (`(f, g) = (x => x, len)`).
-pub(super) fn bound_values<'n>(
-    target: &'n Node,
-    value: &'n Node,
-    got: Option<&'n Node>,
-    out: &mut Vec<(&'n str, &'n Node, Option<&'n Node>)>,
-) {
-    match (target.head, value.head) {
-        (Head::Name | Head::Pbind, _) if !matches!(lit_str(target), "" | "_") => {
-            out.push((lit_str(target), value, got));
-        }
-        (Head::Ptuple, Head::Tuple) | (Head::Plist, Head::List)
-            if target.kids.len() == value.kids.len()
-                && got.is_none_or(|g| g.kids.len() == value.kids.len()) =>
-        {
-            for (i, (t, v)) in target.kids.iter().zip(&value.kids).enumerate() {
-                bound_values(t, v, got.map(|g| &g.kids[i]), out);
-            }
-        }
-        _ => {}
-    }
+/// The name `target` binds when it is a name: `f` of `f = …`. Only a
+/// direct binding says what a name holds (D178): a name a pattern takes
+/// out of a value is found by matching, which is the run's to do.
+fn bound_name(target: &Node) -> Option<&str> {
+    matches!(target.head, Head::Name | Head::Pbind)
+        .then(|| lit_str(target))
+        .filter(|name| !matches!(*name, "" | "_"))
 }

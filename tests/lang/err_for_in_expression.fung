@@ -1,0 +1,5 @@
+# A `for` is a statement and has no value (D174): no expression starts
+# with it. A list is built with `map`.
+xs = [1, 2]
+# expect-error: E0110
+ys = for x in xs: x * 2 ;;

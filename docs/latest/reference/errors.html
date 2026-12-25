@@ -86,13 +86,13 @@
 <div class="run"><pre><code>fn backoff(n: int) = n * 2
 arg = trim(&quot; 3 &quot;)
 print(backoff(arg))</code></pre><pre class="out err plain" data-code="1"><code>error[E0403]: argument `n` must be int, got str
-  --&gt; example.fung:1:12
+  --&gt; example.fung:3:14
   |
-1 | fn backoff(n: int) = n * 2
-  |            ^
+3 | print(backoff(arg))
+  |              ^
   |
+  note: `n` is a parameter of `backoff`, declared at example.fung:1
  call path (innermost first):
-   example.fung:1 backoff
    example.fung:3 &lt;entry&gt;</code></pre></div>
 <p>메시지는 위에서부터 이렇게 읽는다.</p>
 <ol>
@@ -127,7 +127,7 @@ print(len(fiels))</code></pre><pre class="out err plain" data-code="2"><code>err
 </table>
 <p><code>fung check</code>는 실행하지 않고 컴파일 단계만 검사하므로 종료 코드 2의 에러만 찾는다. 값에 달린 것(변수에 담겨 온 값의 타입, 0으로 나누기, 없는 키)은 실행해야 드러난다.</p>
 <h2 id="index">찾아보기</h2>
-<div class="error-index"><a href="#E0101"><code>E0101</code> unexpected character %q</a><a href="#E0102"><code>E0102</code> malformed number %q</a><a href="#E0103"><code>E0103</code> invalid escape %s in string</a><a href="#E0104"><code>E0104</code> unterminated string</a><a href="#E0105"><code>E0105</code> malformed duration %q</a><a href="#E0106"><code>E0106</code> `\u{%s}` is not a Unicode scalar value</a><a href="#E0110"><code>E0110</code> unexpected %s</a><a href="#E0111"><code>E0111</code> comparison operators cannot be chained</a><a href="#E0112"><code>E0112</code> expected %s, found %s</a><a href="#E0113"><code>E0113</code> duplicate key `%s` in a map literal or pattern</a><a href="#E0114"><code>E0114</code> test must be at the top level</a><a href="#E0115"><code>E0115</code> expression nesting too deep (limit %d)</a><a href="#E0116"><code>E0116</code> argument `%s` given twice</a><a href="#E0117"><code>E0117</code> `%s()` has no arguments</a><a href="#E0118"><code>E0118</code> a range cannot be an operand of another range</a><a href="#E0119"><code>E0119</code> parameter `%s` is bound twice</a><a href="#E0120"><code>E0120</code> a required parameter cannot follow an optional one</a><a href="#E0121"><code>E0121</code> a tag takes its values by position, not by name</a><a href="#E0122"><code>E0122</code> a string with `${…}` cannot be %s</a><a href="#E0123"><code>E0123</code> `_` cannot be a named argument</a><a href="#E0124"><code>E0124</code> an anonymous function cannot be written with `=`</a><a href="#E0125"><code>E0125</code> `%s` binds looser than `..`, so it cannot be an end of a slice</a><a href="#E0126"><code>E0126</code> a positional argument cannot follow a named one</a><a href="#E0127"><code>E0127</code> `??` and `|&gt;` cannot be mixed without parentheses</a><a href="#E0128"><code>E0128</code> a symbol is not written with an uppercase letter: `'%s`</a><a href="#E0129"><code>E0129</code> `$` in a string must start `${…}` or be written `\$`</a><a href="#E0130"><code>E0130</code> a type annotation has no element type</a><a href="#E0131"><code>E0131</code> this statement comes after `return`, so it never runs</a><a href="#E0132"><code>E0132</code> `return` used as a value</a><a href="#E0133"><code>E0133</code> a spread `...` cannot stand %s</a><a href="#E0134"><code>E0134</code> `%s` is not a keyword in fung</a><a href="#E0135"><code>E0135</code> number %q is out of range</a><a href="#E0136"><code>E0136</code> a statement after another cannot begin its line with `-`</a><a href="#E0204"><code>E0204</code> undefined name `%s`</a><a href="#E0205"><code>E0205</code> cannot assign to `%s` here: it is bound outside this block</a><a href="#E0206"><code>E0206</code> `%s` is not visible here: it was defined inside a block</a><a href="#E0208"><code>E0208</code> local function `%s` is defined later in this block</a><a href="#E0209"><code>E0209</code> cannot reassign `%s`: it is a function or an imported name</a><a href="#E0210"><code>E0210</code> function `%s` is defined twice</a><a href="#E0211"><code>E0211</code> %s %s</a><a href="#E0212"><code>E0212</code> unknown type `%s`</a><a href="#E0213"><code>E0213</code> return inside a for body</a><a href="#E0214"><code>E0214</code> `?` outside a function</a><a href="#E0215"><code>E0215</code> `_` can only be a call argument or a pattern</a><a href="#E0216"><code>E0216</code> alternatives of a pattern must bind the same names</a><a href="#E0217"><code>E0217</code> type `%s` is defined twice</a><a href="#E0218"><code>E0218</code> type `%s` refers to itself</a><a href="#E0219"><code>E0219</code> type aliases must be at the top level</a><a href="#E0220"><code>E0220</code> `?` inside a for body</a><a href="#E0221"><code>E0221</code> name `%s` is bound twice in one pattern</a><a href="#E0222"><code>E0222</code> `%s` is a built-in type and cannot be a type alias</a><a href="#E0223"><code>E0223</code> `if` without `else` used as a value: it is nil when the condition is false</a><a href="#E0224"><code>E0224</code> a block used as a value %s, so the value is nil</a><a href="#E0225"><code>E0225</code> `%s` starts with an uppercase letter, so it is a tag and cannot name a variable</a><a href="#E0226"><code>E0226</code> `?` inside a lambda given to %s</a><a href="#E0227"><code>E0227</code> `_` in a call on the right of `|&gt;`</a><a href="#E0228"><code>E0228</code> the rest parameter `...%s` is always a list</a><a href="#E0229"><code>E0229</code> `%s` on the right of `|&gt;` applies to the call, not to the pipe</a><a href="#E0230"><code>E0230</code> too many %s (limit %d)</a><a href="#E0231"><code>E0231</code> a block used as a value %s, so the value is nil</a><a href="#E0232"><code>E0232</code> `%s` takes no element type</a><a href="#E0233"><code>E0233</code> the test name %q %s</a><a href="#E0234"><code>E0234</code> %s is computed and discarded</a><a href="#E0235"><code>E0235</code> this arm %s</a><a href="#E0236"><code>E0236</code> `%s` takes exactly one value, found %d</a><a href="#E0237"><code>E0237</code> `%s` inside %s</a><a href="#E0238"><code>E0238</code> cannot bind `%s` again: a name is bound once</a><a href="#E0239"><code>E0239</code> unused %s `%s`</a><a href="#E0240"><code>E0240</code> `%s` hides %s</a><a href="#E0241"><code>E0241</code> this alternative never matches: %s</a><a href="#E0242"><code>E0242</code> the test %q checks nothing: its body is empty</a><a href="#E0243"><code>E0243</code> `??` after %s: it is never nil or a result, so the right side is never used</a><a href="#E0301"><code>E0301</code> cannot find module `%s`</a><a href="#E0302"><code>E0302</code> circular import: %s</a><a href="#E0303"><code>E0303</code> module `%s` has no member `%s`</a><a href="#E0304"><code>E0304</code> `%s` is private to module `%s`</a><a href="#E0305"><code>E0305</code> `%s` is not a valid module name; use `as`</a><a href="#E0306"><code>E0306</code> only import, fn, type, test, and assignment are allowed at the top level of an imported module</a><a href="#E0307"><code>E0307</code> cannot import the entry file</a><a href="#E0308"><code>E0308</code> cannot shadow module `%s`</a><a href="#E0309"><code>E0309</code> `%s` is already imported or bound to a module</a><a href="#E0310"><code>E0310</code> `%s` is internal; %s</a><a href="#E0311"><code>E0311</code> import must be at the top level</a><a href="#E0312"><code>E0312</code> cannot read module `%s`: %s</a><a href="#E0313"><code>E0313</code> `import` after another statement</a><a href="#E0401"><code>E0401</code> cannot call a value of type %s</a><a href="#E0402"><code>E0402</code> %s takes %d argument(s), got %s</a><a href="#E0403"><code>E0403</code> argument `%s` must be %s, got %s</a><a href="#E0404"><code>E0404</code> return value must be %s, got %s</a><a href="#E0405"><code>E0405</code> argument `%s` given twice</a><a href="#E0406"><code>E0406</code> %s has no argument named `%s`</a><a href="#E0407"><code>E0407</code> missing argument %s</a><a href="#E0501"><code>E0501</code> cannot %s %s and %s</a><a href="#E0502"><code>E0502</code> division by zero</a><a href="#E0503"><code>E0503</code> integer overflow</a><a href="#E0504"><code>E0504</code> result is not a finite number</a><a href="#E0505"><code>E0505</code> expected bool, got %s</a><a href="#E0506"><code>E0506</code> cannot %s %s</a><a href="#E0507"><code>E0507</code> %s %d is out of range (length %d)</a><a href="#E0508"><code>E0508</code> key `%s` not found</a><a href="#E0509"><code>E0509</code> cannot index %s with %s</a><a href="#E0511"><code>E0511</code> cannot slice a value of type %s</a><a href="#E0512"><code>E0512</code> cannot test membership in a value of type %s</a><a href="#E0513"><code>E0513</code> cannot convert %s to %s</a><a href="#E0514"><code>E0514</code> cannot use a value of type %s as a map key</a><a href="#E0515"><code>E0515</code> invalid pattern %s</a><a href="#E0516"><code>E0516</code> slice start %d is after its end %d (length %d)</a><a href="#E0517"><code>E0517</code> cannot compare values of different types: %s and %s</a><a href="#E0518"><code>E0518</code> %s is not valid UTF-8: %s</a><a href="#E0519"><code>E0519</code> %s in %s: it is not put into text silently</a><a href="#E0520"><code>E0520</code> file `%s` is not open for %s</a><a href="#E0521"><code>E0521</code> the replacement names group `%s`, which the pattern does not have</a><a href="#E0522"><code>E0522</code> range start %d is after its end %d</a><a href="#E0523"><code>E0523</code> the int %d has no exact float value</a><a href="#E0524"><code>E0524</code> `%d ** %d`: an int to a negative int power is not an int</a><a href="#E0601"><code>E0601</code> no pattern matched %s</a><a href="#E0602"><code>E0602</code> value %s does not match the pattern</a><a href="#E0603"><code>E0603</code> unhandled Err: %s</a><a href="#E0604"><code>E0604</code> `%s` on nil</a><a href="#E0605"><code>E0605</code> `%s` on %s, which is not a result (Ok(x) or Err(e))</a><a href="#E0606"><code>E0606</code> discarded Err: %s</a><a href="#E0607"><code>E0607</code> task's Err was never awaited: %s</a><a href="#E0701"><code>E0701</code> task cancelled</a><a href="#E0702"><code>E0702</code> deadlock: all tasks are waiting</a><a href="#E0703"><code>E0703</code> atom swapped inside its own swap</a><a href="#E0704"><code>E0704</code> agent called from inside its own swap</a><a href="#E0705"><code>E0705</code> channel sent into itself</a><a href="#E0706"><code>E0706</code> `%s` on a closed scope</a><a href="#E0707"><code>E0707</code> `%s` has an effect, which a swap's function must not have</a><a href="#E0708"><code>E0708</code> an atom cannot hold an atom, a channel end, a task, a scope, a file or a socket</a><a href="#E0709"><code>E0709</code> this value would make a cycle through channels or tasks, which could never be freed</a><a href="#E0801"><code>E0801</code> internal error: %v</a><a href="#E0802"><code>E0802</code> expression nesting too deep (limit %d)</a><a href="#E0803"><code>E0803</code> %s</a><a href="#E0804"><code>E0804</code> stack overflow: call depth exceeded %d</a><a href="#E0805"><code>E0805</code> not supported yet: %s</a><a href="#E0806"><code>E0806</code> too many %s (limit %d)</a><a href="#E0807"><code>E0807</code> assertion failed: %s</a><a href="#E0808"><code>E0808</code> `%s` has no value: the statement that assigned it failed</a><a href="#E0809"><code>E0809</code> `%s` is read before its assignment ran</a><a href="#E0810"><code>E0810</code> a file dropped without `close` failed: %s</a><a href="#W0101"><code>W0101</code> unused import `%s`</a><a href="#W0102"><code>W0102</code> unused variable `%s`</a><a href="#W0103"><code>W0103</code> `%s` shadows a prelude function</a><a href="#W0104"><code>W0104</code> `%s` is assigned as the last statement of a block used as a value, so the value is nil</a></div>
+<div class="error-index"><a href="#E0101"><code>E0101</code> unexpected character %q</a><a href="#E0102"><code>E0102</code> malformed number %q</a><a href="#E0103"><code>E0103</code> invalid escape %s in string</a><a href="#E0104"><code>E0104</code> unterminated string</a><a href="#E0105"><code>E0105</code> malformed duration %q</a><a href="#E0106"><code>E0106</code> `\u{%s}` is not a Unicode scalar value</a><a href="#E0110"><code>E0110</code> unexpected %s</a><a href="#E0111"><code>E0111</code> comparison operators cannot be chained</a><a href="#E0112"><code>E0112</code> expected %s, found %s</a><a href="#E0113"><code>E0113</code> duplicate key `%s` in a map literal or pattern</a><a href="#E0114"><code>E0114</code> test must be at the top level</a><a href="#E0115"><code>E0115</code> expression nesting too deep (limit %d)</a><a href="#E0116"><code>E0116</code> argument `%s` given twice</a><a href="#E0117"><code>E0117</code> `%s()` has no arguments</a><a href="#E0118"><code>E0118</code> a range cannot be an operand of another range</a><a href="#E0119"><code>E0119</code> parameter `%s` is bound twice</a><a href="#E0120"><code>E0120</code> a required parameter cannot follow an optional one</a><a href="#E0121"><code>E0121</code> a tag takes its values by position, not by name</a><a href="#E0122"><code>E0122</code> a string with `${…}` cannot be %s</a><a href="#E0123"><code>E0123</code> `_` cannot be a named argument</a><a href="#E0124"><code>E0124</code> an anonymous function cannot be written with `=`</a><a href="#E0125"><code>E0125</code> `%s` binds looser than `..`, so it cannot be an end of a slice</a><a href="#E0126"><code>E0126</code> a positional argument cannot follow a named one</a><a href="#E0127"><code>E0127</code> `??` and `|&gt;` cannot be mixed without parentheses</a><a href="#E0128"><code>E0128</code> a symbol is not written with an uppercase letter: `'%s`</a><a href="#E0129"><code>E0129</code> `$` in a string must start `${…}` or be written `\$`</a><a href="#E0130"><code>E0130</code> a type annotation has no element type</a><a href="#E0131"><code>E0131</code> this statement comes after `return`, so it never runs</a><a href="#E0132"><code>E0132</code> %s gives no value, and one is used here</a><a href="#E0133"><code>E0133</code> a spread `...` cannot stand %s</a><a href="#E0134"><code>E0134</code> `%s` is not a keyword in fung</a><a href="#E0135"><code>E0135</code> number %q is out of range</a><a href="#E0136"><code>E0136</code> a statement after another cannot begin its line with `-`</a><a href="#E0204"><code>E0204</code> undefined name `%s`</a><a href="#E0205"><code>E0205</code> cannot assign to `%s` here: it is bound outside this block</a><a href="#E0206"><code>E0206</code> `%s` is not visible here: it was defined inside a block</a><a href="#E0208"><code>E0208</code> local function `%s` is defined later in this block</a><a href="#E0209"><code>E0209</code> cannot reassign `%s`: it is a function or an imported name</a><a href="#E0210"><code>E0210</code> function `%s` is defined twice</a><a href="#E0211"><code>E0211</code> %s %s</a><a href="#E0212"><code>E0212</code> unknown type `%s`</a><a href="#E0213"><code>E0213</code> return inside a for body</a><a href="#E0214"><code>E0214</code> `?` outside a function</a><a href="#E0215"><code>E0215</code> `_` can only be a call argument or a pattern</a><a href="#E0216"><code>E0216</code> alternatives of a pattern must bind the same names</a><a href="#E0217"><code>E0217</code> type `%s` is defined twice</a><a href="#E0218"><code>E0218</code> type `%s` refers to itself</a><a href="#E0219"><code>E0219</code> type aliases must be at the top level</a><a href="#E0220"><code>E0220</code> `?` inside a for body</a><a href="#E0221"><code>E0221</code> name `%s` is bound twice in one pattern</a><a href="#E0222"><code>E0222</code> `%s` is a built-in type and cannot be a type alias</a><a href="#E0223"><code>E0223</code> `if` without `else` used as a value: it is nil when the condition is false</a><a href="#E0224"><code>E0224</code> a block used as a value %s, so the value is nil</a><a href="#E0225"><code>E0225</code> `%s` starts with an uppercase letter, so it is a tag and cannot name a variable</a><a href="#E0226"><code>E0226</code> `?` inside a lambda given to %s</a><a href="#E0227"><code>E0227</code> `_` in a call on the right of `|&gt;`</a><a href="#E0228"><code>E0228</code> the rest parameter `...%s` is always a list</a><a href="#E0229"><code>E0229</code> `%s` on the right of `|&gt;` applies to the call, not to the pipe</a><a href="#E0230"><code>E0230</code> too many %s (limit %d)</a><a href="#E0231"><code>E0231</code> a block used as a value %s, so the value is nil</a><a href="#E0232"><code>E0232</code> `%s` takes no element type</a><a href="#E0233"><code>E0233</code> the test name %q %s</a><a href="#E0234"><code>E0234</code> %s is computed and discarded</a><a href="#E0235"><code>E0235</code> this arm %s</a><a href="#E0236"><code>E0236</code> `%s` takes exactly one value, found %d</a><a href="#E0237"><code>E0237</code> `%s` inside %s</a><a href="#E0238"><code>E0238</code> cannot bind `%s` again: a name is bound once</a><a href="#E0239"><code>E0239</code> unused %s `%s`</a><a href="#E0240"><code>E0240</code> `%s` hides %s</a><a href="#E0241"><code>E0241</code> this alternative never matches: %s</a><a href="#E0242"><code>E0242</code> the test %q checks nothing: its body is empty</a><a href="#E0243"><code>E0243</code> `??` after %s: it is never nil or a result, so the right side is never used</a><a href="#E0301"><code>E0301</code> cannot find module `%s`</a><a href="#E0302"><code>E0302</code> circular import: %s</a><a href="#E0303"><code>E0303</code> module `%s` has no member `%s`</a><a href="#E0304"><code>E0304</code> `%s` is private to module `%s`</a><a href="#E0305"><code>E0305</code> `%s` is not a valid module name; use `as`</a><a href="#E0306"><code>E0306</code> only import, fn, type, test, and assignment are allowed at the top level of an imported module</a><a href="#E0307"><code>E0307</code> cannot import the entry file</a><a href="#E0308"><code>E0308</code> cannot shadow module `%s`</a><a href="#E0309"><code>E0309</code> `%s` is already imported or bound to a module</a><a href="#E0310"><code>E0310</code> `%s` is internal; %s</a><a href="#E0311"><code>E0311</code> import must be at the top level</a><a href="#E0312"><code>E0312</code> cannot read module `%s`: %s</a><a href="#E0313"><code>E0313</code> `import` after another statement</a><a href="#E0401"><code>E0401</code> cannot call a value of type %s</a><a href="#E0402"><code>E0402</code> %s takes %d argument(s), got %s</a><a href="#E0403"><code>E0403</code> argument `%s` must be %s, got %s</a><a href="#E0404"><code>E0404</code> return value must be %s, got %s</a><a href="#E0405"><code>E0405</code> argument `%s` given twice</a><a href="#E0406"><code>E0406</code> %s has no argument named `%s`</a><a href="#E0407"><code>E0407</code> missing argument %s</a><a href="#E0501"><code>E0501</code> cannot %s %s and %s</a><a href="#E0502"><code>E0502</code> division by zero</a><a href="#E0503"><code>E0503</code> integer overflow</a><a href="#E0504"><code>E0504</code> result is not a finite number</a><a href="#E0505"><code>E0505</code> expected bool, got %s</a><a href="#E0506"><code>E0506</code> cannot %s %s</a><a href="#E0507"><code>E0507</code> %s %d is out of range (length %d)</a><a href="#E0508"><code>E0508</code> key `%s` not found</a><a href="#E0509"><code>E0509</code> cannot index %s with %s</a><a href="#E0511"><code>E0511</code> cannot slice a value of type %s</a><a href="#E0512"><code>E0512</code> cannot test membership in a value of type %s</a><a href="#E0513"><code>E0513</code> cannot convert %s to %s</a><a href="#E0514"><code>E0514</code> cannot use a value of type %s as a map key</a><a href="#E0515"><code>E0515</code> invalid pattern %s</a><a href="#E0516"><code>E0516</code> slice start %d is after its end %d (length %d)</a><a href="#E0517"><code>E0517</code> cannot compare values of different types: %s and %s</a><a href="#E0518"><code>E0518</code> %s is not valid UTF-8: %s</a><a href="#E0519"><code>E0519</code> %s in %s: it is not put into text silently</a><a href="#E0520"><code>E0520</code> file `%s` is not open for %s</a><a href="#E0521"><code>E0521</code> the replacement names group `%s`, which the pattern does not have</a><a href="#E0522"><code>E0522</code> range start %d is after its end %d</a><a href="#E0523"><code>E0523</code> the int %d has no exact float value</a><a href="#E0524"><code>E0524</code> `%d ** %d`: an int to a negative int power is not an int</a><a href="#E0601"><code>E0601</code> no pattern matched %s</a><a href="#E0602"><code>E0602</code> value %s does not match the pattern</a><a href="#E0603"><code>E0603</code> unhandled Err: %s</a><a href="#E0604"><code>E0604</code> `%s` on nil</a><a href="#E0605"><code>E0605</code> `%s` on %s, which is not a result (Ok(x) or Err(e))</a><a href="#E0606"><code>E0606</code> discarded Err: %s</a><a href="#E0607"><code>E0607</code> task's Err was never awaited: %s</a><a href="#E0701"><code>E0701</code> task cancelled</a><a href="#E0702"><code>E0702</code> deadlock: all tasks are waiting</a><a href="#E0703"><code>E0703</code> atom swapped inside its own swap</a><a href="#E0704"><code>E0704</code> agent called from inside its own swap</a><a href="#E0705"><code>E0705</code> channel sent into itself</a><a href="#E0706"><code>E0706</code> `%s` on a closed scope</a><a href="#E0707"><code>E0707</code> `%s` has an effect, which a swap's function must not have</a><a href="#E0708"><code>E0708</code> an atom cannot hold an atom, a channel end, a task, a scope, a file or a socket</a><a href="#E0709"><code>E0709</code> this value would make a cycle through channels or tasks, which could never be freed</a><a href="#E0801"><code>E0801</code> internal error: %v</a><a href="#E0802"><code>E0802</code> expression nesting too deep (limit %d)</a><a href="#E0803"><code>E0803</code> %s</a><a href="#E0804"><code>E0804</code> stack overflow: call depth exceeded %d</a><a href="#E0805"><code>E0805</code> not supported yet: %s</a><a href="#E0806"><code>E0806</code> too many %s (limit %d)</a><a href="#E0807"><code>E0807</code> assertion failed: %s</a><a href="#E0808"><code>E0808</code> `%s` has no value: the statement that assigned it failed</a><a href="#E0809"><code>E0809</code> `%s` is read before its assignment ran</a><a href="#E0810"><code>E0810</code> a file dropped without `close` failed: %s</a><a href="#W0101"><code>W0101</code> unused import `%s`</a><a href="#W0102"><code>W0102</code> unused variable `%s`</a><a href="#W0103"><code>W0103</code> `%s` shadows a prelude function</a><a href="#W0104"><code>W0104</code> `%s` is assigned as the last statement of a block used as a value, so the value is nil</a></div>
 <h2 id="e01">E01xx: 문법(렉서·파서)</h2>
 <p>소스는 먼저 렉서(lexer)가 글자를 토큰(token, 숫자·이름·연산자 같은 낱말)으로 자르고, 파서(parser)가 토큰을 문장과 식의 구조로 묶는다. 이 단계에서 글자나 구조가 규칙에 맞지 않으면 E01xx다. 실행 전에 찾는 컴파일 에러라 종료 코드는 2이고, 문법 에러가 있으면 파일의 어떤 줄도 실행하지 않는다. <a href="language/lexical.html">어휘</a>와 <a href="language/blocks.html">문장과 블록</a>이 규칙이다.</p>
 <section class="entry error" id="E0101">
@@ -369,11 +369,11 @@ print(xs[0..2..])</code></pre><pre class="out err plain" data-code="2"><code>err
 2 | print(xs[0..2..])
   |              ^
   |
- help: `..` does not chain: put the inner range in parentheses if you mean it</code></pre></div>
-<p>고치는 법: 범위를 하나만 쓴다. 범위의 범위를 정말 뜻한다면 안쪽을 괄호로 묶는다.</p>
+ help: `..` does not chain: a range has one start and one end</code></pre></div>
+<p>고치는 법: 범위를 하나만 쓴다. 괄호로 묶어도 범위는 범위의 끝이 될 수 없다(<code>(a..b)..c</code>는 E0501).</p>
 <div class="run"><pre><code>xs = [1, 2, 3, 4]
 print(xs[0..2])</code></pre><pre class="out plain"><code>[1, 2]</code></pre></div>
-<p class="help">기본 도움말: <code>`..` does not chain: put the inner range in parentheses if you mean it</code></p>
+<p class="help">기본 도움말: <code>`..` does not chain: a range has one start and one end</code></p>
 </section>
 <section class="entry error" id="E0119">
 <h3>E0119</h3>
@@ -592,19 +592,33 @@ true</code></pre></div>
 </section>
 <section class="entry error" id="E0132">
 <h3>E0132</h3>
-<p class="catalog"><code>`return` used as a value</code></p>
-<p><code>return</code>을 값 자리에 썼다: 연산자의 피연산자, 호출 인자, 리스트·맵·튜플의 원소, 대입의 오른쪽, 괄호 바로 안. <code>return</code>은 문장이거나 가지의 끝(<code>if</code>·<code>match</code> 절의 본문, <code>then … else</code>의 가지, <code>??</code>·<code>and</code>·<code>or</code>의 오른쪽, <code>fn f() = …</code>의 본문)에만 온다. 가지는 필요할 때만 평가하는 자리다. 늘 평가하는 자리의 <code>return</code>은 그 식의 나머지가 계산되지 않는다는 것을 숨긴다.</p>
+<p class="catalog"><code>%s gives no value, and one is used here</code></p>
+<p>끝까지 갈 수 없는 식을 값 자리에 썼다: 연산자의 피연산자, 호출 인자, 리스트·맵·튜플의 원소, 대입의 오른쪽, 조건, 보간. 끝까지 갈 수 없는 식은 <code>return</code>, 그리고 모든 가지가 <code>return</code>으로 끝나는 <code>if</code>·<code>match</code>·<code>then … else</code>다(메시지가 어느 것인지 적는다: <code>`return`</code>, <code>this `match`</code>). 그런 식은 값을 내지 않으므로 문장이거나 가지의 끝(<code>if</code>·<code>match</code> 절의 본문, <code>then … else</code>의 가지, <code>??</code>·<code>and</code>·<code>or</code>의 오른쪽, <code>fn f() = …</code>의 본문)에만 온다. 가지는 필요할 때만 평가하는 자리다. 늘 평가하는 자리에 쓰면 그 식의 나머지(대입, 둘러싼 호출)가 결코 계산되지 않는다는 것을 숨긴다. 괄호는 자리를 바꾸지 않는다: <code>a ?? (return b)</code>는 되고 <code>(return b) + 1</code>은 이 에러다.</p>
 <div class="run"><pre><code>fn port(cfg):
   p = 1 + return 80
   p
-;;</code></pre><pre class="out err plain" data-code="2"><code>error[E0132]: `return` used as a value
+;;</code></pre><pre class="out err plain" data-code="2"><code>error[E0132]: `return` gives no value, and one is used here
   --&gt; example.fung:2:11
   |
 2 |   p = 1 + return 80
   |           ^^^^^^
   |
  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it</code></pre></div>
-<p>고치는 법: 값을 먼저 계산하고 돌려주거나, 가지로 쓴다.</p>
+<p>모든 가지가 <code>return</code>이면 그 식에서 나오는 값이 없다. 아래의 <code>label</code>은 결코 묶이지 않는다.</p>
+<div class="run"><pre><code>fn sign(n):
+  label = match n &gt; 0:
+    true =&gt; return &quot;positive&quot;
+    false =&gt; return &quot;not positive&quot;
+  ;;
+  label
+;;</code></pre><pre class="out err plain" data-code="2"><code>error[E0132]: this `match` gives no value, and one is used here
+  --&gt; example.fung:2:11
+  |
+2 |   label = match n &gt; 0:
+  |           ^
+  |
+ help: every branch of it returns, so nothing comes out of it: write it as a statement or at the end of a branch, or choose the value with the branches and `return` that</code></pre></div>
+<p>고치는 법: 값을 먼저 계산하고 돌려주거나, 가지로 쓴다. 모든 가지가 돌려주는 식은 문장으로 쓰거나, 가지로 값을 고른 뒤 그 값을 돌려준다.</p>
 <div class="run"><pre><code>fn port(cfg):
   p = cfg.port ?? return 80
   p + 1
@@ -719,7 +733,7 @@ print(f(5), g(1))</code></pre><pre class="out plain"><code>1
 <h3>E0204</h3>
 <p class="catalog"><code>undefined name `%s`</code></p>
 <p>그 자리에서 보이지 않는 이름을 썼다.</p>
-<p>흔한 원인: 오타(도움말이 비슷한 이름을 알려 준다), 대입보다 위에서 읽음, 람다가 아직 대입되지 않은 이름을 씀, 같은 블록 아래쪽에서 prelude 함수와 같은 이름을 묶음(<code>len = 3</code>: 그 블록 전체에서 <code>len</code>은 내 변수라 대입 위의 <code>len(xs)</code>도 이 에러이고, 도움말이 그 줄을 알려 준다).</p>
+<p>흔한 원인: 오타(도움말이 비슷한 이름을 알려 준다), 대입보다 위에서 읽음(도움말이 그 이름을 묶는 줄을 알려 준다), 람다가 아직 대입되지 않은 이름을 씀(같은 도움말), 같은 블록 아래쪽에서 prelude 함수와 같은 이름을 묶음(<code>len = 3</code>: 그 블록 전체에서 <code>len</code>은 내 변수라 대입 위의 <code>len(xs)</code>도 이 에러이고, 도움말이 그 줄을 알려 준다).</p>
 <div class="run"><pre><code>files = [&quot;a.log&quot;, &quot;b.log&quot;]
 print(len(fiels))</code></pre><pre class="out err plain" data-code="2"><code>error[E0204]: undefined name `fiels`
   --&gt; example.fung:2:11
@@ -1021,7 +1035,7 @@ page someone</code></pre></div>
 <section class="entry error" id="E0224">
 <h3>E0224</h3>
 <p class="catalog"><code>a block used as a value %s, so the value is nil</code></p>
-<p>값으로 쓰는 블록이 비었거나 문장(대입, <code>assert</code>, 이름 있는 <code>fn</code> 정의)으로 끝난다. 블록의 값은 마지막 식의 값인데 문장에는 값이 없으므로 블록의 값이 <code>nil</code>이 된다. 메시지가 블록이 어떤지 적는다(<code>is empty</code>, <code>ends with an assignment to `y`</code>, <code>ends with an assignment to a pattern</code>, <code>ends with `assert`</code>, <code>ends with the definition of `g`</code>). 값을 쓰는 자리는 대입의 오른쪽, 인자, 함수 본문의 끝 같은 곳이고, 문장 자리의 <code>if c: assert x ;;</code>는 된다. 콜백의 본문도 그 값을 돌려주는 함수(<code>fs.with_temp_dir</code>, <code>map</code>)에 넘기면 값을 쓰는 자리다.</p>
+<p>값으로 쓰는 블록이 비었거나 문장(대입, <code>assert</code>, <code>for</code>, 이름 있는 <code>fn</code> 정의)으로 끝난다. 블록의 값은 마지막 식의 값인데 문장에는 값이 없으므로 블록의 값이 <code>nil</code>이 된다. 메시지가 블록이 어떤지 적는다(<code>is empty</code>, <code>ends with an assignment to `y`</code>, <code>ends with an assignment to a pattern</code>, <code>ends with `assert`</code>, <code>ends with a `for`</code>, <code>ends with the definition of `g`</code>). 값을 쓰는 자리는 대입의 오른쪽, 인자, 함수 본문의 끝 같은 곳이고, 문장 자리의 <code>if c: assert x ;;</code>는 된다. 콜백의 본문도 그 값을 돌려주는 함수(<code>fs.with_temp_dir</code>, <code>map</code>)에 넘기면 값을 쓰는 자리다.</p>
 <div class="run"><pre><code>x = if true:
   y = 1
 else:
@@ -1059,6 +1073,17 @@ error[E0235]: this arm matches everything, so the arms after it never run
   |        ^
   |
  help: a lambda as an arm's value goes in parentheses: `1 =&gt; (y =&gt; y + 1)`</code></pre></div>
+<p><code>for</code>는 값이 없는 문장이다(<a href="language/for.html">for</a>). <code>for</code>로 일을 마치는 함수는 내놓을 값이 없으니 <code>nil</code>로 맺고, 리스트가 필요했던 것이면 <code>map</code>을 쓴다.</p>
+<div class="run"><pre><code>fn show_all(xs):
+  for x in xs: print(x) ;;
+;;
+show_all([1, 2])</code></pre><pre class="out err plain" data-code="2"><code>error[E0224]: a block used as a value ends with a `for`, so the value is nil
+  --&gt; example.fung:2:3
+  |
+2 |   for x in xs: print(x) ;;
+  |   ^^^
+  |
+ help: a `for` is a statement and has no value: write `nil` last if the block has nothing to give, and build a list with `map`</code></pre></div>
 <p>고치는 법: 블록의 마지막 줄에 값을 둔다. <code>nil</code>이 뜻이면 <code>else: nil</code>이나 마지막 줄의 <code>nil</code>로 쓴다. 대입으로 끝나는 블록은 이전에 경고 W0104였고, 빈 블록과 다른 문장으로 끝나는 블록은 E0231이었다(둘을 이 번호 하나로 합쳤다).</p>
 <div class="run"><pre><code>x = if true:
   y = 1
@@ -1189,7 +1214,7 @@ test &quot;parses&quot;:
 <section class="entry error" id="E0234">
 <h3>E0234</h3>
 <p class="catalog"><code>%s is computed and discarded</code></p>
-<p>버려지는 자리(마지막이 아닌 문장, 그런 자리의 <code>if</code>·<code>match</code> 가지의 끝, 파일의 마지막 식, 문장 <code>for</code>·<code>test</code> 블록 본문의 끝)에 아무 일도 하지 않는 식이 있다. 이름, 리터럴, 람다·익명 <code>fn</code>, 이름과 리터럴만 넘긴 부분 적용(<code>f(_, x)</code>), 그리고 그것들만으로 된 연산자·필드·인덱스·튜플·리스트·맵·태그 값(<code>Ok(1)</code>, <code>Red</code>)은 값을 만들 뿐이라, 버리면 쓴 보람이 없다. 대개 실수다: 괄호를 잊은 호출(<code>cleanup</code>), <code>=</code> 대신 쓴 <code>==</code>(<code>test</code> 블록 안이면 빠뜨린 <code>assert</code>), 앞 줄을 이어 쓰려던 줄 앞의 <code>-</code>(<code>-</code>로 시작하는 줄은 새 문장이다).</p>
+<p>버려지는 자리(마지막이 아닌 문장, 그런 자리의 <code>if</code>·<code>match</code> 가지의 끝, 파일의 마지막 식, <code>for</code>·<code>test</code> 블록 본문의 끝)에 아무 일도 하지 않는 식이 있다. 이름, 리터럴, 람다·익명 <code>fn</code>, 이름과 리터럴만 넘긴 부분 적용(<code>f(_, x)</code>), 그리고 그것들만으로 된 연산자·필드·인덱스·튜플·리스트·맵·태그 값(<code>Ok(1)</code>, <code>Red</code>)은 값을 만들 뿐이라, 버리면 쓴 보람이 없다. 대개 실수다: 괄호를 잊은 호출(<code>cleanup</code>), <code>=</code> 대신 쓴 <code>==</code>(<code>test</code> 블록 안이면 빠뜨린 <code>assert</code>), 앞 줄을 이어 쓰려던 줄 앞의 <code>-</code>(<code>-</code>로 시작하는 줄은 새 문장이다).</p>
 <div class="run"><pre><code>fn cleanup() = print(&quot;cleaned&quot;)
 cleanup</code></pre><pre class="out err plain" data-code="2"><code>error[E0234]: the value of `cleanup` is computed and discarded
   --&gt; example.fung:2:1
@@ -1198,7 +1223,23 @@ cleanup</code></pre><pre class="out err plain" data-code="2"><code>error[E0234]:
   | ^^^^^^^
   |
  help: to call it, add `()`: `cleanup()`; to discard it on purpose, write `_ = cleanup`</code></pre></div>
-<p>효과가 없는 함수(<code>put</code>, <code>sort</code>, <code>replace</code>, <code>path.join</code>, <code>json.parse</code>, 본문이 계산만 하는 내 함수 등 값을 계산해 돌려줄 뿐인 것)를 문장으로 부른 것도 같다(메시지 <code>the result of `put(…)` is computed and discarded</code>). <code>put(m, k, v)</code>가 <code>m</code>을 바꾼다고 여긴 실수가 흔하다. 그런 호출의 인자가 모두 효과 없는 식이면 그 호출이 든 식도 효과 없는 식이다(<code>count == len(xs)</code>, <code>[sort(xs)]</code>). 함수를 받는 함수(<code>map</code> 등)는 받은 함수가 효과 없을 때만 해당한다. 무엇이 효과 없는 함수인지는 <a href="language/blocks.html">블록</a>에 있다. 계산만 돌리려는 문장은 <code>_ = f(x)</code>로 쓴다.</p>
+<p>효과가 없는 함수(<code>put</code>, <code>sort</code>, <code>replace</code>, <code>path.join</code>, <code>json.parse</code>, 본문이 계산만 하는 내 함수 등 값을 계산해 돌려줄 뿐인 것)를 문장으로 부른 것도 같다(메시지 <code>the result of `put(…)` is computed and discarded</code>). <code>put(m, k, v)</code>가 <code>m</code>을 바꾼다고 여긴 실수가 흔하다. 그런 호출의 인자가 모두 효과 없는 식이면 그 호출이 든 식도 효과 없는 식이다(<code>count == len(xs)</code>, <code>[sort(xs)]</code>). 함수를 받는 함수는 받은 함수가 효과 없을 때만 해당한다(도움말 <code>the function given to `map` has no effect, …</code>). <code>map</code>·<code>filter</code>처럼 값을 만드는 함수도, <code>each</code>·<code>scope</code>·<code>timeout</code>·<code>with</code>·<code>supervise</code>처럼 받은 함수를 그것이 하는 일 때문에 돌리는 함수도 같다: <code>each(names, trim)</code>은 아무 일도 하지 않는다. <code>for</code>는 문장으로 쓴 <code>each</code>라, 본문에 효과가 없는 <code>for</code>도 이 에러다(메시지 <code>what this `for` computes is computed and discarded</code>). 본문에 이미 다른 에러가 있으면 그 에러만 보고한다. 무엇이 효과 없는 함수인지는 <a href="language/blocks.html">블록</a>에 있다. 계산만 돌리려는 문장은 <code>_ = f(x)</code>로 쓴다.</p>
+<div class="run"><pre><code>names = [&quot; web-1&quot;, &quot;db-1 &quot;]
+for n in names: trim(n) ;;</code></pre><pre class="out err plain" data-code="2"><code>error[E0234]: the result of `trim(…)` is computed and discarded
+  --&gt; example.fung:2:17
+  |
+2 | for n in names: trim(n) ;;
+  |                 ^^^^
+  |
+ help: `trim` has no effect: it only computes its result (a changed copy, a converted value); use the result, or write `_ = …` to discard it on purpose</code></pre></div>
+<div class="run"><pre><code>names = [&quot; web-1&quot;, &quot;db-1 &quot;]
+each(names, trim)</code></pre><pre class="out err plain" data-code="2"><code>error[E0234]: the result of `each(…)` is computed and discarded
+  --&gt; example.fung:2:1
+  |
+2 | each(names, trim)
+  | ^^^^
+  |
+ help: the function given to `each` has no effect, so this call has none: use its result, or give it a function that does something</code></pre></div>
 <p>고치는 법: 호출이면 <code>()</code>를 붙이고, 대입이면 <code>=</code>를 쓰고, 효과 없는 함수면 결과를 이름에 담고(<code>m = put(m, k, v)</code>), 여러 줄 식이면 연산자를 줄 끝에 둔다. <code>fung -e</code>의 마지막 값도 버려지므로 보려면 <code>print(…)</code>로 감싼다. 일부러 버리려면 <code>_ = 식</code>. 맨 <code>nil</code>도 같다: 문장으로 쓴 <code>match</code>에서 할 일이 없는 절은 본문을 비워 <code>_ =&gt;</code>로, 할 일이 없는 <code>else</code>는 빼고 쓴다. 실행 중에 계산된 <code>Err</code>를 버리는 것은 여전히 E0606이다. 0.6.0까지는 말없이 버렸다.</p>
 <div class="run"><pre><code>fn cleanup() = print(&quot;cleaned&quot;)
 cleanup()</code></pre><pre class="out plain"><code>cleaned</code></pre></div>
@@ -1228,7 +1269,7 @@ error[E0238]: cannot bind `limit` again: a name is bound once
   |
   note: `limit` is a top-level name bound on line 1
  help: a visible name means one thing: give the new one a name of its own</code></pre></div>
-<p>고치는 법: 모든 값에 맞는 절을 마지막에 둔다. 바깥 변수와 비교하려면 guard를 쓴다(<code>v when v == limit =&gt;</code>). 절의 값인 람다는 괄호로 감싼다(<code>1 =&gt; (y =&gt; y + 1)</code>). 겹친 리터럴 절은 하나를 지우거나 본문을 한 절로 합친다. 0.6.0까지는 말없이 뒤 절을 버렸다.</p>
+<p>고치는 법: 모든 값에 맞는 절을 마지막에 둔다. 바깥 변수와 비교하려면 guard를 쓴다(<code>v when v == limit =&gt;</code>). 절의 값인 람다는 괄호로 감싼다(<code>1 =&gt; (y =&gt; y + 1)</code>). 겹친 리터럴 절은 하나를 지우거나 본문을 한 절로 합친다. 넓은 절(<code>(method, path) =&gt;</code>)이 좁은 절(<code>(&quot;GET&quot;, &quot;/health&quot;) =&gt;</code>) 앞에 있으면 좁은 절을 위로 옮긴다(도움말이 옮길 줄을 알려 준다). 0.6.0까지는 말없이 뒤 절을 버렸다.</p>
 <div class="run"><pre><code>limit = 5
 fn f(x) = match x:
   v when v == limit =&gt; &quot;at limit&quot;
@@ -1257,7 +1298,7 @@ print(divmod(7, 2))</code></pre><pre class="out plain"><code>Ok((3, 1))</code></
 <section class="entry error" id="E0237">
 <h3>E0237</h3>
 <p class="catalog"><code>`%s` inside %s</code></p>
-<p><code>for</code> 본문 안에서 <code>return</code>이나 <code>?</code>를 썼다. <code>for</code>는 <code>map</code>·<code>each</code>의 설탕이라 본문은 그 함수들에 넘길 함수의 본문이다. 그래서 <code>return</code>은 쓰는 사람이 기대하는 뜻(바깥 함수에서 돌아가기)으로 옮길 수 없고, 그 원소만 끝내는 뜻으로 받으면 <code>return x</code>가 조용히 "다음 원소로"가 된다. 람다와 익명 <code>fn</code>의 <code>return</code>·<code>?</code>는 그 함수에서 돌아오므로 이 에러가 아니다. 0.6.0까지는 <code>for</code> 본문(E0213·E0220)과 <code>map</code>·<code>conc.pmap</code>에 바로 넘긴 람다의 <code>?</code>(E0226)를 막았고, 0.6.0 뒤 한때 모든 람다도 막았다.</p>
+<p><code>for</code> 본문 안에서 <code>return</code>이나 <code>?</code>를 썼다. <code>for</code>는 문장으로 쓴 <code>each</code>라 본문은 <code>each</code>에 넘길 함수의 본문이다. 그래서 <code>return</code>은 쓰는 사람이 기대하는 뜻(바깥 함수에서 돌아가기)으로 옮길 수 없고, 그 원소만 끝내는 뜻으로 받으면 <code>return x</code>가 조용히 "다음 원소로"가 된다. 람다와 익명 <code>fn</code>의 <code>return</code>·<code>?</code>는 그 함수에서 돌아오므로 이 에러가 아니다. 0.6.0까지는 <code>for</code> 본문(E0213·E0220)과 <code>map</code>·<code>conc.pmap</code>에 바로 넘긴 람다의 <code>?</code>(E0226)를 막았고, 0.6.0 뒤 한때 모든 람다도 막았다.</p>
 <div class="run"><pre><code>fn first_big(xs):
   for x in xs:
     if x &gt; 100: return x ;;
@@ -1269,14 +1310,14 @@ print(divmod(7, 2))</code></pre><pre class="out plain"><code>Ok((3, 1))</code></
 3 |     if x &gt; 100: return x ;;
   |                 ^^^^^^
   |
- help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from</code></pre></div>
+ help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from</code></pre></div>
 <p>고치는 법: 실패할 수 있는 변환은 첫 <code>Err</code>에서 멈추는 <code>try_map</code>, 찾기는 <code>find</code>, 검사는 <code>all</code>·<code>any</code>, 누적은 <code>fold</code>를 쓴다.</p>
 <div class="run"><pre><code>fn ports(xs) = try_map(xs, parse_int)
 print(ports([&quot;80&quot;, &quot;443&quot;]), ports([&quot;80&quot;, &quot;http&quot;]))
 fn first_big(xs) = find(xs, x =&gt; x &gt; 100)
 print(first_big([10, 300]))</code></pre><pre class="out plain"><code>Ok([80, 443]) Err({kind: 'parse, message: &quot;not an integer: \&quot;http\&quot;&quot;})
 300</code></pre></div>
-<p class="help">기본 도움말: <code>a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from</code></p>
+<p class="help">기본 도움말: <code>a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from</code></p>
 </section>
 <section class="entry error" id="E0238">
 <h3>E0238</h3>
@@ -1434,7 +1475,7 @@ print(half(5))</code></pre><pre class="out plain"><code>2</code></pre></div>
 <section class="entry error" id="E0243">
 <h3>E0243</h3>
 <p class="catalog"><code>`??` after %s: it is never nil or a result, so the right side is never used</code></p>
-<p><code>??</code>의 왼쪽이 리터럴 수·문자열·불·심볼·기간이거나 리스트·맵·튜플 리터럴, <code>Ok</code>·<code>Err</code>가 아닌 태그 값, 범위, 람다·부분 적용이다. 그런 값은 <code>nil</code>도 결과값도 될 수 없으므로 오른쪽은 결코 쓰이지 않는다. 같은 까닭으로 리터럴을 부르거나(<code>1(2)</code>), 불이 아닌 리터럴을 조건에 쓰거나(<code>not 1</code>), 두 리터럴에 뜻이 없는 연산을 쓰거나(<code>1 + &quot;a&quot;</code>, <code>[1] - [1]</code>) 수가 아닌 리터럴에 <code>-</code>를 쓰면(<code>-&quot;a&quot;</code>) 실행했을 때의 번호(E0401·E0505·E0501·E0506)로 컴파일할 때 멈춘다. 타입만으로 정해지는 것만 그렇다: <code>1 // 0</code>이나 정수 넘침처럼 값이 정하는 에러는 실행할 때 난다.</p>
+<p><code>??</code>의 왼쪽이 리터럴 수·문자열·불·심볼·기간이거나 리스트·맵·튜플 리터럴, <code>Ok</code>·<code>Err</code>가 아닌 태그 값, 범위, 람다·부분 적용이다. 그런 값은 <code>nil</code>도 결과값도 될 수 없으므로 오른쪽은 결코 쓰이지 않는다. 같은 까닭으로 리터럴을 부르거나(<code>1(2)</code>), 불이 아닌 리터럴을 조건에 쓰거나(<code>not 1</code>), 두 리터럴에 뜻이 없는 연산을 쓰거나(<code>1 + &quot;a&quot;</code>, <code>[1] - [1]</code>) 수가 아닌 리터럴에 <code>-</code>를 쓰면(<code>-&quot;a&quot;</code>) 실행했을 때의 번호(E0401·E0505·E0501·E0506)로 컴파일할 때 멈춘다. 타입만으로 정해지는 것만 그렇다: <code>1 // 0</code>이나 정수 넘침처럼 값이 정하는 에러는 실행할 때 난다. 왼쪽이 가지이면 모든 가지 끝이 그런 리터럴일 때다: <code>(debug then &quot;debug&quot; else &quot;info&quot;) ?? &quot;warn&quot;</code>은 이 에러이고, 한 끝이라도 리터럴이 아니거나 <code>nil</code>이면(<code>(c then 1 else x) ?? 0</code>) 통과한다.</p>
 <div class="run"><pre><code>port = 8080 ?? 80
 print(port)</code></pre><pre class="out err plain" data-code="2"><code>error[E0243]: `??` after a number: it is never nil or a result, so the right side is never used
   --&gt; example.fung:1:13
@@ -1707,7 +1748,7 @@ print(&quot;start&quot;, json.stringify([1]))</code></pre><pre class="out plain"
 <p class="help">기본 도움말: <code>put every import at the top of the file, before the other statements</code></p>
 </section>
 <h2 id="e04">E04xx: 호출과 타입 표기</h2>
-<p>함수를 부를 때 인자가 맞지 않거나, 인자와 반환값이 적어 둔 타입과 다르면 E04xx다. fung은 동적 타입 언어라서 이것들은 대개 실행 중에, 그 호출이 실제로 일어날 때 검사하고, 종료 코드는 1이다. 메시지의 호출 경로가 어느 호출에서 났는지 알려 준다. 다만 호출 대상이 소스에 드러나는 호출(가려지지 않은 최상위 <code>fn</code>, 블록 안의 <code>fn</code>, prelude 함수, import한 모듈의 함수, 바로 부르는 함수 리터럴, 단 하나의 묶기가 이런 함수인 이름)의 인자 개수와 이름(E0402·E0405·E0406·E0407), 그리고 리터럴이라 소스에 드러난 값의 타입(E0401·E0403·E0404)은 실행 전에 같은 번호와 문구로 잡고, 그때는 컴파일 에러라 <code>fung check</code>도 찾고 종료 코드는 2다. 규칙은 <a href="language/functions.html">함수</a>와 <a href="language/types.html">타입 표기</a>에 있다.</p>
+<p>함수를 부를 때 인자가 맞지 않거나, 인자와 반환값이 적어 둔 타입과 다르면 E04xx다. fung은 동적 타입 언어라서 이것들은 대개 실행 중에, 그 호출이 실제로 일어날 때 검사하고, 종료 코드는 1이다. 메시지의 호출 경로가 어느 호출에서 났는지 알려 준다. 다만 호출 대상이 소스에 드러나는 호출(가려지지 않은 최상위 <code>fn</code>, 블록 안의 <code>fn</code>, prelude 함수, import한 모듈의 함수, 바로 부르는 함수 리터럴, <code>이름 = 함수</code>로 직접 묶은 이름)의 인자 개수와 이름(E0402·E0405·E0406·E0407), 그리고 리터럴이라 소스에 드러난 값의 타입(E0401·E0403·E0404)은 실행 전에 같은 번호와 문구로 잡고, 그때는 컴파일 에러라 <code>fung check</code>도 찾고 종료 코드는 2다. 규칙은 <a href="language/functions.html">함수</a>와 <a href="language/types.html">타입 표기</a>에 있다.</p>
 <section class="entry error" id="E0401">
 <h3>E0401</h3>
 <p class="catalog"><code>cannot call a value of type %s</code></p>
@@ -1753,19 +1794,19 @@ print(connect(&quot;db1&quot;, 5432, 10s))</code></pre><pre class="out plain"><c
 <section class="entry error" id="E0403">
 <h3>E0403</h3>
 <p class="catalog"><code>argument `%s` must be %s, got %s</code></p>
-<p>인자가 매개변수에 적은 타입이 아니다. 위치는 그 매개변수를 가리키고, 호출 경로의 두 번째 줄이 누가 불렀는지 보여 준다. 값이 리터럴이라 소스에 드러나면(매개변수의 기본값, 대상이 정해진 호출의 리터럴 인자) 실행 전에 같은 문구로 잡고 위치는 그 리터럴이다(종료 코드 2).</p>
-<p>타입은 맞아도 그 함수가 받지 않는 값이면 같은 번호다. 메시지의 <code>must be …</code>가 받는 값을 말한다: 음수 개수·기간(<code>take(xs, -1)</code>, <code>sleep(-1s)</code> → <code>must be a non-negative int</code>), 빈 찾을 글(<code>split(s, &quot;&quot;)</code>, <code>&quot;&quot; in s</code> → <code>must be a non-empty str</code>), 날짜 없는 시간 형식(<code>time.parse(s, &quot;%H:%M&quot;)</code>), <code>=</code>가 든 환경 변수 이름(<code>env(&quot;A=B&quot;)</code>), 0~255 밖의 <code>exit(n)</code>. 넘기기 전에 값을 확인한다.</p>
+<p>인자가 매개변수에 적은 타입이 아니다. 위치는 그 값을 넘긴 호출이다. 내 함수든 내장 함수든 같고, 내 함수면 <code>note:</code> 줄이 어느 함수의 어느 매개변수인지와 그 선언이 있는 줄을 적는다. 호출이 넘기지 않아 기본값이 채운 매개변수가 타입에 어긋나면 넘긴 자리가 없으므로 그 매개변수를 가리킨다. 값이 리터럴이라 소스에 드러나면(매개변수의 기본값, 대상이 정해진 호출의 리터럴 인자, 부분 적용에 적은 인자, 그 자리의 가지 끝에 쓴 리터럴: <code>sleep(get(cfg, &quot;wait&quot;) ?? 5)</code>) 실행 전에 같은 문구로 잡고 위치는 그 리터럴이다(종료 코드 2).</p>
+<p>타입은 맞아도 그 함수가 받지 않는 값이면 같은 번호다. 메시지의 <code>must be …</code>가 받는 값을 말한다: 음수 개수·기간(<code>take(xs, -1)</code>, <code>sleep(-1s)</code> → <code>must be a non-negative int</code>), 빈 찾을 글(<code>split(s, &quot;&quot;)</code>, <code>&quot;&quot; in s</code> → <code>must be a non-empty str</code>), 날짜 없는 시간 형식(<code>time.parse(s, &quot;%H:%M&quot;)</code>), <code>=</code>가 든 환경 변수 이름(<code>env(&quot;A=B&quot;)</code>), 0~255 밖의 <code>exit(n)</code>. 넘기기 전에 값을 확인한다. 함수가 원소에 거는 조건도 그 인자의 조건이다: 수·기간이 아닌 원소가 든 <code>sum</code>, 리스트·범위가 아닌 원소가 든 <code>flatten</code>, 바이트가 아닌 원소가 든 <code>from_bytes</code>, 문자열이 아닌 원소가 든 <code>exec</code>·<code>path.join</code>은 <code>must be a list, range or receiver of …, got a list holding str</code>처럼 무엇이 들어 있었는지 적는다.</p>
 <p>흔한 원인: 명령줄 인자나 파일에서 읽은 문자열을 숫자로 바꾸지 않고 넘김, 열거형 별칭(<code>type color = Red | Green</code>)에 없는 태그를 넘김.</p>
 <div class="run"><pre><code>fn backoff(n: int) = n * 2
 arg = trim(&quot; 3 &quot;)
 print(backoff(arg))</code></pre><pre class="out err plain" data-code="1"><code>error[E0403]: argument `n` must be int, got str
-  --&gt; example.fung:1:12
+  --&gt; example.fung:3:14
   |
-1 | fn backoff(n: int) = n * 2
-  |            ^
+3 | print(backoff(arg))
+  |              ^
   |
+  note: `n` is a parameter of `backoff`, declared at example.fung:1
  call path (innermost first):
-   example.fung:1 backoff
    example.fung:3 &lt;entry&gt;</code></pre></div>
 <div class="run"><pre><code>fn backoff(n: int = &quot;1&quot;) = n * 2
 print(backoff(3))</code></pre><pre class="out err plain" data-code="2"><code>error[E0403]: argument `n` must be int, got str
@@ -1782,7 +1823,7 @@ print(backoff(parse_int(&quot;3&quot;)!))</code></pre><pre class="out plain"><co
 <h3>E0404</h3>
 <p class="catalog"><code>return value must be %s, got %s</code></p>
 <p>함수가 돌려준 값이 <code>-&gt;</code> 뒤에 적은 반환 타입이 아니다.</p>
-<p>흔한 원인: 문자열 그대로 돌려줌, 어떤 가지에서만 다른 타입을 돌려줌. 돌려주는 값이 리터럴이면(본문과 그 가지의 끝, <code>return</code>의 값) 실행 전에 잡는다(종료 코드 2): <code>fn f() -&gt; int: return nil ;;</code>. 꼬리 호출은 프레임을 재사용하고 그 검사를 이어받으므로, 꼬리 호출한 함수가 돌려준 값도 프레임이 돌아올 때 검사하고 에러는 반환 타입을 적은 함수를 가리킨다.</p>
+<p>흔한 원인: 문자열 그대로 돌려줌, 어떤 가지에서만 다른 타입을 돌려줌. 돌려주는 값이 리터럴이면(본문의 끝과 <code>return</code>의 값, 그 자리의 가지 끝: <code>if</code>·<code>match</code>·<code>then … else</code>의 가지와 <code>??</code>·<code>and</code>·<code>or</code>의 오른쪽) 실행 전에 잡는다(종료 코드 2): <code>fn f() -&gt; int: return nil ;;</code>, <code>fn port(cfg) -&gt; int = get(cfg, &quot;port&quot;) ?? &quot;8080&quot;</code>. 꼬리 호출은 프레임을 재사용하고 그 검사를 이어받으므로, 꼬리 호출한 함수가 돌려준 값도 프레임이 돌아올 때 검사하고 에러는 반환 타입을 적은 함수를 가리킨다.</p>
 <div class="run"><pre><code>fn port_of(url) -&gt; int = split(url, &quot;:&quot;)[1]
 print(port_of(&quot;db1:5432&quot;))</code></pre><pre class="out err plain" data-code="1"><code>error[E0404]: return value must be int, got str
   --&gt; example.fung:1:24
@@ -1887,7 +1928,7 @@ print(average([]), average([2, 4]))</code></pre><pre class="out plain"><code>0 3
 <section class="entry error" id="E0503">
 <h3>E0503</h3>
 <p class="catalog"><code>integer overflow</code></p>
-<p>정수 계산 결과가 64비트 정수의 범위(약 ±9.2×10<sup>18</sup>)를 넘었다. fung은 넘친 값을 조용히 감아 돌리지 않고 멈춘다.</p>
+<p>정수 계산 결과가 64비트 정수의 범위(약 ±9.2×10<sup>18</sup>)를 넘었다. fung은 넘친 값을 조용히 감아 돌리지 않고 멈춘다. 기간과 시각의 계산이 그 범위를 넘어도 같은 에러다: 기간의 범위는 ±<code>2562047h47m16.854775807s</code>로 양쪽이 같은 크기라, 기간의 부호를 바꾸는 계산(<code>-d</code>, <code>0s - d</code>, <code>d * -1</code>)은 넘치지 않는다.</p>
 <p>흔한 원인: 큰 거듭제곱(<code>2 ** 64</code>), 끝없이 커지는 누적.</p>
 <div class="run"><pre><code>print(9223372036854775807 + 1)</code></pre><pre class="out err plain" data-code="1"><code>error[E0503]: integer overflow
   --&gt; example.fung:1:27
@@ -1936,7 +1977,7 @@ if len(xs) &gt; 0: print(&quot;not empty&quot;) ;;</code></pre><pre class="out p
 <section class="entry error" id="E0506">
 <h3>E0506</h3>
 <p class="catalog"><code>cannot %s %s</code></p>
-<p>연산이 그 타입의 값에는 할 수 없는 일이다. 메시지가 하려던 일과 타입을 적는다(<code>cannot negate str</code>, 리스트·범위가 아닌 값을 펼친 <code>cannot spread str</code>, 수·기간이 아닌 원소를 더한 <code>cannot sum str</code>, 리스트·범위가 아닌 원소를 편 <code>cannot flatten an element of type int</code>). 내장 함수에 받지 않는 타입의 인자를 넘긴 것은 E0403이다(<code>len(5)</code>, <code>map(&quot;ab&quot;, f)</code>, <code>for ch in &quot;ab&quot;</code>).</p>
+<p>연산이 그 타입의 값에는 할 수 없는 일이다. 메시지가 하려던 일과 타입을 적는다: 수·기간이 아닌 값의 단항 <code>-</code>(<code>cannot negate str</code>)와 리스트·범위가 아닌 값의 펼침(<code>cannot spread str</code>) 둘이다. 내장 함수에 받지 않는 타입의 인자를 넘긴 것은 E0403이다(<code>len(5)</code>, <code>map(&quot;ab&quot;, f)</code>, <code>for ch in &quot;ab&quot;</code>). 함수가 원소에 거는 조건을 어긴 것도 그 인자의 E0403이다(<code>sum([1, &quot;a&quot;])</code>, <code>flatten([[1], 2])</code>, <code>from_bytes([256])</code>).</p>
 <p>흔한 원인: 문자열에 단항 <code>-</code>.</p>
 <div class="run"><pre><code>fn neg(x) = -x
 print(neg(&quot;5&quot;))</code></pre><pre class="out err plain" data-code="1"><code>error[E0506]: cannot negate str
@@ -2132,7 +2173,7 @@ print(is_utf8(s), json.stringify({name: is_utf8(s) then s else bytes(s)}))</code
 <section class="entry error" id="E0519">
 <h3>E0519</h3>
 <p class="catalog"><code>%s in %s: it is not put into text silently</code></p>
-<p>문자열 보간이나 <code>join</code>에 글로 말없이 넣지 않는 값이 들어갔다: 결과값(<code>Ok</code>·<code>Err</code>), <code>nil</code>, 핸들(함수·모듈·태스크·범위·채널 끝·atom·파일·소켓). 리스트·맵·튜플·태그 안 어느 깊이에 있어도 같다. 결과를 풀지 않은 실수가 <code>Ok(&quot;…&quot;)</code> 같은 글이 되어, 없는 값이 <code>nil</code>이라는 글이 되어 경로·주소·명령 인자로 흘러가지 않도록 멈춘다. <code>print</code>와 <code>str</code>은 무엇이든 그대로 보인다.</p>
+<p>문자열 보간이나 <code>join</code>에 글로 말없이 넣지 않는 값이 들어갔다: 결과값(<code>Ok</code>·<code>Err</code>), <code>nil</code>, 핸들(함수·모듈·태스크·태스크 범위·채널 끝·atom·파일·소켓). 리스트·맵·튜플·태그 안 어느 깊이에 있어도 같다. 결과를 풀지 않은 실수가 <code>Ok(&quot;…&quot;)</code> 같은 글이 되어, 없는 값이 <code>nil</code>이라는 글이 되어 경로·주소·명령 인자로 흘러가지 않도록 멈춘다. <code>print</code>와 <code>str</code>은 무엇이든 그대로 보인다. 보간에 직접 쓰거나 가지 끝에 쓴 <code>nil</code>·<code>Ok(…)</code>·<code>Err(…)</code>·함수 리터럴은 컴파일할 때 잡는다(종료 코드 2): <code>&quot;host=${name == &quot;&quot; then nil else name}&quot;</code>.</p>
 <div class="run"><pre><code>r = Ok(&quot;127.0.0.1:8080&quot;)
 print(&quot;http://${r}/&quot;)</code></pre><pre class="out err plain" data-code="1"><code>error[E0519]: an `Ok` value in string interpolation: it is not put into text silently
   --&gt; example.fung:2:7
@@ -2356,7 +2397,7 @@ print(port)</code></pre><pre class="out plain"><code>5432</code></pre></div>
 <h3>E0606</h3>
 <p class="catalog"><code>discarded Err: %s</code></p>
 <p>값을 쓰지 않는 자리에서 <code>Err</code>가 나와 버려졌다. 실패가 아무도 모르게 지나가지 않도록 fung은 버려지는 <code>Err</code>를 에러로 만든다. 셸의 <code>set -e</code>를 늘 켜 둔 것과 같다.</p>
-<p>버려지는 자리: 문장으로 쓴 호출, 그런 자리의 <code>if</code>·<code>match</code> 가지의 끝, <code>for</code> 문장의 본문, 파일의 마지막 식, <code>each</code>에 준 함수, <code>with</code>의 <code>release</code>, <code>supervise</code>의 <code>on_fail</code>, <code>test</code> 블록이 돌려준 값. 외부 명령이 실패해도 <code>exec</code>가 <code>Err</code>를 돌려주므로 같다.</p>
+<p>버려지는 자리: 문장으로 쓴 호출, 그런 자리의 <code>if</code>·<code>match</code> 가지의 끝, <code>for</code>의 본문, 파일의 마지막 식, <code>each</code>에 준 함수, <code>with</code>의 <code>release</code>, <code>supervise</code>의 <code>on_fail</code>, <code>test</code> 블록이 돌려준 값. 외부 명령이 실패해도 <code>exec</code>가 <code>Err</code>를 돌려주므로 같다.</p>
 <p>버려지는 값이 리스트·맵·튜플·태그면 그 안을 깊이와 상관없이 본다. <code>for</code>로 끝나는 함수를 문장으로 부르거나 <code>map(…)</code>을 문장으로 쓰면 리스트가 버려지는데, 그 안의 첫 <code>Err</code>가 E0606이 되고 <code>note: element 2 of the discarded list (of 3)</code>처럼 어디 있는지 덧붙는다(더 깊으면 <code>note: key &quot;db&quot; of the discarded map, then the value of </code>Ok(…)``처럼 길을 잇는다). 0.6.0까지는 리스트의 한 겹만 봤다.</p>
 <div class="run"><pre><code>import fs
 fs.write(&quot;missing/out.txt&quot;, &quot;data&quot;)
@@ -2473,7 +2514,7 @@ for job in rx: print(job) ;;</code></pre><pre class="out err plain" data-code="1
     send(tx, 2)!
     close(tx)!
   ;;)
-  for x in rx: x ;;
+  map(rx, x =&gt; x)
 ;;)!
 print(collect())</code></pre><pre class="out plain"><code>[1, 2]</code></pre></div>
 </section>

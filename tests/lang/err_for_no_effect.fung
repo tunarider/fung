@@ -1,0 +1,5 @@
+# A `for` is a statement `each` (D174): one whose body has no effect
+# does nothing (D175).
+fn work(i) = i * 2
+# expect-error: E0234
+for i in 0..3: _ = work(i) ;;

@@ -3,12 +3,22 @@ use fung_front::diag::Diag;
 use super::arith::{divzero, overflow, type_error};
 use super::{Value, type_name};
 
+/// A duration from a count of nanoseconds, the one way an operation
+/// makes one. The range is symmetric (D179): the least duration is the
+/// greatest one negated, so the least `i64` is past it like any count
+/// that does not fit (E0503), and every duration can be negated.
+pub(super) fn fit(v: Option<i64>) -> Result<Value, Diag> {
+    v.filter(|v| *v != i64::MIN)
+        .map(Value::Dur)
+        .ok_or_else(overflow)
+}
+
 pub(super) fn add_dur(a: i64, b: i64) -> Result<Value, Diag> {
-    a.checked_add(b).map(Value::Dur).ok_or_else(overflow)
+    fit(a.checked_add(b))
 }
 
 pub(super) fn sub_dur(a: i64, b: i64) -> Result<Value, Diag> {
-    a.checked_sub(b).map(Value::Dur).ok_or_else(overflow)
+    fit(a.checked_sub(b))
 }
 
 /// A finite float as a sign and `m * 2^e` exactly.
@@ -58,7 +68,7 @@ fn div_round(num: u128, shift: u32, den: u128) -> Option<u64> {
 fn signed(neg: bool, mag: Option<u64>) -> Result<Value, Diag> {
     let mag = i128::from(mag.ok_or_else(overflow)?);
     let v = if neg { -mag } else { mag };
-    i64::try_from(v).map(Value::Dur).map_err(|_| overflow())
+    fit(i64::try_from(v).ok())
 }
 
 /// `d * f` exactly on the float's exact value, rounded once to the
@@ -110,7 +120,7 @@ fn div_float(d: i64, f: f64) -> Result<Value, Diag> {
 /// its exact value and rounded once (D135). Overflow is E0503.
 pub(super) fn scale_dur(d: i64, n: &Value) -> Result<Value, Diag> {
     match n {
-        Value::Int(x) => d.checked_mul(*x).map(Value::Dur).ok_or_else(overflow),
+        Value::Int(x) => fit(d.checked_mul(*x)),
         Value::Float(x) => mul_float(d, *x),
         _ => Err(type_error("multiply", "dur", &type_name(n))),
     }
@@ -135,5 +145,5 @@ fn div_dur_int(d: i64, n: i64) -> Result<Value, Diag> {
     if 2 * r.abs() >= n.abs() {
         q += if (d < 0) == (n < 0) { 1 } else { -1 };
     }
-    i64::try_from(q).map(Value::Dur).map_err(|_| overflow())
+    fit(i64::try_from(q).ok())
 }

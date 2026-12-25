@@ -16,23 +16,14 @@ use crate::tree::{FnInfo, Head, Lit, Node, Param};
 /// Errors are boxed to keep the recursive frames small.
 type R = Result<Node, Box<Diag>>;
 
-/// Desugars a file. `keep_value`: the file's last expression is its
-/// value (the REPL prints it); otherwise that place is discarded like a
-/// statement (01: 버려지는 자리).
-pub fn desugar(n: &Node, keep_value: bool) -> Result<Node, Diag> {
-    let mut d = Desugarer {
-        counter: 0,
-        discard: !keep_value,
-    };
+/// Desugars a file.
+pub fn desugar(n: &Node) -> Result<Node, Diag> {
+    let mut d = Desugarer { counter: 0 };
     d.walk(n).map_err(|e| *e)
 }
 
 struct Desugarer {
     counter: usize,
-    /// The node about to be walked is in a discarded place (01): a for
-    /// there runs as each, and so do those at the ends of its branches.
-    /// Each walk takes it, so it never reaches a node's operands.
-    discard: bool,
 }
 
 fn s(text: &str) -> Lit {
@@ -108,30 +99,9 @@ impl Desugarer {
         Ok(out)
     }
 
-    /// Walks `n` in a discarded place.
-    fn walk_discarded(&mut self, n: &Node) -> R {
-        self.discard = true;
-        self.walk(n)
-    }
-
-    /// A block: the items before the last are discarded; the last is when
-    /// the block itself is (`discard`).
-    fn block(&mut self, n: &Node, discard: bool) -> R {
-        let mut kids = Vec::with_capacity(n.kids.len());
-        for (i, k) in n.kids.iter().enumerate() {
-            kids.push(if discard || i + 1 < n.kids.len() {
-                self.walk_discarded(k)?
-            } else {
-                self.walk(k)?
-            });
-        }
-        Ok(Node::with_lit(Head::Do, n.pos, n.lit.clone(), kids))
-    }
-
     fn walk_node(&mut self, n: &Node) -> R {
-        let discard = std::mem::take(&mut self.discard);
         match n.head {
-            Head::Program | Head::Block => self.block(n, discard),
+            Head::Program | Head::Block => self.map_kids(Head::Do, n),
             Head::Assign => {
                 let rhs = self.walk(&n.kids[1])?;
                 Ok(Node::new(Head::Let, n.pos, vec![n.kids[0].clone(), rhs]))
@@ -186,18 +156,7 @@ impl Desugarer {
                     .collect::<Result<_, _>>()?;
                 Ok(Node::with_lit(Head::Then, n.pos, n.lit.clone(), kids))
             }
-            // The condition is used; the branches are discarded with the if.
-            Head::If => {
-                let mut kids = vec![self.walk(&n.kids[0])?];
-                for k in &n.kids[1..] {
-                    kids.push(if discard {
-                        self.walk_discarded(k)?
-                    } else {
-                        self.walk(k)?
-                    });
-                }
-                Ok(Node::with_lit(Head::If, n.pos, n.lit.clone(), kids))
-            }
+            Head::If => self.map_kids(Head::If, n),
             Head::Interp => self.map_kids(Head::Concat, n),
             Head::Pipe => self.pipe(n),
             // A tag without arguments is its symbol (02): `Red()` would be
@@ -216,8 +175,8 @@ impl Desugarer {
                 // A test block is a function made where it stands (08): it
                 // copies the variables visible at that point and can fail on
                 // its own. `fung test` drops what it returns (an Err there
-                // is E0606), so its body is discarded to its last item.
-                let body = self.walk_discarded(&n.kids[0])?;
+                // is E0606).
+                let body = self.walk(&n.kids[0])?;
                 let info = blank_info(&format!("test: {}", lit_str(n)), n.pos);
                 let f = Node::with_lit(Head::Fn, n.pos, Lit::Fn(Box::new(info)), vec![body]);
                 Ok(Node::with_lit(Head::Test, n.pos, n.lit.clone(), vec![f]))
@@ -235,8 +194,8 @@ impl Desugarer {
                 let kids: Vec<&Node> = n.kids.iter().collect();
                 self.partial_with(n.pos, &kids, Some(n))
             }
-            Head::For => self.for_loop(n, discard),
-            Head::Match => self.match_expr(n, discard),
+            Head::For => self.for_loop(n),
+            Head::Match => self.match_expr(n),
             Head::Return
             | Head::Named
             | Head::List
@@ -475,20 +434,15 @@ impl Desugarer {
         Ok(Node::new(Head::Do, pos, block))
     }
 
-    /// Lowers `for pat in e: body ;;` to `map(e, fn(pat): body ;;)` with the
-    /// prelude's map, whatever the user has named `map` (01, 02). The lambda
-    /// is marked for_body so a return inside it is E0237 (D42). A discarded
-    /// for (01) lowers to the prelude's `each` instead, with its body's
-    /// last item discarded too: no list is built, and each rejects an Err
-    /// the body returns (02: 버려지는 Err).
-    fn for_loop(&mut self, n: &Node, discard: bool) -> R {
+    /// Lowers the statement `for pat in e: body ;;` to
+    /// `each(e, fn(pat): body ;;)` with the prelude's each, whatever the
+    /// user has named `each` (01, D174). The lambda is marked for_body so
+    /// a return inside it is E0237 (D42). No list is built, and each
+    /// rejects an Err the body returns (02: 버려지는 Err).
+    fn for_loop(&mut self, n: &Node) -> R {
         let (pat, iter, body) = (&n.kids[0], &n.kids[1], &n.kids[2]);
         let iter_c = self.walk(iter)?;
-        let mut body_c = if discard {
-            self.walk_discarded(body)?
-        } else {
-            self.walk(body)?
-        };
+        let mut body_c = self.walk(body)?;
         let mut info = blank_info("", n.pos);
         info.for_body = true;
         if pat.head == Head::Pbind {
@@ -510,11 +464,7 @@ impl Desugarer {
             Head::Call,
             n.pos,
             vec![
-                Node::leaf(
-                    Head::Prelude,
-                    n.pos,
-                    s(if discard { "each" } else { "map" }),
-                ),
+                Node::leaf(Head::Prelude, n.pos, s(crate::tree::FOR_EACH)),
                 iter_c,
                 lambda,
             ],
@@ -609,13 +559,12 @@ impl Desugarer {
     /// Evaluates the subject once into a hidden variable:
     ///
     /// `(do (let $m0 e) (match $m0 (arm pat guard body)...))`
-    /// A discarded match discards its arms' bodies.
     ///
     /// A subject that is a name already is read where it is, with no copy
     /// (VM10 b), unless an arm's pattern binds that name: a pattern that
     /// fails part way may have written it, and the next arm must see the
     /// subject.
-    fn match_expr(&mut self, n: &Node, discard: bool) -> R {
+    fn match_expr(&mut self, n: &Node) -> R {
         let subject = self.walk(&n.kids[0])?;
         let direct = subject.head == Head::Name && {
             let name = lit_str(&subject);
@@ -629,11 +578,7 @@ impl Desugarer {
         for arm in &n.kids[1..] {
             let pat = self.walk(&arm.kids[0])?;
             let guard = self.walk(&arm.kids[1])?;
-            let body = if discard {
-                self.walk_discarded(&arm.kids[2])?
-            } else {
-                self.walk(&arm.kids[2])?
-            };
+            let body = self.walk(&arm.kids[2])?;
             kids.push(Node::with_lit(
                 Head::Arm,
                 arm.pos,
@@ -751,7 +696,7 @@ mod tests {
         let mut sm = SourceMap::new();
         let f = sm.add("t.fung", src);
         let (toks, _) = lex(f, src).unwrap();
-        desugar(&parse(&toks).unwrap(), true).unwrap()
+        desugar(&parse(&toks).unwrap()).unwrap()
     }
 
     fn core(src: &str) -> String {
@@ -839,7 +784,7 @@ mod tests {
             let mut sm = SourceMap::new();
             let fid = sm.add("t.fung", src);
             let (toks, _) = lex(fid, src).unwrap();
-            let e = desugar(&parse(&toks).unwrap(), true).unwrap_err();
+            let e = desugar(&parse(&toks).unwrap()).unwrap_err();
             assert_eq!(e.code, "E0117", "{src}");
         }
     }
@@ -858,7 +803,7 @@ mod tests {
             let mut sm = SourceMap::new();
             let fid = sm.add("t.fung", src);
             let (toks, _) = lex(fid, src).unwrap();
-            let e = desugar(&parse(&toks).unwrap(), true).unwrap_err();
+            let e = desugar(&parse(&toks).unwrap()).unwrap_err();
             assert_eq!((e.code.as_str(), e.pos.col), ("E0236", col), "{src}");
         }
         check(&[
@@ -874,13 +819,13 @@ mod tests {
         let src = "x |> h(_, 1)";
         let f = sm.add("t.fung", src);
         let (toks, _) = lex(f, src).unwrap();
-        let e = desugar(&parse(&toks).unwrap(), true).unwrap_err();
+        let e = desugar(&parse(&toks).unwrap()).unwrap_err();
         assert_eq!((e.code.as_str(), e.pos.col), ("E0227", 8));
         // A named argument's hole is a hole too (D155).
         let src = "x |> h(1, b: _)";
         let f = sm.add("u.fung", src);
         let (toks, _) = lex(f, src).unwrap();
-        let e = desugar(&parse(&toks).unwrap(), true).unwrap_err();
+        let e = desugar(&parse(&toks).unwrap()).unwrap_err();
         assert_eq!((e.code.as_str(), e.pos.col), ("E0227", 14));
         // A deeper call's hole is its own partial application.
         assert!(core("x |> map(g(_))").starts_with("(do (call map x (do"));
@@ -894,7 +839,7 @@ mod tests {
             let mut sm = SourceMap::new();
             let f = sm.add("t.fung", src);
             let (toks, _) = lex(f, src).unwrap();
-            let e = desugar(&parse(&toks).unwrap(), true).unwrap_err();
+            let e = desugar(&parse(&toks).unwrap()).unwrap_err();
             (e.code.clone(), e.pos.col, e.args.clone())
         };
         assert_eq!(
@@ -992,11 +937,11 @@ mod tests {
             ),
             (
                 "for x in xs: g(x) ;;",
-                "(do (call (prelude map) xs (fn (x) (do (call g x)))))",
+                "(do (call (prelude each) xs (fn (x) (do (call g x)))))",
             ),
             (
                 "for (k, v) in m: k ;;",
-                "(do (call (prelude map) m (fn ($f0) (do (let fresh (ptuple (pbind k) (pbind v)) $f0) k))))",
+                "(do (call (prelude each) m (fn ($f0) (do (let fresh (ptuple (pbind k) (pbind v)) $f0) k))))",
             ),
             (
                 "match v: 0 => a; _ => b ;;",
@@ -1034,10 +979,9 @@ mod tests {
         ]);
     }
 
-    /// A for whose value is discarded runs as each (01: 버려지는 자리의
-    /// `for`); one whose value is used builds the list with map.
+    /// A `for` is a statement (D174): it runs as each wherever it stands.
     #[test]
-    fn discarded_for_becomes_each() {
+    fn for_becomes_each() {
         check(&[
             (
                 "for x in xs: g(x) ;;\n1",
@@ -1055,34 +999,17 @@ mod tests {
                 "for x in xs: for y in x: y ;; ;;\n1",
                 "(do (call (prelude each) xs (fn (x) (do (call (prelude each) x (fn (y) (do y)))))) 1)",
             ),
-            (
-                "ys = for x in xs: x ;;\n1",
-                "(do (let ys (call (prelude map) xs (fn (x) (do x)))) 1)",
-            ),
+            // at the end of a function too: resolve refuses it there
             (
                 "fn f(): for x in xs: x ;; ;;\n1",
-                "(do (fn f() (do (call (prelude map) xs (fn (x) (do x))))) 1)",
+                "(do (fn f() (do (call (prelude each) xs (fn (x) (do x))))) 1)",
             ),
+            // and as a file's last item
             (
-                "g(for x in xs: x ;;)\n1",
-                "(do (call g (call (prelude map) xs (fn (x) (do x)))) 1)",
+                "for x in xs: x ;;",
+                "(do (call (prelude each) xs (fn (x) (do x))))",
             ),
         ]);
-        // A file's last expression is discarded unless its value is kept
-        // (the REPL prints it).
-        let mut sm = SourceMap::new();
-        let src = "for x in xs: x ;;";
-        let f = sm.add("t.fung", src);
-        let (toks, _) = lex(f, src).unwrap();
-        let surface = parse(&toks).unwrap();
-        assert_eq!(
-            desugar(&surface, false).unwrap().to_string(),
-            "(do (call (prelude each) xs (fn (x) (do x))))"
-        );
-        assert_eq!(
-            desugar(&surface, true).unwrap().to_string(),
-            "(do (call (prelude map) xs (fn (x) (do x))))"
-        );
     }
 
     #[test]
@@ -1113,9 +1040,7 @@ mod tests {
             core("test \"a\":\n  assert f() == 1\n;;"),
             "(do (test \"a\" (fn test: a() (do (assert (op == (call f) 1))))))"
         );
-        // `fung test` drops what a test block returns, so its last item
-        // is discarded like the items before it: a `for` there is a pass
-        // for its effects, not a list (D90).
+        // a `for` at its end is a statement like any other (D174)
         assert_eq!(
             core("test \"a\":\n  for x in xs: g(x) ;;\n;;"),
             "(do (test \"a\" (fn test: a() (do (call (prelude each) xs (fn (x) (do (call g x))))))))"
@@ -1145,7 +1070,7 @@ mod tests {
                 let (toks, _) = lex(f, &src).unwrap();
                 let surface = parse(&toks).unwrap();
                 let before = surface.to_string();
-                let c = desugar(&surface, true).unwrap();
+                let c = desugar(&surface).unwrap();
                 assert_eq!(surface.to_string(), before);
                 assert!(c.to_string().starts_with("(do (let x (index"));
             })

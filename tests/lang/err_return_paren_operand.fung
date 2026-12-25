@@ -1,0 +1,4 @@
+# Parentheses do not change the place (D177): a value is still used.
+fn f(a) = (return a) + 1
+print(f(1))
+# expect-error: E0132

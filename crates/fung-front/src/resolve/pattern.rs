@@ -269,10 +269,18 @@ impl Resolver<'_> {
                 } else {
                     format!("never runs: the arm on line {line} matches all it matches first")
                 };
-                self.errs.push(
-                    error("E0235", pat.pos, vec![Arg::Str(what)])
-                        .with_help("remove one of the two arms, or join their bodies in one"),
-                );
+                // Two arms for the same values: one of them goes. A wider
+                // arm before a narrower one: the narrower goes first
+                // (FE89).
+                let help = if covers(pat, by) {
+                    "remove one of the two arms, or join their bodies in one".to_string()
+                } else {
+                    format!(
+                        "move this arm above line {line}: the arm there matches everything this one does and more, so the narrower one goes first"
+                    )
+                };
+                self.errs
+                    .push(error("E0235", pat.pos, vec![Arg::Str(what)]).with_help(&help));
                 continue;
             }
             if let Some((a, line)) = dead {
@@ -284,15 +292,26 @@ impl Resolver<'_> {
 }
 
 /// The patterns that came before, to find the first that covers a later
-/// one without asking each (FE84): a literal pattern covers only that
-/// literal, so those are found by what they match (`literal_key`), and
-/// only the others are asked one by one.
+/// one without asking each (FE84, FE88). A literal pattern covers only
+/// that literal, so those are found by what they match (`literal_key`).
+/// A tuple, tag, list or map pattern with a literal part covers only
+/// patterns with that literal in that place, so those are found by the
+/// place and the literal of one of their parts (`own_parts`): the one
+/// fewest earlier patterns were filed under, so arms that share a part
+/// (`('op, 1, x)`, `('op, 2, x)`) are told apart by another. Only the
+/// rest (`_`, names, alternatives, shapes without a literal part) are
+/// asked one by one.
 #[derive(Default)]
 struct Seen<'a> {
     pats: Vec<&'a Node>,
     /// The first literal pattern of each key, by its index in `pats`.
     lits: std::collections::HashMap<String, usize>,
-    /// The indices of the patterns that are no literal.
+    /// The patterns with a literal part, each under the place and value
+    /// of one of its parts, in the order added.
+    parts: std::collections::HashMap<String, Vec<usize>>,
+    /// The patterns that are neither, in the order added.
+    loose: Vec<usize>,
+    /// Every pattern that is no literal, in the order added.
     others: Vec<usize>,
 }
 
@@ -302,22 +321,126 @@ impl<'a> Seen<'a> {
         self.pats.push(p);
         if is_literal(p) {
             self.lits.entry(literal_key(p)).or_insert(i);
-        } else {
-            self.others.push(i);
+            return;
+        }
+        self.others.push(i);
+        let mut places = Vec::new();
+        own_parts(p, &mut String::new(), &mut places);
+        // the first of the least used: any part of `p` finds what `p`
+        // covers
+        let filed = |place: &String| self.parts.get(place).map_or(0, Vec::len);
+        match places.into_iter().min_by_key(filed) {
+            Some(place) => self.parts.entry(place).or_default().push(i),
+            None => self.loose.push(i),
         }
     }
 
     /// The first pattern added that covers `b` (`covers`).
     fn first_cover(&self, b: &Node) -> Option<&'a Node> {
-        let lit = one_literal(b).and_then(|k| self.lits.get(&k).copied());
-        let other = self
-            .others
-            .iter()
-            .copied()
-            .take_while(|i| lit.is_none_or(|l| *i < l))
-            .find(|i| covers(self.pats[*i], b));
-        other.or(lit).map(|i| self.pats[i])
+        let mut best = one_literal(b).and_then(|k| self.lits.get(&k).copied());
+        let mut ask = |from: &[usize]| {
+            let found = from
+                .iter()
+                .copied()
+                .take_while(|i| best.is_none_or(|l| *i < l))
+                .find(|i| covers(self.pats[*i], b));
+            best = found.or(best);
+        };
+        let mut places = Vec::new();
+        if parts(b, &mut String::new(), &mut places) {
+            ask(&self.loose);
+            for place in &places {
+                if let Some(from) = self.parts.get(place) {
+                    ask(from);
+                }
+            }
+        } else {
+            ask(&self.others);
+        }
+        best.map(|i| self.pats[i])
     }
+}
+
+/// For each of `pats`, the index of the first earlier one that covers
+/// it: as `Seen` finds it, and as asking every earlier one does.
+#[cfg(test)]
+pub(super) fn first_covers(pats: &[&Node]) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
+    let mut seen = Seen::default();
+    let mut found = Vec::new();
+    for p in pats {
+        let by = seen.first_cover(p);
+        found.push(by.map(|by| pats.iter().position(|q| std::ptr::eq(*q, by)).unwrap()));
+        seen.add(p);
+    }
+    let asked = (0..pats.len())
+        .map(|i| (0..i).find(|j| covers(pats[*j], pats[i])))
+        .collect();
+    (found, asked)
+}
+
+/// One step into a tuple, tag, list or map pattern, as `own_parts` and
+/// `parts` write it: the shape and the place of the part. A list's
+/// length is left out, since an open list pattern covers longer ones.
+fn step(p: &Node, at: usize, kid: &Node, place: &mut String) {
+    use std::fmt::Write;
+    let _ = match p.head {
+        Head::Ptuple => write!(place, "t{}.{at}/", p.kids.len()),
+        Head::Ptag => write!(place, "g{}.{}.{at}/", lit_str(p), p.kids.len()),
+        Head::Plist => write!(place, "l{at}/"),
+        _ => write!(place, "m{:?}/", key(kid)),
+    };
+}
+
+/// The parts of a tuple, tag, list or map pattern, a map entry as the
+/// pattern of its value; nothing for another pattern.
+fn part_kids(p: &Node) -> impl Iterator<Item = (usize, &Node, &Node)> {
+    let kids = match p.head {
+        Head::Ptuple | Head::Ptag => &p.kids[..],
+        Head::Plist | Head::Pmap => split_rest(p).0,
+        _ => &[],
+    };
+    let entry = p.head == Head::Pmap;
+    kids.iter()
+        .enumerate()
+        .map(move |(i, k)| (i, k, if entry { &k.kids[0] } else { k }))
+}
+
+/// Every literal part of `p`, as where it stands and what it is, into
+/// `out`, looking into tuples, tags, lists and maps in order. A pattern
+/// `p` covers has each of those literals in its place (`parts` lists
+/// it), or alternatives there.
+fn own_parts(p: &Node, place: &mut String, out: &mut Vec<String>) {
+    for (i, kid, part) in part_kids(p) {
+        let len = place.len();
+        step(p, i, kid, place);
+        if is_literal(part) {
+            out.push(format!("{place}{}", literal_key(part)));
+        } else {
+            own_parts(part, place, out);
+        }
+        place.truncate(len);
+    }
+}
+
+/// Every literal part of `b` as `own_parts` writes one, into `out`.
+/// False when `b` has alternatives that are not all one literal, at the
+/// top or in a part: what covers such a pattern covers each alternative,
+/// and is not found by one place.
+fn parts(b: &Node, place: &mut String, out: &mut Vec<String>) -> bool {
+    if b.head == Head::Palt {
+        return one_literal(b).is_some();
+    }
+    for (i, kid, part) in part_kids(b) {
+        let len = place.len();
+        step(b, i, kid, place);
+        if let Some(k) = one_literal(part) {
+            out.push(format!("{place}{k}"));
+        } else if !parts(part, place, out) {
+            return false;
+        }
+        place.truncate(len);
+    }
+    true
 }
 
 /// The key of the one literal `b` matches: a literal pattern, or

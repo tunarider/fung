@@ -1,0 +1,26 @@
+# What the check of branch ends leaves alone (D176): only an error
+# that is certain when that branch runs is one.
+
+# both operands branch on the same condition: the wrong pair never meets
+fn joined(text) = (text then "a" else 1) + (text then "b" else 2)
+print(joined(true), joined(false))
+# expect: ab 3
+
+# one end may be nil, or is no literal
+fn level(cfg, fallback) = (get(cfg, "debug") ?? false then "debug" else fallback) ?? "info"
+print(level({debug: true}, nil), level({}, nil), level({}, "warn"))
+# expect: debug info warn
+
+# a name is not followed (D164)
+fn pick(c) = c then 1 else "one"
+fn show(c) = "v=${pick(c)}"
+print(show(true), show(false))
+# expect: v=1 v=one
+
+# the type takes every end
+fn port(cfg) -> int = get(cfg, "port") ?? 8080
+print(port({}), port({port: 80}))
+# expect: 8080 80
+fn wait(cfg) = sleep(get(cfg, "wait") ?? 1ms)
+print(wait({}))
+# expect: nil

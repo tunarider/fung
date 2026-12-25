@@ -41,7 +41,7 @@ fn a_wait_under_a_deadline_is_not_a_deadlock() {
 #[test]
 fn a_wait_outside_any_deadline_is_still_a_deadlock() {
     let done = quick();
-    let (_, err, code) = run("(_tx, never) = channel()\ntimeout(() => 1, 10s)\nrecv(never)");
+    let (_, err, code) = run("(_tx, never) = channel()\n_ = timeout(() => 1, 10s)\nrecv(never)");
     assert!(err.contains("E0702"), "{err}");
     assert_eq!(code, 1);
     done();

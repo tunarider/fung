@@ -157,9 +157,7 @@ fn produce(s, name, n):
 
 got = scope(fn(s):
   merged = conc.fan_in(s, [produce(s, "web", 2), produce(s, "db", 1)])
-  for v in merged:
-    v
-  ;;
+  map(merged, v => v)
 ;;)!
 print(sort(got))
 ```

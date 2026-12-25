@@ -318,8 +318,8 @@ fn time_add_any_dur() {
         "1969-12-31T23:59:58.5Z"
     );
     assert_eq!(
-        iso_of(add(&t0, &Value::Dur(i64::MIN))),
-        "1677-09-21T00:12:43.145224192Z"
+        iso_of(add(&t0, &Value::Dur(-i64::MAX))),
+        "1677-09-21T00:12:43.145224193Z"
     );
     assert_eq!(
         iso_of(add(&t0, &Value::Dur(i64::MAX))),
@@ -342,8 +342,8 @@ fn time_arithmetic_stops_at_the_range() {
     fails(add(&first, &Value::Dur(-HOUR)), "E0503", "integer overflow");
     // Subtracting the smallest dur moves forward 292 years: in range.
     assert_eq!(
-        iso_of(sub(&tv(utc(0, 0)), &Value::Dur(i64::MIN))),
-        "2262-04-11T23:47:16.854775808Z"
+        iso_of(sub(&tv(utc(0, 0)), &Value::Dur(-i64::MAX))),
+        "2262-04-11T23:47:16.854775807Z"
     );
     // A difference past the dur range is an overflow.
     fails(sub(&last, &first), "E0503", "integer overflow");
@@ -357,7 +357,9 @@ fn time_arithmetic_stops_at_the_range() {
     };
     let at = |d: i64| tv(utc(0, 0).add(i128::from(d)).unwrap());
     assert_eq!(dur(sub(&at(i64::MAX), &t0)), i64::MAX);
-    assert_eq!(dur(sub(&at(i64::MIN), &t0)), i64::MIN);
+    assert_eq!(dur(sub(&at(-i64::MAX), &t0)), -i64::MAX);
+    // one nanosecond below the least duration (D179)
+    fails(sub(&at(i64::MIN), &t0), "E0503", "integer overflow");
     // Across zones only the instant counts.
     let k = tv(Time::from_unix(3600, 5, Loc::Fixed(-5 * 3600)).unwrap());
     assert_eq!(dur(sub(&k, &t0)), HOUR + 5);

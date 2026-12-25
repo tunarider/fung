@@ -199,6 +199,10 @@ impl Task<'_> {
                     .map_err(|d| at(d, self.here(fi)))?;
                 0
             };
+            if !c.proto.checks.is_empty() {
+                self.check_given(&c.proto, callee_at + 1)
+                    .map_err(|d| at(d, self.here(fi)))?;
+            }
             if tail {
                 let f = self.fiber.frames.last_mut().expect("a frame");
                 let base = f.base();
@@ -350,6 +354,62 @@ impl Task<'_> {
                 d.call_path = self.call_path();
                 return Err(Stop::Error(Box::new(d)));
             }
+        }
+        Ok(())
+    }
+
+    /// The arguments a call gave a fung function, bound from `at`, are of
+    /// their parameters' types (03), or E0403 for the first that is not.
+    /// Checked at the call, as a native's are (`run_native`, D173), so
+    /// the error stands where the value was given, also when the call is
+    /// a tail call and the caller's frame is about to go (VM61). A
+    /// parameter left for its default is checked when the prologue fills
+    /// it (CHECKTYPE). A note says whose parameter it is and where it is
+    /// declared, file and line as a call path writes them: the error
+    /// points at the call, which may be in another file. A builtin
+    /// written in fung reads like one written in Rust, without a note.
+    #[inline(never)]
+    fn check_given(&self, p: &RtProto, at: usize) -> Result<(), Diag> {
+        for &(slot, ti) in p.checks.iter() {
+            let (slot, ty) = (slot as usize, &p.types[ti as usize]);
+            let Some(v) = &self.fiber.stack[at + slot] else {
+                continue;
+            };
+            if ty.matches(v) {
+                continue;
+            }
+            let name = &p.params[slot].name;
+            let mut d = error(
+                "E0403",
+                no_pos(),
+                vec![
+                    Arg::Str(name.clone()),
+                    Arg::Str(ty.text().to_string()),
+                    Arg::Str(type_name(v)),
+                ],
+            );
+            if let Some(h) = crate::value::sender_help(ty.text(), v) {
+                d = d.with_help(h);
+            }
+            if !p.builtin {
+                // a `fn` without a name writes types too
+                let of = match p.name.as_str() {
+                    "" => "the function".to_string(),
+                    n => format!("`{n}`"),
+                };
+                let decl = p
+                    .param_pos
+                    .get(slot)
+                    .map(|q| (self.world.file_name(q.file), q.line))
+                    .filter(|(file, line)| !file.is_empty() && *line > 0);
+                d.notes.push(match decl {
+                    Some((file, line)) => {
+                        format!("note: `{name}` is a parameter of {of}, declared at {file}:{line}")
+                    }
+                    None => format!("note: `{name}` is a parameter of {of}"),
+                });
+            }
+            return Err(d);
         }
         Ok(())
     }
@@ -793,6 +853,12 @@ impl Task<'_> {
                         .map_err(|d| super::at(d, no_pos()))?;
                     0
                 };
+                if !c.proto.checks.is_empty() {
+                    // called back by a native: the error gets that
+                    // native's call site
+                    self.check_given(&c.proto, at)
+                        .map_err(|d| super::at(d, no_pos()))?;
+                }
                 self.push_frame(c.clone(), at, at, start);
                 Ok(Entered::Frame)
             }

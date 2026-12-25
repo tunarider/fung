@@ -1,0 +1,5 @@
+# A character that does not show is in no symbol, made by `sym` as written
+# as a literal (D102, VA77): the symbol would print as `'ok` and not be it.
+s = sym("ok\u{200d}")
+print(s == 'ok)
+# expect-error: E0513

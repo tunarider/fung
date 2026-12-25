@@ -235,15 +235,30 @@ mod tests {
         ] {
             assert!(b.prelude_pure(name), "{name}");
         }
-        // Those that take a function to compute a value with are marked
-        // too (D90); `each` runs its function for what it does.
+        // Those that take a function are marked too (D90), `each` and
+        // the others that run one for what it does as well (D175): a call
+        // has no effect when the functions given have none.
         for name in [
-            "map", "filter", "fold", "find", "any", "all", "sort_by", "group_by", "try_map",
-            "iterate", "until",
+            "map",
+            "filter",
+            "fold",
+            "find",
+            "any",
+            "all",
+            "sort_by",
+            "group_by",
+            "try_map",
+            "iterate",
+            "until",
+            "each",
+            "scope",
+            "timeout",
+            "with",
+            "supervise",
         ] {
             assert!(b.prelude_pure(name), "{name}");
         }
-        for name in ["each", "print", "fail", "send", "exec", "scope", "with"] {
+        for name in ["print", "fail", "send", "exec", "spawn"] {
             assert!(!b.prelude_pure(name), "{name}");
         }
         assert!(b.module_pure("_native.path", "join"));

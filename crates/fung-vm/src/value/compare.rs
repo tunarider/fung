@@ -78,8 +78,25 @@ fn tuple_sizes(a: &Value, b: &Value) -> Diag {
 /// the two values as wholes, not on the order of their items, their sizes
 /// or what they share (VA43). A function on one side only is a
 /// difference like any other: `cb == nil` is `false` (D91).
+///
+/// The side that answers at once is asked first (VA76): a value that
+/// holds nothing (`nil`, a number, a string, an empty list) says no
+/// without a walk of the other, so `l == nil` costs the same however
+/// much `l` holds.
 fn check_fns(a: &Value, b: &Value) -> Result<(), Diag> {
-    if a.holds_fn() && b.holds_fn() {
+    let walked = |v: &Value| match v {
+        Value::List(l) => !l.is_empty(),
+        Value::Map(m) => !m.is_empty(),
+        Value::Tuple(t) => !t.is_empty(),
+        Value::Tag(t) => !t.args.is_empty(),
+        _ => false,
+    };
+    let (first, second) = if walked(a) && !walked(b) {
+        (b, a)
+    } else {
+        (a, b)
+    };
+    if first.holds_fn() && second.holds_fn() {
         let help = if is_fn(a) && is_fn(b) {
             "functions have no equality; compare a name or a value that stands for each"
         } else {

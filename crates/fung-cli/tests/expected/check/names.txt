@@ -226,23 +226,23 @@
 |    |
 |  help: remove it, or start its name with `_` if it is kept on purpose
 | error[E0239]: unused variable `spin`
-|   --> crates/fung-cli/tests/data/check/unused_vars.fung:30:6
+|   --> crates/fung-cli/tests/data/check/unused_vars.fung:31:6
 |    |
-| 30 |   fn spin(n) = if n > 0: spin(n - 1) else: 0 ;;
+| 31 |   fn spin(n) = if n > 0: spin(n - 1) else: 0 ;;
 |    |      ^^^^
 |    |
 |  help: remove it, or start its name with `_` if it is kept on purpose
 | error[E0239]: unused variable `inner`
-|   --> crates/fung-cli/tests/data/check/unused_vars.fung:37:5
+|   --> crates/fung-cli/tests/data/check/unused_vars.fung:38:5
 |    |
-| 37 |     inner = outer
+| 38 |     inner = outer
 |    |     ^^^^^
 |    |
 |  help: remove it, or start its name with `_` if it is kept on purpose
 | error[E0239]: unused variable `이름`
-|   --> crates/fung-cli/tests/data/check/unused_vars.fung:43:3
+|   --> crates/fung-cli/tests/data/check/unused_vars.fung:44:3
 |    |
-| 43 |   이름 = 1
+| 44 |   이름 = 1
 |    |   ^^^^
 |    |
 |  help: remove it, or start its name with `_` if it is kept on purpose

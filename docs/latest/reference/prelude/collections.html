@@ -416,7 +416,8 @@ print(evens)</code></pre><pre class="out plain"><code>[4, 16, 36]</code></pre></
 <p>각 원소에 <code>f</code>를 부르고 결과는 버린다. 출력이나 전송처럼 부수효과만 필요할 때 쓴다.</p>
 <div class="sig"><code>each(xs: list | range | receiver, f: fn)</code></div>
 <h4>설명</h4>
-<p><code>map</code>과 같은 순서로 <code>f</code>를 부르지만 결과를 모으지 않고 <code>nil</code>을 돌려준다. <code>for</code> 문장도 같은 일을 하지만 <code>for</code>는 식이라 결과 리스트를 만든다. 값을 모을 필요가 없는 일(찍기, 채널에 보내기, 파일에 쓰기)에 <code>each</code>를 쓴다.</p>
+<p><code>map</code>과 같은 순서로 <code>f</code>를 부르지만 결과를 모으지 않고 <code>nil</code>을 돌려준다. <code>for</code> 문장은 <code>each</code>를 문장으로 쓴 것이다: <code>for x in xs: 본문 ;;</code>은 <code>each(xs, x =&gt; 본문)</code>과 같은 일을 한다. 값을 모을 필요가 없는 일(찍기, 채널에 보내기, 파일에 쓰기)에 쓰고, 리스트가 필요하면 <code>map</code>을 쓴다.</p>
+<p><code>f</code>가 효과 없는 함수면 그 <code>each</code>는 아무 일도 하지 않는다. 그런 호출을 문장으로 쓰면 <code>map</code>과 마찬가지로 컴파일 에러 E0234다(<code>each(names, trim)</code>). 받는 끝을 비우기만 하려면 일부러 버린다: <code>_ = each(rx, x =&gt; x)</code>.</p>
 <p><code>f</code>의 결과를 버리므로, <code>f</code>가 <code>Err</code>를 돌려주면 그 자리에서 E0606(버려지는 <code>Err</code>)으로 멈춘다. 실패를 조용히 넘기지 않기 위해서다. 실패해도 상관없으면 블록 함수 안에서 일부러 버리고 <code>nil</code>로 맺는다: <code>fn(x): _ = 식; nil ;;</code>(람다 <code>x =&gt; …</code>의 몸에는 대입을 쓸 수 없다)(<a href="../language/results.html">버려지는 <code>Err</code></a>).</p>
 <h4>매개변수</h4>
 <ul>
@@ -426,7 +427,7 @@ print(evens)</code></pre><pre class="out plain"><code>[4, 16, 36]</code></pre></
 <h4>돌려주는 값</h4>
 <p><code>nil</code>.</p>
 <h4>에러</h4>
-<p><code>f</code>가 <code>Err</code>를 돌려주면 런타임 에러 E0606. 나머지는 <code>map</code>과 같다.</p>
+<p><code>f</code>가 <code>Err</code>를 돌려주면 런타임 에러 E0606. 효과 없는 <code>f</code>를 넘긴 호출을 문장으로 쓰면 컴파일 에러 E0234. 나머지는 <code>map</code>과 같다.</p>
 <h4>예제</h4>
 <p><strong>찍기</strong></p>
 <div class="run"><pre><code>each([&quot;web-1&quot;, &quot;web-2&quot;], h =&gt; print(&quot;deploy&quot;, h))</code></pre><pre class="out plain"><code>deploy web-1
@@ -438,15 +439,25 @@ close(tx)
 print(map(rx, x =&gt; x))</code></pre><pre class="out plain"><code>[100, 200, 300]</code></pre></div>
 <p><code>send</code>는 <code>Ok(nil)</code>을 돌려주고, 닫힌 채널이면 <code>Err</code>라서 E0606으로 멈춘다.</p>
 <p><strong>버려지는 Err는 멈춘다</strong></p>
-<div class="run"><pre><code>each([&quot;8080&quot;, &quot;http&quot;], s =&gt; parse_int(s))</code></pre><pre class="out err plain" data-code="1"><code>error[E0606]: discarded Err: not an integer: &quot;http&quot;
-  --&gt; example.fung:1:5
+<div class="run"><pre><code>import fs
+
+each([&quot;/no/such/dir/a.txt&quot;], p =&gt; fs.remove(p))</code></pre><pre class="out err plain" data-code="1"><code>error[E0606]: discarded Err: cannot remove `/no/such/dir/a.txt`: no such file or directory
+  --&gt; example.fung:3:5
   |
-1 | each([&quot;8080&quot;, &quot;http&quot;], s =&gt; parse_int(s))
+3 | each([&quot;/no/such/dir/a.txt&quot;], p =&gt; fs.remove(p))
   |     ^ this value is discarded
   |
  call path (innermost first):
-   example.fung:1 &lt;entry&gt;
+   example.fung:3 &lt;entry&gt;
  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`</code></pre></div>
+<p><strong>효과 없는 함수를 넘긴 문장은 아무 일도 하지 않는다</strong></p>
+<div class="run"><pre><code>each([&quot;8080&quot;, &quot;http&quot;], s =&gt; parse_int(s))</code></pre><pre class="out err plain" data-code="2"><code>error[E0234]: the result of `each(…)` is computed and discarded
+  --&gt; example.fung:1:1
+  |
+1 | each([&quot;8080&quot;, &quot;http&quot;], s =&gt; parse_int(s))
+  | ^^^^
+  |
+ help: the function given to `each` has no effect, so this call has none: use its result, or give it a function that does something</code></pre></div>
 <h4>같이 보기</h4>
 <p><a href="#fn-map"><code>map</code></a>, <a href="../language/for.html">for</a>, <a href="../errors.html#E0606">E0606</a></p>
 </section>
@@ -669,7 +680,7 @@ print(unique(hits), unique(hits) |&gt; sort)</code></pre><pre class="out plain">
 <h4>돌려주는 값</h4>
 <p>리스트.</p>
 <h4>에러</h4>
-<p><code>xs</code>가 받지 않는 타입이면 E0403, 리스트·범위가 아닌 원소가 있으면 런타임 에러 E0506(<code>cannot flatten an element of type int</code>). 결과가 1억 원소를 넘으면 E0806.</p>
+<p><code>xs</code>가 받지 않는 타입이면 E0403, 리스트·범위가 아닌 원소가 있어도 E0403이다(<code>argument `xs` must be a list, range or receiver of lists or ranges, got a list holding int</code>). 결과가 1억 원소를 넘으면 E0806.</p>
 <h4>예제</h4>
 <p><strong>한 단계만</strong></p>
 <div class="run"><pre><code>print(flatten([[1, [2]], [3]]), flatten([[], [1]]), flatten([[[1]]]), flatten([0..2, [5]]))</code></pre><pre class="out plain"><code>[1, [2], 3] [1] [[1]] [0, 1, 5]</code></pre></div>
@@ -772,7 +783,7 @@ db-1   10.0.0.9</code></pre></div>
 <h4>돌려주는 값</h4>
 <p>원소의 합, 비었으면 0.</p>
 <h4>에러</h4>
-<p>수·기간이 아닌 원소가 있으면 런타임 에러 E0506(<code>cannot sum str</code>), 수와 기간이 섞이면 E0501(<code>cannot add dur and int</code>). 합이 정수 범위를 넘으면 E0503. 리스트·범위·받는 끝이 아니면 E0403.</p>
+<p>수·기간이 아닌 원소가 있으면 런타임 에러 E0403(<code>argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str</code>), 수와 기간이 섞이면 E0501(<code>cannot add dur and int</code>). 합이 정수 범위를 넘으면 E0503. 리스트·범위·받는 끝이 아니면 E0403.</p>
 <h4>예제</h4>
 <p><strong>합계</strong></p>
 <div class="run"><pre><code>print(sum([1, 2, 3]), sum([]), sum([1.5, 2]), sum(1..=100), sum([1s, 500ms]))</code></pre><pre class="out plain"><code>6 0 3.5 5050 1s500ms</code></pre></div>

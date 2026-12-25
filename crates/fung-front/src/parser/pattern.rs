@@ -511,8 +511,8 @@ impl Parser<'_> {
         Ok((body, None))
     }
 
-    /// Parses `for pat in e: body ;;`.
-    pub(super) fn for_expr(&mut self) -> PResult<Node> {
+    /// Parses the statement `for pat in e: body ;;`.
+    pub(super) fn for_stmt(&mut self) -> PResult<Node> {
         let t = self.next(); // for
         let pat = self.destructure()?;
         self.expect_desc(Kind::KwIn, "`in` after the for pattern")?;

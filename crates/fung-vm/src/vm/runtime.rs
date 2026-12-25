@@ -196,7 +196,7 @@ impl Runtime {
         let Some(main) = t.world.main.clone() else {
             return Err(internal(vec![Arg::Str("run before load".into())]));
         };
-        let globals = t.world.new_globals(main.global_names.len());
+        let globals = t.world.new_globals(&main.global_names);
         let r = t.run_main(main, globals);
         if let Err(Stop::Error(_)) = &r {
             // An entry error ends the program. Cancelled here, while the
@@ -215,7 +215,7 @@ impl Runtime {
     /// instead of an internal error.
     pub fn prepare_repl(&self) {
         let mut w = self.world();
-        let g = w.new_globals(0);
+        let g = w.new_globals(&[]);
         w.repl = Some(g);
     }
 
@@ -274,6 +274,7 @@ impl Runtime {
         if n > globals.borrow().len() {
             globals.borrow_mut().resize(n, None);
         }
+        t.world.name_globals(&globals, &main.global_names);
         let r = t.run_main(main, globals);
         r.map(|v| crate::value::format(&v))
     }

@@ -1,0 +1,4 @@
+# One nanosecond below the least duration is past the range (D179).
+small = -2562047h47m16.854775807s
+print(small - 0.000000001s)
+# expect-error: E0503

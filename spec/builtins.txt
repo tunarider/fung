@@ -118,7 +118,7 @@ prelude native chars(s: str) pure
 prelude native close(x: sender | receiver | file)
 prelude native dbg(x)
 prelude native deref(a: atom) pure
-prelude native each(xs: list | range | receiver, f: fn)
+prelude native each(xs: list | range | receiver, f: fn) pure
 prelude native ends_with(s: str, suffix: str) pure
 prelude native eprint(...args)
 prelude native ewrite(s: str)
@@ -129,7 +129,7 @@ prelude native find(xs: list | range | receiver, f: fn) pure
 prelude native flatten(xs: list | range | receiver) pure
 prelude native float(x) pure
 prelude native fold(xs: list | range | receiver, init, f: fn) pure
-prelude native from_bytes(xs: list) pure
+prelude native from_bytes(xs: list | range | receiver) pure
 prelude native get(m: map, k, default=?) pure
 prelude native group_by(xs: list | range | receiver, f: fn) pure
 prelude native index_of(s: str, sub: str) pure
@@ -160,7 +160,7 @@ prelude native replace(s: str, old: str, new: str) pure
 prelude native request_stop()
 prelude native reset(a: atom, x)
 prelude native reverse(xs: list | range | receiver) pure
-prelude native scope(f: fn)
+prelude native scope(f: fn) pure
 prelude native send(tx: sender, x)
 prelude native send_now(tx: sender, x)
 prelude native sleep(d: dur)
@@ -172,11 +172,11 @@ prelude native starts_with(s: str, prefix: str) pure
 prelude native stop_signal()
 prelude native str(x) pure
 prelude native sum(xs: list | range | receiver) pure
-prelude native supervise(f: fn, on_fail: fn)
+prelude native supervise(f: fn, on_fail: fn) pure
 prelude native swap(a: atom, f: fn)
 prelude native sym(x) pure
 prelude native sym_name(s: sym) pure
-prelude native timeout(f: fn, d: dur)
+prelude native timeout(f: fn, d: dur) pure
 prelude native trim(s: str, cut: str | nil=?) pure
 prelude native trim_left(s: str, cut: str | nil=?) pure
 prelude native trim_right(s: str, cut: str | nil=?) pure
@@ -186,5 +186,5 @@ prelude native unique(xs: list | range | receiver) pure
 prelude native upper(s: str) pure
 prelude native values(m: map) pure
 prelude native wait_closed(rx: receiver)
-prelude native with(acquire: fn, use: fn, release: fn)
+prelude native with(acquire: fn, use: fn, release: fn) pure
 prelude native write(s: str)

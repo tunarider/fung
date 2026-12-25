@@ -27,6 +27,9 @@ pub fn is_hidden(name: &str) -> bool {
 /// rebind: `(let fresh pat value)` (FE62).
 pub const FRESH: &str = "fresh";
 
+/// The prelude function a `for` statement is a call of (D174).
+pub const FOR_EACH: &str = "each";
+
 /// The operator desugar wraps a condition in: `(op bool e)` checks that
 /// `e` is a bool (FE62).
 pub const BOOL_CHECK: &str = "bool";

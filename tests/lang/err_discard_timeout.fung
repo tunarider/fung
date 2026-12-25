@@ -1,0 +1,6 @@
+# The functions that run one they are given inside a deadline, a scope
+# or a cleanup follow the same rule (D175): `timeout` over a function
+# with no effect only computes its result.
+fn slow(n) = n * 2
+# expect-error: E0234
+timeout(() => slow(1), 50ms)

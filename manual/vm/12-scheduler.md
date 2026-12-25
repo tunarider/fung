@@ -139,7 +139,7 @@ fung에서 람다를 부르는 내장 함수는 **단계 내장 함수**(`Native
 
 이렇게 하면 태스크 하나에는 실행 루프가 **하나뿐**이고, 태스크가 쥔 모든 것(프레임, 값, 상자)이 힙에 있다. 그래서 스케줄러가 태스크를 통째로 치워 둘 수 있다. 이것이 "스택 없는"(stackless) 그린 스레드의 뜻이다. 태스크마다 별도의 Rust 스택을 두지 않는다. 덤으로 `map`을 거친 깊은 재귀도 Rust 스택을 쓰지 않는다.
 
-`map`을 fung으로 다시 쓰는 길도 있었다. fung 함수 안의 기다림은 원래 주차할 수 있으니 문제가 사라진다. 하지만 `for`는 `map`이 되고, 계산 위주 벤치마크는 `fold` 300만 번이다. 원소마다 인터프리터가 몇 단계를 더 하면 "계산 위주는 5% 넘게 느려지지 않는다"는 목표를 지키기 어려웠다. 게다가 `with`·`timeout`·`scope`는 되감기에 끼어들어야 해서 어차피 fung으로 쓸 수 없다. 장치가 하나 필요하다면 모두에 같은 장치를 쓰는 편이 예외가 적다(노트 R7-scheduler의 R2 4절). 콜백이 보통 내장 함수(`map(xs, str)`)면 되부를 일이 없으므로 순회 쪽이 그 자리에서 바로 부른다(`Task::call_plain`).
+`map`을 fung으로 다시 쓰는 길도 있었다. fung 함수 안의 기다림은 원래 주차할 수 있으니 문제가 사라진다. 하지만 `for`는 `each`가 되고, 계산 위주 벤치마크는 `fold` 300만 번이다. 원소마다 인터프리터가 몇 단계를 더 하면 "계산 위주는 5% 넘게 느려지지 않는다"는 목표를 지키기 어려웠다. 게다가 `with`·`timeout`·`scope`는 되감기에 끼어들어야 해서 어차피 fung으로 쓸 수 없다. 장치가 하나 필요하다면 모두에 같은 장치를 쓰는 편이 예외가 적다(노트 R7-scheduler의 R2 4절). 콜백이 보통 내장 함수(`map(xs, str)`)면 되부를 일이 없으므로 순회 쪽이 그 자리에서 바로 부른다(`Task::call_plain`).
 
 ### 깨우기와 잃어버린 깨움 {#waking}
 
@@ -164,6 +164,7 @@ scope(fn(s):
   for x in rx:
     print("got", x)
   ;;
+  nil
 ;;)
 print("done")
 ```
@@ -266,8 +267,9 @@ scope(fn(s):
 주차한 태스크의 상태는 모두 힙에 있으므로, 보고는 따로 기록해 둔 것 없이 **원래 있던 것을 읽는다.** 스케줄러가 태스크마다 `Fiber`를 `Task`에 잠깐 맞바꿔 넣고, 런타임 에러와 같은 함수(호출 경로, 사용자 코드의 위치)로 읽은 뒤 다시 꺼낸다. 무엇을 기다리는지는 맨 위 이어 가기 상자가 어느 내장 함수의 것인지로 안다. 실행 루트는 런타임 에러처럼, 나머지는 같은 종류·위치끼리 묶어 10줄까지 보인다.
 
 ```fung run exit=1 error=E0702
-fn worker(jobs) = for job in jobs:
-  print("job", job)
+fn worker(jobs):
+  for job in jobs: print("job", job) ;;
+  nil
 ;;
 
 (tx, rx) = channel()
@@ -319,8 +321,9 @@ M:1을 고른 대가도 분명히 알아 두자.
 
 :::solution
 ```fung run
-fn worker(jobs) = for job in jobs:
-  print("job", job)
+fn worker(jobs):
+  for job in jobs: print("job", job) ;;
+  nil
 ;;
 
 (tx, rx) = channel()

@@ -49,6 +49,7 @@ impl Resolver<'_> {
         f.for_body = decl.for_body;
         f.top = top;
         self.fns.push(f);
+        let errs_before = self.errs.len();
         if !decl.name.is_empty() {
             *self.open.entry(decl.name.clone()).or_default() += 1;
         }
@@ -119,6 +120,11 @@ impl Resolver<'_> {
         kids.push(Node::new(Head::Do, body.pos, stmts));
         self.pop_block(false);
         let mut f = self.fns.pop().expect("function stack");
+        // A body that is an error already is not also known to have no
+        // effect: one mistake is one error (D175).
+        if self.errs.len() > errs_before {
+            f.effects.push(super::effect::Effect::Always);
+        }
         self.bodies
             .insert(super::effect::key(n), std::mem::take(&mut f.effects));
         if !decl.name.is_empty() {

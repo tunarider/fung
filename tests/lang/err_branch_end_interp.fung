@@ -1,0 +1,6 @@
+# A piece of interpolated text that ends in `nil` (D176): E0519
+# before the program runs.
+fn label(name) = "host=${name == "" then nil else name}"
+print("ran")
+print(label("web-1"))
+# expect-error: E0519

@@ -1,0 +1,7 @@
+# A literal a partial application keeps is an argument written there
+# (SP109): `x => repeat(x, "3")` is the same error.
+print("ran")
+names = []
+padded = map(names, repeat(_, "3"))
+print(padded)
+# expect-error: E0403

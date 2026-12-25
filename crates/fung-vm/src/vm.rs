@@ -1032,19 +1032,11 @@ impl<'rt> Task<'rt> {
                     }
                 }
                 Op::Jump => {
-                    // The compiler emits forward jumps only today; a
-                    // backward one would be a loop, which must stay
-                    // cancellable and give its turn like a call. Kept
-                    // for bytecode that might one day loop (VM12).
-                    if arg <= ip {
-                        debug_assert!(false, "a backward JUMP");
-                        self.tick_in(fi)?;
-                        if self.fiber.turn_due {
-                            // Back at this jump after the others' turns.
-                            self.fiber.frames[fi].ip = ip;
-                            return Ok(Ran::Yielded(None));
-                        }
-                    }
+                    // Forward only: the verifier refuses a jump that
+                    // does not go forward before any code runs (VM41),
+                    // so no jump is a loop that would have to stay
+                    // cancellable and give its turn (VM64).
+                    debug_assert!(arg > ip, "a backward JUMP");
                     self.fiber.frames[fi].ip = arg;
                 }
                 Op::JumpIfFalse => match self.pop() {
@@ -1266,18 +1258,14 @@ impl<'rt> Task<'rt> {
 
 impl Task<'_> {
     /// The name of global `i` of frame `fi`'s module, for an error. A
-    /// function's proto has none of its module's names; the module's
-    /// `<main>` frame does, and it is running when its constant is read
-    /// too early (E0809).
+    /// function's proto has none of its module's names: they are kept
+    /// with the module's table (`World::globals`), so the name is the
+    /// same whichever task reads the constant too early (E0809, VM62).
     fn global_name(&self, fi: usize, i: usize) -> String {
-        let g = &self.fiber.frames[fi].globals();
-        self.fiber.frames[..=fi]
-            .iter()
-            .rev()
-            .filter(|f| Rc::ptr_eq(f.globals(), g))
-            .find_map(|f| f.proto().global_names.get(i))
-            .cloned()
-            .unwrap_or_else(|| "a global".to_string())
+        self.world
+            .global_name(self.fiber.frames[fi].globals(), i)
+            .unwrap_or("a global")
+            .to_string()
     }
 }
 

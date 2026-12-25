@@ -126,10 +126,11 @@ pub(super) struct FnScope {
     pub(super) lasting: Vec<String>,
     /// Per block: local fn names declared later in that block (E0208).
     pub(super) later: Vec<HashSet<String>>,
-    /// Per block: the prelude names a statement of the block binds and
-    /// that are not bound yet, with where: the block hides the prelude
-    /// function for its whole length, so a read before the binding is
-    /// E0204 (D139).
+    /// Per block: the names a statement of the block binds and that are
+    /// not bound yet, with where. A prelude name among them is hidden by
+    /// the block for its whole length, so a read before the binding is
+    /// E0204 (D139); a read of any of them above its line says the line
+    /// (FE89).
     pub(super) hiding: Vec<HashMap<String, crate::source::Pos>>,
 }
 

@@ -9,8 +9,9 @@ fn f(a, b = a) = b
 fn g(_x) = 2
 (left, _right) = (1, 2)
 print(f(1), g(3), left, greet("x"))
-print(for _i in [1, 2]: 0 ;;)
+for _i in [1, 2]: print(0) ;;
 print(map([1], _ => 0))
 # expect: 1 2 1 hi, x
-# expect: [0, 0]
+# expect: 0
+# expect: 0
 # expect: [0]

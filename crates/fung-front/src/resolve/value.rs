@@ -76,18 +76,30 @@ fn check(n: &Node, place: Place, cx: &mut Ctx<'_>) {
     if let Some(e) = literal_type_error(n) {
         cx.errs.push(e);
     }
-    if place == Place::Discarded && pointless(n, cx.pure) {
+    // (a call is taken below, whatever its arguments compute)
+    if place == Place::Discarded && n.head != Head::Call && pointless(n, cx.pure) {
         cx.errs.push(discarded(n, cx.pure));
         // Still check what it holds (a lambda's body), as a value.
         return check(n, Place::Used, cx);
     }
     // A pure call whose arguments compute something still drops its
-    // result (D39).
+    // result (D39). What it holds is checked first: a call with an error
+    // inside (a `for` body that only computes) is that error alone (D175).
     if place == Place::Discarded
         && let Some(e) = pure_call(n, cx.pure)
     {
-        cx.errs.push(e);
+        let from = cx.errs.len();
+        check_inside(n, place, cx);
+        if cx.errs.len() == from {
+            cx.errs.push(e);
+        }
+        return;
     }
+    check_inside(n, place, cx);
+}
+
+/// Checks what `n` holds, and `n` against its place.
+fn check_inside(n: &Node, place: Place, cx: &mut Ctx<'_>) {
     let used = place == Place::Used;
     match n.head {
         // `h(g(), _)` computes g(): its function is a value, not a statement.
@@ -103,9 +115,6 @@ fn check(n: &Node, place: Place, cx: &mut Ctx<'_>) {
             for (i, k) in n.kids.iter().enumerate() {
                 if i == last && !hidden(k) {
                     check(k, place, cx);
-                } else if pointless(k, cx.pure) {
-                    cx.errs.push(discarded(k, cx.pure));
-                    check(k, Place::Used, cx);
                 } else {
                     check(k, Place::Discarded, cx);
                 }
@@ -117,6 +126,12 @@ fn check(n: &Node, place: Place, cx: &mut Ctx<'_>) {
                         cx.errs
                             .push(not_a_value(k.pos, "ends with `assert`".into()).span(6));
                     }
+                    // a `for` is a statement and has no value (D174)
+                    Some(k) if is_for(k) => cx.errs.push(
+                        not_a_value(k.pos, "ends with a `for`".into())
+                            .span(3)
+                            .with_help(FOR_HELP),
+                    ),
                     Some(k) if k.head == Head::Fn && !fn_name(k).is_empty() => cx.errs.push(
                         not_a_value(
                             k.pos,
@@ -222,7 +237,8 @@ fn check(n: &Node, place: Place, cx: &mut Ctx<'_>) {
             check(&n.kids[0], Place::Used, cx);
             for k in &n.kids[1..] {
                 if k.head == Head::Fn && for_body(k) {
-                    function(k, place, cx);
+                    // a `for` statement's body: nothing takes its value
+                    function(k, Place::Discarded, cx);
                 } else {
                     check(k, Place::Used, cx);
                 }
@@ -385,6 +401,18 @@ fn pure_call(n: &Node, pure: &Pure) -> Option<Diag> {
         at,
         takes_fn,
     } = pure.get(&(n.pos.line, n.pos.col))?;
+    // a `for` is the statement, not a call the code shows (D174)
+    if is_for(n) {
+        return Some(
+            error(
+                "E0234",
+                n.pos,
+                vec![Arg::Str("what this `for` computes".into())],
+            )
+            .span(3)
+            .with_help(FOR_NO_EFFECT),
+        );
+    }
     // a function written where it is called has no name to show (FE85)
     if shown == super::call::NAMELESS {
         return Some(
@@ -398,7 +426,7 @@ fn pure_call(n: &Node, pure: &Pure) -> Option<Diag> {
     }
     let help = if *takes_fn {
         format!(
-            "`{own}` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement"
+            "the function given to `{own}` has no effect, so this call has none: use its result, or give it a function that does something"
         )
     } else {
         format!(
@@ -422,8 +450,8 @@ const TEST_EQ_HELP: &str =
     "did you mean `assert` before it? a test checks a comparison with `assert a == b`";
 
 /// A function the code writes without a name: a lambda, an anonymous
-/// `fn`, or the function a `for` body becomes (D160: a `for` is the
-/// `map` or `each` it is sugar for, to E0234 too).
+/// `fn`, or the function a `for` body becomes (a `for` is the `each`
+/// it is sugar for, to E0234 too: D174, D175).
 pub(super) fn is_lambda(n: &Node) -> bool {
     n.head == Head::Fn && fn_name(n).is_empty()
 }
@@ -431,6 +459,20 @@ pub(super) fn is_lambda(n: &Node) -> bool {
 fn for_body(n: &Node) -> bool {
     matches!(&n.lit, Lit::Fn(info) if info.for_body)
 }
+
+/// Whether `n` is what a `for` statement became (`desugar::for_loop`).
+fn is_for(n: &Node) -> bool {
+    n.head == Head::Call
+        && n.kids
+            .last()
+            .is_some_and(|k| k.head == Head::Fn && for_body(k))
+}
+
+/// E0234's help for a `for` whose body has no effect (D175).
+const FOR_NO_EFFECT: &str = "the body of this `for` has no effect, so the `for` does nothing: a body does something (it prints, sends, writes); build a list with `map`";
+
+/// E0224's help where the block ends with a `for`.
+const FOR_HELP: &str = "a `for` is a statement and has no value: write `nil` last if the block has nothing to give, and build a list with `map`";
 
 /// The assignment that unpacks a pattern parameter at the top of a body
 /// (`desugar::fn_node`): its value is a hidden `$` name.
@@ -529,12 +571,97 @@ fn operator_types<'t>(op: &str, a: &'t str, b: &'t str) -> Option<Result<(), (&'
 /// a division by zero or two lists that compare item by item are the
 /// run's to find. The type comes from `known_type`, one place for every
 /// check.
-pub(super) fn literal_type_error(n: &Node) -> Option<Diag> {
-    let ty = known_type;
-    let not_bool = |c: &Node| {
+///
+/// A literal at the end of a branch is a literal written where the
+/// expression stands (D176): an operand that branches is checked once
+/// for each literal it ends in, the other operands as written. So only
+/// an error that is certain when that branch runs is reported: two
+/// operands that both branch may never meet as the wrong pair.
+pub(super) fn literal_type_error<'n>(n: &'n Node) -> Option<Diag> {
+    if let Some(e) = operand_error(n, &|k| k) {
+        return Some(e);
+    }
+    if n.head == Head::Coalesce {
+        // never nil when every end is a literal that never is
+        let mut lits = Vec::new();
+        if !super::annot::ends(&n.kids[0], &mut lits) {
+            return None;
+        }
+        let what = lits
+            .iter()
+            .map(|l| never_nil(l))
+            .collect::<Option<Vec<_>>>()?;
+        return Some(error("E0243", n.pos, vec![Arg::Str(what[0].into())]).span(2));
+    }
+    for slot in operands(n) {
+        if !matches!(
+            slot.head,
+            Head::Do | Head::If | Head::Then | Head::Match | Head::Coalesce
+        ) {
+            continue;
+        }
+        let mut lits = Vec::new();
+        super::annot::ends(slot, &mut lits);
+        for lit in lits {
+            let seen = |k: &'n Node| if std::ptr::eq(k, slot) { lit } else { k };
+            if let Some(e) = operand_error(n, &seen) {
+                return Some(e);
+            }
+        }
+    }
+    None
+}
+
+/// The operands of `n` whose types `operand_error` reads.
+fn operands(n: &Node) -> Vec<&Node> {
+    let inner = |k: &'_ Node| -> bool { k.head == Head::Spread || super::annot::bool_check(k) };
+    match n.head {
+        // the callee, and what is spread
+        Head::Call => std::iter::once(&n.kids[0])
+            .chain(n.kids[1..].iter().filter(|k| inner(k)).map(|k| &k.kids[0]))
+            .collect(),
+        // the condition, and the right side of `and`/`or`
+        Head::If | Head::Then => std::iter::once(&n.kids[0])
+            .chain(n.kids[1..].iter().filter(|k| inner(k)).map(|k| &k.kids[0]))
+            .collect(),
+        Head::Op
+        | Head::Range
+        | Head::Index
+        | Head::Field
+        | Head::Slice
+        | Head::Unwrap
+        | Head::Assert
+        | Head::Concat => n.kids.iter().collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// How E0243 names the literal `n` when it is never nil or a result.
+pub(super) fn never_nil(n: &Node) -> Option<&'static str> {
+    Some(match known_type(n)? {
+        "nil" | "Ok" | "Err" => return None,
+        "int" | "float" => "a number",
+        "str" => "a string",
+        "bool" => "a bool",
+        "sym" => "a symbol",
+        "dur" => "a duration",
+        "list" => "a list",
+        "map" => "a map",
+        "tuple" => "a tuple",
+        "range" => "a range",
+        "fn" => "a function",
+        _ => "a tag value",
+    })
+}
+
+/// `literal_type_error` for `n` with each operand as `seen` gives it:
+/// itself, or a literal it ends in.
+fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option<Diag> {
+    let ty = |k: &'n Node| known_type(seen(k));
+    let not_bool = |c: &'n Node| {
         ty(c)
             .filter(|t| *t != "bool")
-            .map(|t| error("E0505", c.pos, vec![Arg::Str(t.into())]))
+            .map(|t| error("E0505", seen(c).pos, vec![Arg::Str(t.into())]))
     };
     match n.head {
         // a value that is no function called
@@ -554,10 +681,10 @@ pub(super) fn literal_type_error(n: &Node) -> Option<Diag> {
                 ));
             }
             let t = callee?;
-            let e = error("E0401", n.kids[0].pos, vec![Arg::Str(t.into())]);
+            let e = error("E0401", seen(&n.kids[0]).pos, vec![Arg::Str(t.into())]);
             // a bare tag is its symbol: a pipe wraps with the tag's call
             // (D144)
-            let callee = &n.kids[0];
+            let callee = seen(&n.kids[0]);
             if callee.head == Head::Symbol
                 && lit_str(callee).starts_with(|c: char| crate::unicode::is_upper(c))
             {
@@ -573,7 +700,7 @@ pub(super) fn literal_type_error(n: &Node) -> Option<Diag> {
             // `a and b` is `(if a (bool b) false)`, `a or b` `(if a true (bool b))`
             n.kids[1..]
                 .iter()
-                .filter(|k| k.head == Head::Op && lit_str(k) == crate::tree::BOOL_CHECK)
+                .filter(|k| super::annot::bool_check(k))
                 .find_map(|k| not_bool(&k.kids[0]))
         }),
         Head::Op if n.kids.len() == 1 && lit_str(n) == "not" => not_bool(&n.kids[0]),
@@ -598,7 +725,7 @@ pub(super) fn literal_type_error(n: &Node) -> Option<Diag> {
                     let t = ty(x).filter(|t| *t != "str")?;
                     Some(type_pair("search", n.pos, "str", t))
                 }
-                "map" => not_a_key(x, n.pos),
+                "map" => not_a_key(seen(x), n.pos),
                 t => Some(error("E0512", n.pos, vec![Arg::Str(t.into())])),
             }
         }
@@ -647,7 +774,7 @@ pub(super) fn literal_type_error(n: &Node) -> Option<Diag> {
             let (x, i) = (&n.kids[0], &n.kids[1]);
             match (ty(x)?, ty(i)) {
                 ("list" | "str", Some("int" | "range") | None) => None,
-                ("map", _) => not_a_key(i, n.pos),
+                ("map", _) => not_a_key(seen(i), n.pos),
                 (t, Some(it)) => Some(index_error(n.pos, t, it)),
                 (_, None) => None,
             }
@@ -687,22 +814,26 @@ pub(super) fn literal_type_error(n: &Node) -> Option<Diag> {
             let t = ty(&n.kids[0]).filter(|t| *t != "bool")?;
             Some(error("E0505", n.pos, vec![Arg::Str(t.into())]))
         }
+        // `"${x}"`: what is not put into text silently, when the piece's
+        // own type says so (`fung-vm`'s `not_text`)
+        Head::Concat => n.kids.iter().find_map(|k| {
+            let what = match ty(k)? {
+                "nil" => "`nil`",
+                "Ok" => "an `Ok` value",
+                "Err" => "an `Err` value",
+                "fn" => "a function",
+                _ => return None,
+            };
+            let place = Arg::Str("string interpolation".into());
+            Some(error(
+                "E0519",
+                seen(k).pos,
+                vec![Arg::Str(what.into()), place],
+            ))
+        }),
         // `??` after a value that is never nil or a result
         Head::Coalesce => {
-            let what = match ty(&n.kids[0])? {
-                "nil" | "Ok" | "Err" => return None,
-                "int" | "float" => "a number",
-                "str" => "a string",
-                "bool" => "a bool",
-                "sym" => "a symbol",
-                "dur" => "a duration",
-                "list" => "a list",
-                "map" => "a map",
-                "tuple" => "a tuple",
-                "range" => "a range",
-                "fn" => "a function",
-                _ => "a tag value",
-            };
+            let what = never_nil(seen(&n.kids[0]))?;
             Some(error("E0243", n.pos, vec![Arg::Str(what.into())]).span(2))
         }
         _ => None,

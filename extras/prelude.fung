@@ -76,7 +76,7 @@ fn zip(xs: list | range | receiver, ys: list | range | receiver):
   if m == nil and n == nil: return _zip_ends(xs, ys, []) ;;
   left = _zip_take(xs, n == nil or (m != nil and m < n) then m else n)
   right = _zip_take(ys, len(left))
-  for i in 0..len(right): (left[i], right[i]) ;;
+  map(0..len(right), i => (left[i], right[i]))
 ;;
 
 fn first(xs: list | range | receiver):

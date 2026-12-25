@@ -110,6 +110,7 @@ impl Compiler<'_> {
                 rest: prm.rest,
                 ty,
             });
+            child.param_pos.push(prm.pos);
         }
         if let Some(r) = &info.ret {
             child.return_type = child.add_type(type_names(r)) as i32;
@@ -140,7 +141,10 @@ impl Compiler<'_> {
             });
         }
 
-        // Prologue: defaults, then type checks.
+        // Prologue: the defaults, each checked against its parameter's
+        // type as it is filled. An argument the call gave is checked at
+        // the call (`Task::check_given`, VM61), so a call that gives
+        // every argument starts past all of this.
         let mut di = 0;
         for i in 0..cc.proto.params.len() {
             if !cc.proto.params[i].has_default {
@@ -151,20 +155,18 @@ impl Compiler<'_> {
             cc.expr(&n.kids[di], false)?;
             di += 1;
             cc.proto.emit(Op::StoreLocal, i, n.pos);
-            cc.proto.patch(skip, cc.proto.code.len());
-        }
-        cc.proto.body = cc.proto.code.len();
-        for i in 0..cc.proto.params.len() {
             let ty = cc.proto.params[i].ty;
             if ty >= 0 {
                 cc.proto
                     .emit_with(Op::CheckType, i, ty as usize, info.params[i].pos);
             }
+            cc.proto.patch(skip, cc.proto.code.len());
         }
+        cc.proto.body = cc.proto.code.len();
 
-        // What the defaults read last lets go here, once the types are
-        // checked: a call that gave every argument skips the defaults, so
-        // this is the first place both paths pass (VM39, VM48).
+        // What the defaults read last lets go here: a call that gave
+        // every argument skips the defaults, so this is the first place
+        // both paths pass (VM39, VM48).
         let at_body = std::mem::take(&mut cc.lives.at_body);
         for slot in at_body {
             cc.proto.emit(Op::ClearLocal, slot, n.pos);
@@ -180,21 +182,17 @@ impl Compiler<'_> {
     }
 }
 
-/// The lifetimes in function `n`: its defaults, its type checks and its
-/// body (`moves::fn_lives`).
+/// The lifetimes in function `n`: its defaults and its body
+/// (`moves::fn_lives`).
 fn fn_lives(n: &Node, info: &crate::tree::FnInfo) -> super::moves::Lives {
     let mut defaults = Vec::new();
-    let mut typed = Vec::new();
     for (i, prm) in info.params.iter().enumerate() {
         if prm.has_default {
             defaults.push((i, &n.kids[defaults.len()]));
         }
-        if prm.types.is_some() {
-            typed.push(i);
-        }
     }
     let body = n.kids.last().expect("fn has a body");
-    super::moves::fn_lives(&defaults, &typed, body)
+    super::moves::fn_lives(&defaults, body)
 }
 
 /// The names a resolved annotation checks (aliases expanded, element

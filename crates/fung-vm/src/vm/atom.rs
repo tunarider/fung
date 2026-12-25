@@ -341,18 +341,16 @@ pub(crate) const PURE: &[(&str, &[&str])] = &[
     ),
 ];
 
-/// The pure builtins whose call is there for what it does, not for its
-/// value: `each` and the functions that run one they are given inside a
-/// scope, a deadline or a cleanup, and `fail`, which always stops. The
-/// argument checks of `_native.arg` and `_r.pad` only compute and may
+/// The pure builtin whose call is there for what it does, not for its
+/// value: `fail`, which always stops. `each` and the functions that run
+/// one they are given inside a scope, a deadline or a cleanup are not
+/// here: a call of one has no effect when the functions given have none,
+/// as a call of `map` (D175). The argument checks of `_native.arg` and `_r.pad` only compute and may
 /// raise, as `len` may: they are pure, and a statement that runs one for
 /// its check writes `_ = _arg.count(…)` (D141: a function that checks its
 /// arguments so is still known to have no effect).
 #[cfg_attr(not(test), allow(dead_code))]
-const CALLS_OR_RAISES: &[(&str, &[&str])] = &[(
-    "prelude",
-    &["fail", "each", "scope", "timeout", "with", "supervise"],
-)];
+const CALLS_OR_RAISES: &[(&str, &[&str])] = &[("prelude", &["fail"])];
 
 /// Whether `name` of `module` is known to have no effect (D39): what the
 /// spec marks `pure`, for E0234 on a call of it as a statement.

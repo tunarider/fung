@@ -1291,14 +1291,22 @@ fn fill(s: &str, ports: &[u16], words: &[(&str, String)]) -> String {
 /// the fake servers of the tests running beside this one bind port 0, so
 /// the system never hands them this port. One that had been free and
 /// was let go could be (a CI run got a fake server's 403 from it).
+///
+/// It is chosen once for the whole test binary: finding it binds the
+/// port for a moment, and a test doing that while the child of the test
+/// beside it connects to the same port made that connection end in
+/// "connection reset by peer" instead of "connection refused".
 fn refused_port() -> u16 {
-    let start = 20_000 + (std::process::id() % 5_000) as u16;
-    (start..30_000)
-        .chain(20_000..start)
-        .find(|&p| {
-            TcpListener::bind(("127.0.0.1", p)).is_ok() && TcpListener::bind(("::1", p)).is_ok()
-        })
-        .expect("a free port below the ephemeral range")
+    static PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+    *PORT.get_or_init(|| {
+        let start = 20_000 + (std::process::id() % 5_000) as u16;
+        (start..30_000)
+            .chain(20_000..start)
+            .find(|&p| {
+                TcpListener::bind(("127.0.0.1", p)).is_ok() && TcpListener::bind(("::1", p)).is_ok()
+            })
+            .expect("a free port below the ephemeral range")
+    })
 }
 
 /// Runs each case against its fake servers: the entries for an

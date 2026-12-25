@@ -9,7 +9,7 @@ lede: 프로그램이 경우에 따라 다른 일을 하고, 같은 일을 여�
 - 비교 연산자와 `and`·`or`·`not`, `in`
 - `if`·`else if`·`else`, 그리고 `if`가 값을 낸다는 것
 - 한 줄 조건 `c then a else b`
-- `for`로 목록과 범위를 도는 법, `for`가 리스트를 만든다는 것
+- `for`로 목록과 범위를 도는 법
 - `map`·`filter`·`fold`로 목록을 바꾸고 고르고 모으는 법
 - 람다 `x => …`를 `map`·`filter`·`fold`에 넘기는 법
 - `while`이 없는 이유와, 대신 쓰는 `until`·`iterate`
@@ -115,23 +115,15 @@ for i in 1..=3:
 
 반복 변수를 본문에서 쓰지 않으면 E0239다(쓰지 않는 이름은 대개 실수다). 값은 필요 없고 횟수만 필요하면 이름 자리에 `_`를 쓴다: `for _ in 1..=3: print("retry") ;;`.
 
-fung의 `for`도 식이다. 블록이 낸 값을 원소마다 모아 **새 리스트**를 만든다. 그 리스트를 이름에 대입하면 "목록의 각 원소를 바꾼 목록"이 된다.
+`for`는 **문장**이다. 원소마다 일을 할 뿐 값을 내지 않는다. 그래서 `xs = for …`처럼 값 자리에는 쓸 수 없고(E0110), 본문이 계산만 하고 아무 일도 하지 않으면 컴파일 에러다(E0234). "목록의 각 원소를 바꾼 새 목록"이 필요하면 다음 절의 `map`을 쓴다.
 
-```fung run
-usages = [45, 91, 78, 99]
-levels = for u in usages:
-  u >= 90 then "critical" else "ok"
-;;
-print(levels)
-```
-
-위의 첫 예제처럼 결과를 아무도 쓰지 않는 자리의 `for`는 리스트를 만들지 않고 돌기만 한다. 문자열의 글자나 맵(7장)을 돌 때는 `chars(s)`, `pairs(m)`으로 리스트로 바꿔서 돈다.
+문자열의 글자나 맵(7장)을 돌 때는 `chars(s)`, `pairs(m)`으로 리스트로 바꿔서 돈다.
 
 ## map, filter, fold {#map-filter-fold}
 
 목록을 다루는 일은 거의 세 가지로 나뉜다. fung은 세 가지 각각에 함수를 둔다.
 
-- **바꾸기** `map(xs, f)`: 원소마다 `f`를 적용한 새 리스트. `for`와 같다.
+- **바꾸기** `map(xs, f)`: 원소마다 `f`를 적용한 새 리스트.
 - **고르기** `filter(xs, f)`: `f`가 참인 원소만 남긴 새 리스트.
 - **모으기** `fold(xs, init, f)`: 처음 값 `init`에서 시작해, 원소마다 "지금까지 모은 값"과 그 원소로 다음 값을 만든다. 합계, 개수, 가장 큰 값 같은 것.
 
@@ -172,7 +164,7 @@ print(iterate(1s, d => d * 2, 4))
 
 :::box mistake 값으로 쓰는 if에 else가 없음 (E0223)
 
-`label = if ok: "up" ;;`은 컴파일 에러다. 조건이 거짓이면 `label`이 `nil`이 되는데, 대개 `else`를 빠뜨린 실수이기 때문이다. 결과를 쓰는 `for`(`xs = for …`) 안의 `if`도 값을 내는 자리라 같다. `else`를 쓰거나, 원소를 고르는 것이 목적이면 `filter`를 쓴다. 결과를 쓰지 않는 `for` 문장 안이나 `if`를 문장으로 쓸 때는 `else` 없이 써도 된다. 함수의 마지막 `if`는 반환값이라 문장이 아니다.
+`label = if ok: "up" ;;`은 컴파일 에러다. 조건이 거짓이면 `label`이 `nil`이 되는데, 대개 `else`를 빠뜨린 실수이기 때문이다. `map`에 준 람다 안의 `if`도 값을 내는 자리라 같다. `else`를 쓰거나, 원소를 고르는 것이 목적이면 `filter`를 쓴다. `for`의 본문 안이나 `if`를 문장으로 쓸 때는 `else` 없이 써도 된다. 함수의 마지막 `if`는 반환값이라 문장이 아니다.
 
 ```fung run exit=2 error=E0223
 ok = false
@@ -196,7 +188,7 @@ print(label)
 
 :::box other 다른 언어는
 
-Python의 `x if c else y`, JavaScript의 `c ? x : y`가 fung의 `c then x else y`다. Python의 리스트 내포 `[f(x) for x in xs]`가 fung의 `for x in xs: f(x) ;;`와 같다. 쉘의 `while read line`처럼 줄을 읽는 반복은 fung에서 줄 목록을 받아 `for`로 돈다(11장). 재귀로 쓰는 반복은 5장에서 본다.
+Python의 `x if c else y`, JavaScript의 `c ? x : y`가 fung의 `c then x else y`다. Python의 리스트 내포 `[f(x) for x in xs]`가 fung의 `map(xs, f)`다. fung의 `for`는 Python의 `for` 문장처럼 값이 없다. 쉘의 `while read line`처럼 줄을 읽는 반복은 fung에서 줄 목록을 받아 `for`로 돈다(11장). 재귀로 쓰는 반복은 5장에서 본다.
 
 :::
 
@@ -210,9 +202,7 @@ Python의 `x if c else y`, JavaScript의 `c ? x : y`가 fung의 `c then x else y
 
 ```fung run
 usages = [45, 91, 78, 99, 82]
-levels = for u in usages:
-  u >= 90 then "critical" else u >= 75 then "warning" else "ok"
-;;
+levels = map(usages, u => u >= 90 then "critical" else u >= 75 then "warning" else "ok")
 print(levels)
 print(levels |> filter(l => l == "critical") |> len)
 ```
@@ -244,7 +234,7 @@ print(max(usages))
 - 비교는 bool을 낸다. 비교는 이어 쓰지 않고 `and`로 엮는다. `and`·`or`는 필요할 때만 오른쪽을 계산한다.
 - `if`·`else if`·`else`는 블록이고 식이다. 값으로 쓸 때는 `else`가 꼭 있어야 한다(E0223).
 - 짧은 조건은 `c then a else b`.
-- `for x in xs: … ;;`는 원소마다 블록을 돌고, 그 값들로 새 리스트를 만든다.
+- `for x in xs: … ;;`는 원소마다 블록을 도는 문장이다. 값은 없다.
 - 바꾸기는 `map`, 고르기는 `filter`, 모으기는 `fold`.
 - `f` 자리의 `x => …`는 이름 없는 작은 함수(람다)다.
 - `while`은 없다. 목록이 없는 반복은 `until`·`iterate`로 쓰고, 그것으로 안 되면 재귀로 쓴다(5장).

@@ -14,12 +14,13 @@ print(fails())
 print(is_err(exec(["false"])))
 # expect: true
 
-# A for in a value place still builds its list, Errs and all.
-xs = for x in [1, 2]: x == 2 then Err(x) else Ok(x) ;;
+# A list built with map holds its Errs: they are values there.
+xs = map([1, 2], x => x == 2 then Err(x) else Ok(x))
 print(xs)
 # expect: [Ok(1), Err(2)]
 
-# A nested for statement in a for statement is discarded as well.
+# A for is a statement (D174): nothing takes what its body gives, and a
+# for in a for is the same.
 for x in [1, 2]:
   for y in [x]:
     print(y)
@@ -42,8 +43,8 @@ fn oks():
   map([1, 2], x => Ok(x))
 ;;
 oks()
-each([1], x => [Ok(x)])
-fn names(items): for x in items: "n${x}" ;; ;;
+each([1], x => value([Ok(x)]))
+fn names(items) = map(items, x => "n${x}")
 print(names([1, 2]))
 # expect: ["n1", "n2"]
 

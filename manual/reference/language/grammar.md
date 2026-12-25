@@ -19,7 +19,7 @@ body        = { sep } { stmt { sep } } .             (* 두 문장 사이에는 
 sep         = NEWLINE | ";" .                       (* 앞 문장의 다음 줄을 `-`로 시작하는 문장은 E0136 *)
 block       = ":" body ";;" .
 
-stmt        = fn_def | type_alias | test_block | assert | assign | return | expr .
+stmt        = fn_def | type_alias | test_block | assert | for_stmt | assign | return | expr .
                                                     (* 블록에서 끝까지 갈 수 없는 문장 뒤의 문장은 E0131 *)
 fn_def      = "fn" NAME "(" [ params ] ")" [ "->" type ] fn_body .
 fn_body     = "=" branch | block .
@@ -36,6 +36,7 @@ import      = "import" ( NAME { "." NAME } | PLAIN_STRING ) [ "as" NAME ]
 type_alias  = "type" NAME "=" type .               (* 최상위에만: E0219 *)
 test_block  = "test" PLAIN_STRING block .           (* 최상위에만: E0114 *)
 assert      = "assert" expr .
+for_stmt    = "for" destructure "in" expr ":" body ";;" .   (* 문장이고 값이 없다: 식 자리는 E0110, 값인 블록의 끝은 E0224 *)
 assign      = destructure "=" expr .                (* 문장 시작에서 `pattern =`를 먼저 시도 *)
 
 expr        = lambda | then_expr .                  (* 연산자의 피연산자 자리에서 괄호 없는 람다는 E0110 *)
@@ -44,7 +45,8 @@ lambda      = ( NAME | "_" | "(" [ lparam { "," lparam } [ "," ] ] ")" ) "=>" br
 lparam      = destructure .                         (* fn의 매개변수와 같은 패턴, 기본값·타입·...rest 없음 *)
 then_expr   = or_expr [ "then" branch "else" branch ] .  (* else는 필수, 오른쪽 결합 *)
 branch      = return | expr .                       (* 필요할 때만 평가하는 자리: 절, then … else의 가지, ??·and·or의 오른쪽 *)
-return      = "return" [ expr ] .                   (* 문장과 가지의 끝에만, 다른 자리는 E0132 *)
+return      = "return" [ expr ] .                   (* 문장과 가지의 끝에만, 다른 자리는 E0132. 모든 가지가 return으로 끝나는
+                                                       if·match·then … else도 같다. 괄호는 자리를 바꾸지 않는다 *)
 or_expr     = and_expr { "or" ( return | and_expr ) } .
 and_expr    = not_expr { "and" ( return | not_expr ) } .
 not_expr    = "not" not_expr | cmp_expr .
@@ -76,7 +78,7 @@ index       = "[" ( expr | [ add ] ".." [ add ] | [ add ] "..=" add ) "]" .
 primary     = INT | FLOAT | STRING | RAW_STRING | DURATION | SYMBOL
             | "true" | "false" | "nil" | NAME | TAG
             | "(" expr ")" | tuple | list | map             (* 괄호는 트리에 남는 묶음이다. `_`는 값으로 읽을 수 없다(호출 인자와 패턴에서만): E0215 *)
-            | if_expr | match_expr | for_expr
+            | if_expr | match_expr
             | "fn" "(" [ params ] ")" [ "->" type ] block .  (* 익명 함수는 블록 형태만 *)
 tuple       = "(" ")" | "(" expr "," [ expr { "," expr } [ "," ] ] ")" .
 list        = "[" [ expr { "," expr } [ "," ] ] "]" .
@@ -88,7 +90,6 @@ match_expr  = "match" expr ":" { sep } arm { arm } ";;" .
 arm         = pattern [ "when" expr ] "=>" { sep } { stmt { sep } } .
                                                     (* 절은 하나 이상, 절의 본문은 비어도 된다(값으로 쓰면 E0224).
                                                        앞의 가드 없는 절이 덮는 절은 E0235 *)
-for_expr    = "for" destructure "in" expr ":" body ";;" .
 
 pattern     = pat_term { "|" pat_term } .
 pat_term    = "_" | NAME | [ "-" ] ( INT | FLOAT | DURATION ) | PLAIN_STRING | SYMBOL

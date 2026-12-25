@@ -1,0 +1,11 @@
+# An expression whose every branch returns gives no value (D177): it
+# stands as a statement or ends a branch, as a `return` does.
+fn sign(n):
+  label = match n > 0:
+    true => return "positive"
+    false => return "not positive"
+  ;;
+  label
+;;
+print(sign(1))
+# expect-error: E0132

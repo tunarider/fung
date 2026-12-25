@@ -14,6 +14,7 @@ scope(fn(s):
     print("got ${x}")
     send(ack_tx, nil)
   ;;
+  nil
 ;;)
 print("done")
 # expect: got 1

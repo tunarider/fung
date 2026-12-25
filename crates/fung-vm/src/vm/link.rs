@@ -57,6 +57,11 @@ pub struct RtProto {
     pub held: Box<[u32]>,
     pub global_names: Vec<String>,
     pub params: Vec<Param>,
+    /// The parameters with a type, as (slot, index into `types`): what a
+    /// call checks of the arguments it gives (VM61).
+    pub checks: Box<[(u32, u32)]>,
+    /// Where each parameter is declared.
+    pub param_pos: Vec<Pos>,
     /// The parameters' names as symbols: a named argument finds its
     /// parameter by number (VM6).
     pub param_syms: Vec<Sym>,
@@ -102,6 +107,14 @@ pub fn link(p: &Proto, prelude: &Prelude) -> Rc<RtProto> {
         held: p.held.iter().map(|&s| s as u32).collect(),
         global_names: p.global_names.clone(),
         params: p.params.clone(),
+        checks: p
+            .params
+            .iter()
+            .enumerate()
+            .filter(|(_, q)| q.ty >= 0)
+            .map(|(i, q)| (i as u32, q.ty as u32))
+            .collect(),
+        param_pos: p.param_pos.clone(),
         param_syms: p.params.iter().map(|q| intern(&q.name)).collect(),
         protos: p.protos.iter().map(|c| link(c, prelude)).collect(),
         captures: p.captures.clone(),

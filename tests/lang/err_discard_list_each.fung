@@ -1,4 +1,8 @@
 # each discards what f returns, a list of Errs as well.
-each([1], x => [Ok(x), Err("in a list")])
+fn pair(x):
+  assert true  # an effect (D141): the call is a statement
+  [Ok(x), Err("in a list")]
+;;
+each([1], pair)
 # expect-error: E0606
 print("not reached")

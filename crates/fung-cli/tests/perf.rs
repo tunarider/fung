@@ -69,8 +69,9 @@ const CASES: &[(&str, &str, &str)] = &[
     ),
     (
         "discard slices of a long list",
-        "fn id(v) = v\nxs = map(0..100000, x => x)\nfor i in 0..2000: _ = id(xs[i..]) ;;\neach(0..2000, i => xs[..i + 50000])\nprint(len(xs))",
-        "100000\n",
+        // each pass counts in an atom: a pass with no effect is E0234 (D175)
+        "fn id(v) = v\nxs = map(0..100000, x => x)\nseen = atom(0)\nfor i in 0..2000:\n  _ = id(xs[i..])\n  swap(seen, n => n + 1)\n;;\neach(0..2000, fn(i):\n  swap(seen, n => n + 1)\n  xs[..i + 50000]\n;;)\nprint(len(xs), deref(seen))",
+        "100000 4000\n",
     ),
     (
         "show and compare a deep list",
@@ -214,6 +215,101 @@ fn collections_stay_linear() {
     assert!(slow.is_empty(), "{}", slow.join("\n"));
 }
 
+/// A state taken apart by a `match` whose arm extends a string: the dead
+/// subject must not keep the string shared, or every `+` and `"${…}"`
+/// copies it and the fold is quadratic (VM60, D182). 200,000 steps each,
+/// in the four shapes that were slow: a tuple state, a map state with
+/// interpolation, a tag state machine and a `fold` lambda whose body is
+/// the `match`. Measured on an Apple M-series release build: about 0.08 s
+/// each, and 4.6 s for the first when the subject is kept.
+#[test]
+fn a_dead_match_subject_does_not_slow_appending() {
+    let _serial = serial();
+    const CASES: &[(&str, &str, &str)] = &[
+        (
+            "tuple state",
+            "fn step(st, x):\n  match st:\n    (text, n) => (text + \"line ${x}\\n\", n + 1)\n  ;;\n;;\n\
+             (out, count) = fold(0..200000, (\"\", 0), step)\nprint(len(out), count)",
+            "2288890 200000\n",
+        ),
+        (
+            "map state",
+            "fn step(st, x) = match st:\n  {text, n} => {text: \"${text}line ${x}\\n\", n: n + 1}\n;;\n\
+             out = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(out.text), out.n)",
+            "2288890 200000\n",
+        ),
+        (
+            "tag state",
+            "fn step(st, ch) = match st:\n  Normal(buf) => ch == \"#\" then Skip(buf) else Normal(buf + ch)\n  \
+             Skip(buf) => ch == \"\\n\" then Normal(buf + ch) else Skip(buf)\n;;\n\
+             text = repeat(\"ab # c\\n\", 30000)\n\
+             out = match fold(chars(text), Normal(\"\"), step): Normal(b) => b; Skip(b) => b ;;\nprint(len(out))",
+            "120000\n",
+        ),
+        (
+            "lambda body",
+            "(out, count) = fold(0..200000, (\"\", 0), (st, x) => match st: (text, n) => (text + \"line ${x}\\n\", n + 1) ;;)\n\
+             print(len(out), count)",
+            "2288890 200000\n",
+        ),
+    ];
+    let mut slow = Vec::new();
+    for (name, src, want) in CASES {
+        run_file("append", src); // warm-up
+        let (out, took) = run_file("append", src);
+        eprintln!("{name:<14} {took:?}");
+        assert_eq!(out, *want, "{name}");
+        if took > LIMIT {
+            slow.push(format!("{name} took {took:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+/// `l == nil` on a linked list of tuples asks whether both sides hold a
+/// function (D116): the side that holds nothing answers first, so the
+/// list is not walked at every step (VA76). 40,000 nodes followed with
+/// `==`, and a list of 30 rows of 30 compared with `nil` 40,000 times.
+/// Measured on an Apple M-series release build: about 0.01 s, and 3.9 s
+/// for the first when the left side is walked first.
+#[test]
+fn comparing_with_nil_does_not_walk_the_other_side() {
+    let _serial = serial();
+    const CASES: &[(&str, &str, &str)] = &[
+        (
+            "linked list",
+            "fn cons(n, acc) = n == 0 then acc else cons(n - 1, (n, acc))\n\
+             fn length(l, n) = l == nil then n else match l: (_, rest) => length(rest, n + 1) ;;\n\
+             print(length(cons(40000, nil), 0))",
+            "40000\n",
+        ),
+        (
+            "nil on the left",
+            "fn cons(n, acc) = n == 0 then acc else cons(n - 1, (n, acc))\n\
+             fn length(l, n) = nil == l then n else match l: (_, rest) => length(rest, n + 1) ;;\n\
+             print(length(cons(40000, nil), 0))",
+            "40000\n",
+        ),
+        (
+            "wide grid",
+            "grid = map(0..30, r => map(0..30, c => (r, c)))\n\
+             print(len(filter(0..40000, i => grid != nil and i != -1)))",
+            "40000\n",
+        ),
+    ];
+    let mut slow = Vec::new();
+    for (name, src, want) in CASES {
+        run_file("eqnil", src); // warm-up
+        let (out, took) = run_file("eqnil", src);
+        eprintln!("{name:<16} {took:?}");
+        assert_eq!(out, *want, "{name}");
+        if took > LIMIT {
+            slow.push(format!("{name} took {took:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
 /// `regex.find_all` over 1,000,000 characters of multibyte text with
 /// 100,000 matches: rune positions must not be recounted from the start of
 /// the subject for every match (a cursor keeps the count), and the whole
@@ -276,6 +372,104 @@ fn many_literal_arms_compile_in_linear_time() {
     assert!(
         took < Duration::from_millis(500),
         "8,000 literal arms took {took:?}"
+    );
+}
+
+/// A `match` of 8,000 tuple, list, map or tag arms that differ in a
+/// literal part compiles in linear time (FE88): the earlier arms that
+/// could cover an arm are found by that part, not asked one by one
+/// (10,000 tuple arms took 7.7 s here, 20,000 map arms 52 s).
+#[test]
+fn many_structured_arms_compile_in_linear_time() {
+    let _serial = serial();
+    // a shape: its name, the arm for a number, the value that reaches
+    // the last arm, and what that arm gives
+    type Arm = fn(usize) -> String;
+    let shapes: [(&str, Arm, &str, &str); 8] = [
+        // the first literal part is the same in every arm: the arms are
+        // found by a part that tells them apart
+        (
+            "tuple with a shared first part",
+            |i| format!("  ('op, {i}, y) => y + {i}"),
+            "('op, 7999, 1)",
+            "8000",
+        ),
+        (
+            "map with a shared first part",
+            |i| format!("  {{kind: \"user\", id: {i}, v}} => v + {i}"),
+            "{kind: \"user\", id: 7999, v: 1}",
+            "8000",
+        ),
+        (
+            "result with a shared first part",
+            |i| format!("  Ok((1, {i})) => {i} + 1"),
+            "Ok((1, 7999))",
+            "8000",
+        ),
+        (
+            "tuple",
+            |i| format!("  ({i}, y) => y + {i}"),
+            "(7999, 1)",
+            "8000",
+        ),
+        (
+            "list",
+            |i| format!("  [{i}, ...rest] => len(rest) + {i}"),
+            "[7999, 1]",
+            "8000",
+        ),
+        (
+            "map",
+            |i| format!("  {{kind: \"k{i}\", v}} => v + {i}"),
+            "{kind: \"k7999\", v: 1}",
+            "8000",
+        ),
+        (
+            "tag",
+            |i| format!("  Op({i}, y) => y + {i}"),
+            "Op(7999, 1)",
+            "8000",
+        ),
+        (
+            "nested",
+            |i| format!("  (y, (\"k{i}\", _)) => y + {i}"),
+            "(1, (\"k7999\", nil))",
+            "8000",
+        ),
+    ];
+    let mut slow = Vec::new();
+    for (name, arm, subject, want) in shapes {
+        let arms: Vec<String> = (0..8000).map(arm).collect();
+        let src = format!(
+            "fn pick(s) = match s:\n{}\n  _ => -1\n;;\nprint(pick({subject}), pick(nil))",
+            arms.join("\n")
+        );
+        run_file("shapes", &src);
+        let (out, took) = run_file("shapes", &src);
+        eprintln!("8,000 {name} arms {took:?}");
+        assert_eq!(out, format!("{want} -1\n"), "{name}");
+        if took > Duration::from_millis(500) {
+            slow.push(format!("8,000 {name} arms took {took:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+/// A chain of 6,000 `??` compiles in linear time: whether the right side
+/// of a `??` is reached is asked of its left side without walking the
+/// chain under it again (0.28 s when it did).
+#[test]
+fn a_long_coalesce_chain_compiles_in_linear_time() {
+    let _serial = serial();
+    let names: Vec<String> = (0..6000).map(|i| format!("env(\"B{i}\")")).collect();
+    let src = format!("x = {} ?? \"d\"\nprint(x)", names.join(" ?? "));
+    run_file("coalesce", &src);
+    let (out, took) = run_file("coalesce", &src);
+    eprintln!("6,000 `??` {took:?}");
+    assert_eq!(out, "d\n");
+    assert!(
+        took < Duration::from_millis(150),
+        "6,000 `??` took {took:?}"
     );
 }
 

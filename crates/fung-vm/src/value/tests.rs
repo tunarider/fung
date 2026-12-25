@@ -473,7 +473,12 @@ fn dur_arithmetic() {
 fn dur_div_by_int_is_exact() {
     const H: i64 = 60 * MIN;
     const MS: i64 = 1_000_000;
-    for d in [2562047 * H + MS, 43800 * H + 7 * MS + 1, i64::MAX, i64::MIN] {
+    for d in [
+        2562047 * H + MS,
+        43800 * H + 7 * MS + 1,
+        i64::MAX,
+        -i64::MAX,
+    ] {
         ok(div, Value::Dur(d), Value::Int(1), Value::Dur(d));
     }
     let cases = [
@@ -484,7 +489,8 @@ fn dur_div_by_int_is_exact() {
         (4, 3, 1),
         (-5, 3, -2),
         (i64::MAX, -1, -i64::MAX),
-        (i64::MIN, 2, i64::MIN / 2),
+        (-i64::MAX, -1, i64::MAX),
+        (-i64::MAX, 2, -(i64::MAX / 2 + 1)),
         (i64::MAX, i64::MAX, 1),
         (i64::MAX, i64::MIN, -1),
         (1, i64::MAX, 0),
@@ -492,7 +498,30 @@ fn dur_div_by_int_is_exact() {
     for (d, n, want) in cases {
         ok(div, Value::Dur(d), Value::Int(n), Value::Dur(want));
     }
-    fails(div, Value::Dur(i64::MIN), Value::Int(-1), "E0503");
+}
+
+/// A duration's range is symmetric (D179): the least duration is the
+/// greatest one negated, so `-d`, `0s - d` and `d * -1` are a duration
+/// for every duration, and what would be one nanosecond below is E0503
+/// like anything else past the range.
+#[test]
+fn the_duration_range_is_symmetric() {
+    let (max, min) = (i64::MAX, -i64::MAX);
+    ok(sub, Value::Dur(0), Value::Dur(max), Value::Dur(min));
+    ok(sub, Value::Dur(0), Value::Dur(min), Value::Dur(max));
+    ok(mul, Value::Dur(max), Value::Int(-1), Value::Dur(min));
+    ok(mul, Value::Dur(min), Value::Int(-1), Value::Dur(max));
+    ok(mul, Value::Dur(min), Value::Float(-1.0), Value::Dur(max));
+    ok(div, Value::Dur(min), Value::Int(-1), Value::Dur(max));
+    ok(div, Value::Dur(min), Value::Float(-1.0), Value::Dur(max));
+    assert!(matches!(neg(&Value::Dur(min)), Ok(Value::Dur(d)) if d == max));
+    assert!(matches!(neg(&Value::Dur(max)), Ok(Value::Dur(d)) if d == min));
+    // one nanosecond below the least
+    fails(sub, Value::Dur(min), Value::Dur(1), "E0503");
+    fails(add, Value::Dur(min), Value::Dur(-1), "E0503");
+    fails(mul, Value::Dur(1 << 62), Value::Int(-2), "E0503");
+    fails(mul, Value::Dur(1 << 62), Value::Float(-2.0), "E0503");
+    fails(div, Value::Dur(1 << 62), Value::Float(-0.5), "E0503");
 }
 
 /// Durations divided by durations give numbers (07, L5): `/` a float,
@@ -611,10 +640,10 @@ fn dur_sub_is_exact() {
     ok(
         sub,
         Value::Dur(-1),
-        Value::Dur(i64::MIN),
-        Value::Dur(i64::MAX),
+        Value::Dur(-i64::MAX),
+        Value::Dur(i64::MAX - 1),
     );
-    fails(sub, Value::Dur(0), Value::Dur(i64::MIN), "E0503");
+    fails(sub, Value::Dur(1), Value::Dur(-i64::MAX), "E0503");
     // the same holds for ints
     ok(
         sub,
@@ -2241,7 +2270,8 @@ fn duration_and_float_arithmetic_is_exact() {
     assert_eq!(both(5, -0.5), -3);
     assert_eq!(both(1, 0.49999999999999994), 0);
     assert_eq!(both(i64::MAX, 1.0), i64::MAX);
-    assert_eq!(both(i64::MIN, 1.0), i64::MIN);
+    assert_eq!(both(-i64::MAX, 1.0), -i64::MAX);
+    assert_eq!(both(-i64::MAX, -1.0), i64::MAX);
     assert_eq!(both(i64::MAX, 0.5), 4611686018427387904);
     assert_eq!(both(9_007_199_254_740_993, 1.0), 9_007_199_254_740_993);
     assert_eq!(both(1, 1e-300), 0);
@@ -2252,8 +2282,13 @@ fn duration_and_float_arithmetic_is_exact() {
         code(super::mul(&d(i64::MAX), &f(1.0000000000000002))),
         Err("E0503".to_string())
     );
+    // one nanosecond below the least duration (D179)
     assert_eq!(
-        code(super::mul(&d(i64::MIN), &f(-1.0))),
+        code(super::mul(&d(i64::MAX), &f(-1.0000000000000002))),
+        Err("E0503".to_string())
+    );
+    assert_eq!(
+        code(super::mul(&d(1 << 62), &f(-2.0))),
         Err("E0503".to_string())
     );
     let over = |n: i64, x: f64| dur(super::div(&d(n), &f(x)));
@@ -2265,7 +2300,8 @@ fn duration_and_float_arithmetic_is_exact() {
     assert_eq!(over(9_007_199_254_740_993, 2.0), 4_503_599_627_370_497);
     assert_eq!(over(1, 1e300), 0);
     assert_eq!(over(0, 5e-324), 0);
-    assert_eq!(over(i64::MIN, 1.0), i64::MIN);
+    assert_eq!(over(-i64::MAX, 1.0), -i64::MAX);
+    assert_eq!(over(-i64::MAX, -1.0), i64::MAX);
     assert_eq!(over(1_000_000_000, 0.1), 10_000_000_000);
     assert_eq!(both(1_000_000_000, 0.1), 100_000_000);
     assert_eq!(
@@ -2277,7 +2313,7 @@ fn duration_and_float_arithmetic_is_exact() {
         Err("E0503".to_string())
     );
     assert_eq!(
-        code(super::div(&d(i64::MIN), &f(-1.0))),
+        code(super::div(&d(1 << 62), &f(-0.5))),
         Err("E0503".to_string())
     );
     assert_eq!(code(super::div(&d(1), &f(0.0))), Err("E0502".to_string()));

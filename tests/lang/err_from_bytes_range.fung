@@ -1,0 +1,4 @@
+# An element `from_bytes` refuses is a wrong argument (D180), in a
+# range as in a list (D181): the int that is no byte is named.
+print(from_bytes(250..260))
+# expect-error: E0403

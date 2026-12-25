@@ -13,4 +13,4 @@ fn arms(v) = match v:
   first => first
 ;;
 
-result = for (sum, x) in [(1, 2)]: sum + x ;;
+for (sum, x) in [(1, 2)]: print(sum + x) ;;

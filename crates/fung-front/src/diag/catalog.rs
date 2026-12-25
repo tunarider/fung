@@ -52,7 +52,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0118",
         "a range cannot be an operand of another range",
         "",
-        "`..` does not chain: put the inner range in parentheses if you mean it",
+        "`..` does not chain: a range has one start and one end",
     ],
     ["E0119", "parameter `%s` is bound twice", "", ""],
     [
@@ -130,7 +130,7 @@ const CATALOG: &[[&str; 4]] = &[
     ],
     [
         "E0132",
-        "`return` used as a value",
+        "%s gives no value, and one is used here",
         "",
         "`return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it",
     ],
@@ -317,7 +317,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0237",
         "`%s` inside %s",
         "",
-        "a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from",
+        "a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from",
     ],
     [
         "E0238",

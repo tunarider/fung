@@ -42,3 +42,14 @@ print([pad_left("\xff", 3, "."), pad_right("\xff", 2)])
 # patterns match bytes: `.` only valid UTF-8, an empty match only between characters
 print(regex.is_match("a\xff", `(?-u:\xff)`), regex.find("\xffa", `.`).start, [regex.replace("가\xff", "x*", "-")])
 # expect: true 1 ["-가-\xff-"]
+
+# `from_bytes` reads what the collection functions read (D181): a
+# range and a receiving end too.
+print(from_bytes(65..70), from_bytes(0..0) == "")
+# expect: ABCDE true
+(byte_tx, byte_rx) = channel(2)
+send(byte_tx, 104)!
+send(byte_tx, 105)!
+close(byte_tx)!
+print(from_bytes(byte_rx))
+# expect: hi

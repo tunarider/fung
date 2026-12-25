@@ -109,7 +109,7 @@ print(1 + a * 3)
     <tr><td><code>LOADGLOBAL</code></td><td>전역 번호</td><td>0 → 1</td><td>전역 표의 칸에 든 값을 올린다. 아직 대입되지 않은 칸이면 E0809(REPL에서는 E0808).</td></tr>
     <tr><td><code>STOREGLOBAL</code></td><td>전역 번호</td><td>1 → 0</td><td>맨 위를 꺼내 전역 표의 칸에 넣는다.</td></tr>
     <tr><td><code>LOADCAPTURED</code></td><td>붙잡은 값 번호</td><td>0 → 1</td><td>실행 중인 클로저가 만들어질 때 복사해 둔 값을 올린다([9장](09-closures.html)).</td></tr>
-    <tr><td><code>LOADSELF</code></td><td>없음</td><td>0 → 1</td><td>실행 중인 클로저 자신을 올린다. 블록 안의 이름 있는 <code>fn</code>이 자기를 부를 때 쓴다.</td></tr>
+    <tr><td><code>LOADSELF</code></td><td>없음</td><td>0 → 1</td><td>실행 중인 클로저 자신을 올린다. 이름 있는 <code>fn</code>이 자기를 부를 때 쓴다(블록 안의 것도 최상위의 것도).</td></tr>
   </tbody>
 </table>
 
@@ -140,7 +140,7 @@ print(1 + a * 3)
     <tr><td><code>CALLSPREAD</code></td><td>개수, 개수</td><td>1 + 인자 → 1</td><td><code>CALL</code>과 같되 마지막 위치 인자가 리스트나 범위이고, 그 원소들이 그 자리의 인자가 된다(<code>f(a, ...xs)</code>).</td></tr>
     <tr><td><code>TAILCALLSPREAD</code></td><td>개수, 개수</td><td>1 + 인자 → 1</td><td><code>TAILCALL</code>과 같되 <code>CALLSPREAD</code>처럼 펼친다.</td></tr>
     <tr><td><code>RETURN</code></td><td>없음</td><td>1 → 0</td><td>맨 위를 꺼내 프레임을 버리고, 그 값을 부른 쪽의 스택에 올린다.</td></tr>
-    <tr><td><code>CHECKTYPE</code></td><td>칸 번호, 타입 번호</td><td>0 → 0</td><td>매개변수 칸의 값이 타입 표기에 맞는지 본다. 맞지 않으면 E0403.</td></tr>
+    <tr><td><code>CHECKTYPE</code></td><td>칸 번호, 타입 번호</td><td>0 → 0</td><td>기본값이 채운 매개변수 칸의 값이 타입 표기에 맞는지 본다. 맞지 않으면 E0403. 호출이 넘긴 인자는 호출할 때 검사한다.</td></tr>
     <tr><td><code>CHECKRETURN</code></td><td>타입 번호</td><td>1 → 1</td><td>맨 위(돌려줄 값)가 반환 타입에 맞는지 보고 그대로 둔다. 맞지 않으면 E0404.</td></tr>
     <tr><td><code>TAILCHECK</code></td><td>타입 번호</td><td>0 → 0</td><td>반환 타입이 있는 함수의 <code>TAILCALL</code> 앞에 나온다. 프레임에 반환 타입을 실어 보내, 그 프레임이 나중에 돌아올 때 값을 검사하게 한다(E0404).</td></tr>
     <tr><td><code>TAILCHECKBOOL</code></td><td>없음</td><td>0 → 0</td><td><code>and</code>·<code>or</code>의 오른쪽이 꼬리 호출일 때 나온다. 프레임이 돌아올 때 값이 불인지 검사하게 한다.</td></tr>

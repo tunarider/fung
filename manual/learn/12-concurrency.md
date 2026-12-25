@@ -210,12 +210,13 @@ scope(fn(s):
   for x in countdown(s, 3):
     print("got", x)
   ;;
+  nil
 ;;)
 ```
 
-`reverse(1..=n)`은 `n`부터 1까지 거꾸로 센 리스트다. `send`와 `close`는 닫힌 채널이면 `Err({kind: 'closed})`를 돌려주므로 결과를 `!`로 다룬다. 받는 쪽이 먼저 그만둘 때는 받는 끝을 `close(rx)`로 닫는다. 그 뒤의 `send`는 `Err({kind: 'closed})`라 보내는 쪽도 멈출 수 있다.
+`reverse(1..=n)`은 `n`부터 1까지 거꾸로 센 리스트다. `scope`에 넘긴 함수는 `for`로 일을 마치므로 `nil`로 맺었다: `for`는 값이 없는 문장이라 함수의 값이 될 수 없다(4장). `send`와 `close`는 닫힌 채널이면 `Err({kind: 'closed})`를 돌려주므로 결과를 `!`로 다룬다. 받는 쪽이 먼저 그만둘 때는 받는 끝을 `close(rx)`로 닫는다. 그 뒤의 `send`는 `Err({kind: 'closed})`라 보내는 쪽도 멈출 수 있다.
 
-아래 예제에 나오는 `each(리스트, 함수)`는 원소마다 함수를 부르기만 하고 결과를 모으지 않는다(`nil`을 돌려준다). 결과 리스트가 필요 없을 때 `for`나 `map` 대신 쓴다.
+아래 예제에 나오는 `each(리스트, 함수)`는 원소마다 함수를 부르기만 하고 결과를 모으지 않는다(`nil`을 돌려준다). `for` 문장이 하는 일을 하는 함수라, 람다의 본문처럼 식이 올 자리에서 `for` 대신 쓴다.
 
 채널로 일감을 나누는 **일꾼**(worker) 모양도 흔하다. 일감 채널 하나를 일꾼 여럿이 함께 받고, 결과는 다른 채널로 모은다. 일감을 다 보낸 쪽이 일감 채널을, 일꾼이 모두 끝난 뒤 결과 채널을 닫는다.
 
@@ -225,6 +226,7 @@ fn worker(id, jobs, results):
     sleep(10ms)
     send(results, "worker ${id} did job ${job}")!
   ;;
+  nil
 ;;
 
 done = scope(fn(s):
@@ -238,7 +240,7 @@ done = scope(fn(s):
     each(1..=4, j => send(jobs_tx, j)!)
     close(jobs_tx)!
   ;;)
-  for r in res_rx: r ;;
+  map(res_rx, r => r)
 ;;)!
 print(len(done), "jobs done")
 ```
@@ -343,6 +345,7 @@ scope(fn(s):
   for x in rx:
     print(x)
   ;;
+  nil
 ;;)
 ```
 

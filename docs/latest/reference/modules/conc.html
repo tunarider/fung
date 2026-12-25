@@ -199,9 +199,7 @@ fn produce(s, name, n):
 
 got = scope(fn(s):
   merged = conc.fan_in(s, [produce(s, &quot;web&quot;, 2), produce(s, &quot;db&quot;, 1)])
-  for v in merged:
-    v
-  ;;
+  map(merged, v =&gt; v)
 ;;)!
 print(sort(got))</code></pre><pre class="out plain"><code>[&quot;db-1&quot;, &quot;web-1&quot;, &quot;web-2&quot;]</code></pre></div>
 <p>어느 생산자의 값이 먼저 오는지는 정해지지 않으므로 정렬해서 보였다.</p>

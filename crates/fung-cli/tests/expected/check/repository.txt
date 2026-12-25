@@ -179,6 +179,10 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/_lib/sized.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/args.fung
 -- stdout
 -- stderr
@@ -208,6 +212,10 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/bracket_newlines.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/branch_end_literals.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -280,6 +288,10 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/dur_numbers.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/dur_range.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -360,7 +372,15 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_arg_type_other_file.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_arg_type_tag.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/err_arg_type_tail_call.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -492,6 +512,69 @@
 |   |
 |   note: the `[` opened at 4:6
 -- exit: 2
+==== check tests/lang/err_branch_end_argument.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `d` must be dur, got int
+|   --> tests/lang/err_branch_end_argument.fung:5:27
+|   |
+| 5 | sleep(get(cfg, "wait") ?? 5)
+|   |                           ^
+|   |
+-- exit: 2
+==== check tests/lang/err_branch_end_coalesce.fung
+-- stdout
+-- stderr
+| error[E0243]: `??` after a string: it is never nil or a result, so the right side is never used
+|   --> tests/lang/err_branch_end_coalesce.fung:3:52
+|   |
+| 3 | fn level(debug) = (debug then "debug" else "info") ?? "warn"
+|   |                                                    ^^
+|   |
+|  help: remove the `??`, or put it after the value that can be missing
+-- exit: 2
+==== check tests/lang/err_branch_end_condition.fung
+-- stdout
+-- stderr
+| error[E0505]: expected bool, got int
+|   --> tests/lang/err_branch_end_condition.fung:2:45
+|   |
+| 2 | fn verbose(cfg) = if get(cfg, "verbose") ?? 1: "on" else: "off" ;;
+|   |                                             ^
+|   |
+-- exit: 2
+==== check tests/lang/err_branch_end_interp.fung
+-- stdout
+-- stderr
+| error[E0519]: `nil` in string interpolation: it is not put into text silently
+|   --> tests/lang/err_branch_end_interp.fung:3:42
+|   |
+| 3 | fn label(name) = "host=${name == "" then nil else name}"
+|   |                                          ^
+|   |
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+-- exit: 2
+==== check tests/lang/err_branch_end_operand.fung
+-- stdout
+-- stderr
+| error[E0501]: cannot add str and int
+|   --> tests/lang/err_branch_end_operand.fung:3:44
+|   |
+| 3 | fn total(cfg) = (get(cfg, "count") ?? "0") + 1
+|   |                                            ^
+|   |
+|  help: put the value into the text with `"${…}"`, or convert it with `str(…)`
+-- exit: 2
+==== check tests/lang/err_branch_end_return.fung
+-- stdout
+-- stderr
+| error[E0404]: return value must be int, got str
+|   --> tests/lang/err_branch_end_return.fung:3:43
+|   |
+| 3 | fn port(cfg) -> int = get(cfg, "port") ?? "8080"
+|   |                                           ^
+|   |
+-- exit: 2
 ==== check tests/lang/err_call_count_static.fung
 -- stdout
 -- stderr
@@ -589,6 +672,10 @@
 |   |    ^
 |   |
 -- exit: 2
+==== check tests/lang/err_constant_early_task.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_convert.fung
 -- stdout
 -- stderr
@@ -602,6 +689,10 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/err_destructure.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/err_destructured_fn_call.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -633,28 +724,6 @@
 -- stdout
 -- stderr
 -- exit: 0
-==== check tests/lang/err_discard_for_in_list.fung
--- stdout
--- stderr
-| error[E0234]: this value is computed and discarded
-|   --> tests/lang/err_discard_for_in_list.fung:4:1
-|   |
-| 4 | [for x in xs: x * 2 ;;]
-|   | ^
-|   |
-|  help: use the value, or write `_ = …` to discard it on purpose
--- exit: 2
-==== check tests/lang/err_discard_for_value.fung
--- stdout
--- stderr
-| error[E0234]: the result of `double_all(…)` is computed and discarded
-|   --> tests/lang/err_discard_for_value.fung:5:1
-|   |
-| 5 | double_all([1, 2])
-|   | ^^^^^^^^^^
-|   |
-|  help: `double_all` has no effect: it only computes its result (a changed copy, a converted value); use the result, or write `_ = …` to discard it on purpose
--- exit: 2
 ==== check tests/lang/err_discard_fung_builtin.fung
 -- stdout
 -- stderr
@@ -675,13 +744,9 @@
 | 4 | iterate(0, x => x + 1, 3)
 |   | ^^^^^^^
 |   |
-|  help: `iterate` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `iterate` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== check tests/lang/err_discard_list_each.fung
--- stdout
--- stderr
--- exit: 0
-==== check tests/lang/err_discard_list_end.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -698,7 +763,7 @@
 | 9 | map(xs, x => x * 2)
 |   | ^^^
 |   |
-|  help: `map` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `map` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== check tests/lang/err_discard_on_fail.fung
 -- stdout
@@ -745,6 +810,17 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_discard_timeout.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `timeout(…)` is computed and discarded
+|   --> tests/lang/err_discard_timeout.fung:6:1
+|   |
+| 6 | timeout(() => slow(1), 50ms)
+|   | ^^^^^^^
+|   |
+|  help: the function given to `timeout` has no effect, so this call has none: use its result, or give it a function that does something
+-- exit: 2
 ==== check tests/lang/err_discard_until.fung
 -- stdout
 -- stderr
@@ -754,7 +830,7 @@
 | 4 | until(0, x => x + 1, x => x > 3)
 |   | ^^^^^
 |   |
-|  help: `until` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `until` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== check tests/lang/err_div_inexact.fung
 -- stdout
@@ -806,6 +882,10 @@
 |   |
 |  help: use a guard to compare the two positions: `[a, b] when a == b`
 -- exit: 2
+==== check tests/lang/err_dur_below_range.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_dur_div_zero.fung
 -- stdout
 -- stderr
@@ -852,6 +932,17 @@
 |   |       ^^^^^^^^^^^
 |   |
 |  help: a duration is counted in whole nanoseconds; this part rounds to 0
+-- exit: 2
+==== check tests/lang/err_each_no_effect.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `each(…)` is computed and discarded
+|   --> tests/lang/err_each_no_effect.fung:5:1
+|   |
+| 5 | each(names, trim)
+|   | ^^^^
+|   |
+|  help: the function given to `each` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== check tests/lang/err_effect_free_bare_tag.fung
 -- stdout
@@ -1097,6 +1188,28 @@
 |   |
 |  help: end the block with the value it stands for, e.g. the assigned name on its own line; write `nil` last if nil is meant
 -- exit: 2
+==== check tests/lang/err_for_ends_block.fung
+-- stdout
+-- stderr
+| error[E0224]: a block used as a value ends with a `for`, so the value is nil
+|   --> tests/lang/err_for_ends_block.fung:6:3
+|   |
+| 6 |   for x in xs: print(x) ;;
+|   |   ^^^
+|   |
+|  help: a `for` is a statement and has no value: write `nil` last if the block has nothing to give, and build a list with `map`
+-- exit: 2
+==== check tests/lang/err_for_in_expression.fung
+-- stdout
+-- stderr
+| error[E0110]: unexpected `for`
+|   --> tests/lang/err_for_in_expression.fung:5:6
+|   |
+| 5 | ys = for x in xs: x * 2 ;;
+|   |      ^^^
+|   |
+|  help: `for` is a statement and has no value: write it on a line of its own, and build a list with `map`
+-- exit: 2
 ==== check tests/lang/err_for_literal.fung
 -- stdout
 -- stderr
@@ -1107,6 +1220,17 @@
 |   |     ^
 |   |
 -- exit: 2
+==== check tests/lang/err_for_no_effect.fung
+-- stdout
+-- stderr
+| error[E0234]: what this `for` computes is computed and discarded
+|   --> tests/lang/err_for_no_effect.fung:5:1
+|   |
+| 5 | for i in 0..3: _ = work(i) ;;
+|   | ^^^
+|   |
+|  help: the body of this `for` has no effect, so the `for` does nothing: a body does something (it prints, sends, writes); build a list with `map`
+-- exit: 2
 ==== check tests/lang/err_for_var_after.fung
 -- stdout
 -- stderr
@@ -1116,8 +1240,12 @@
 | 5 | print(item)
 |   |       ^^^^
 |   |
-|  help: `item` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`
+|  help: `item` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`
 -- exit: 2
+==== check tests/lang/err_from_bytes_range.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_glob_pattern.fung
 -- stdout
 -- stderr
@@ -1204,7 +1332,7 @@
 | error[E0238]: cannot bind `a` again: a name is bound once
 |   --> tests/lang/err_hide_for_pattern.fung:3:8
 |   |
-| 3 |   for (a, b) in [(1, 2)]: a + b ;;
+| 3 |   for (a, b) in [(1, 2)]: print(a + b) ;;
 |   |        ^
 |   |
 |   note: `a` is bound outside this block, on line 2
@@ -1214,10 +1342,10 @@
 -- stdout
 -- stderr
 | error[E0238]: cannot bind `x` again: a name is bound once
-|   --> tests/lang/err_hide_for_var.fung:3:11
+|   --> tests/lang/err_hide_for_var.fung:3:5
 |   |
-| 3 | print(for x in [1, 2]: x ;;, x)
-|   |           ^
+| 3 | for x in [1, 2]: print(x) ;;
+|   |     ^
 |   |
 |   note: `x` is a top-level name bound on line 2
 |  help: a visible name means one thing: give the new one a name of its own
@@ -1463,6 +1591,17 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/err_interp_nil.fung
+-- stdout
+-- stderr
+| error[E0519]: `nil` in string interpolation: it is not put into text silently
+|   --> tests/lang/err_interp_nil.fung:3:12
+|   |
+| 3 | print("p=${nil}")
+|   |            ^
+|   |
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+-- exit: 2
+==== check tests/lang/err_interp_nil_run.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -1874,6 +2013,16 @@
 |   |
 |  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 -- exit: 2
+==== check tests/lang/err_partial_literal.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `n` must be int, got str
+|   --> tests/lang/err_partial_literal.fung:5:31
+|   |
+| 5 | padded = map(names, repeat(_, "3"))
+|   |                               ^
+|   |
+-- exit: 2
 ==== check tests/lang/err_pipe_bare_tag.fung
 -- stdout
 -- stderr
@@ -1999,12 +2148,12 @@
 -- stdout
 -- stderr
 | error[E0237]: `?` inside a `for` body
-|   --> tests/lang/err_question_in_for.fung:2:26
+|   --> tests/lang/err_question_in_for.fung:3:17
 |   |
-| 2 | fn f(xs) = for x in xs: x? ;;
-|   |                          ^
+| 3 |   for x in xs: x? ;;
+|   |                 ^
 |   |
-|  help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+|  help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 -- exit: 2
 ==== check tests/lang/err_question_nil.fung
 -- stdout
@@ -2030,7 +2179,7 @@
 | 3 | print(1..2..3)
 |   |           ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== check tests/lang/err_range_index_negative.fung
 -- stdout
@@ -2151,6 +2300,17 @@
 |   |
 |  help: remove it, or move the `return` after it
 -- exit: 2
+==== check tests/lang/err_return_every_branch.fung
+-- stdout
+-- stderr
+| error[E0132]: this `match` gives no value, and one is used here
+|   --> tests/lang/err_return_every_branch.fung:4:11
+|   |
+| 4 |   label = match n > 0:
+|   |           ^
+|   |
+|  help: every branch of it returns, so nothing comes out of it: write it as a statement or at the end of a branch, or choose the value with the branches and `return` that
+-- exit: 2
 ==== check tests/lang/err_return_in_default.fung
 -- stdout
 -- stderr
@@ -2166,21 +2326,32 @@
 -- stdout
 -- stderr
 | error[E0237]: `return` inside a `for` body
-|   --> tests/lang/err_return_in_for.fung:1:25
+|   --> tests/lang/err_return_in_for.fung:2:16
 |   |
-| 1 | fn f(xs) = for x in xs: return x ;;
-|   |                         ^^^^^^
+| 2 |   for x in xs: return x ;;
+|   |                ^^^^^^
 |   |
-|  help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+|  help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 -- exit: 2
 ==== check tests/lang/err_return_operand.fung
 -- stdout
 -- stderr
-| error[E0132]: `return` used as a value
+| error[E0132]: `return` gives no value, and one is used here
 |   --> tests/lang/err_return_operand.fung:5:11
 |   |
 | 5 |   x = 1 + return a
 |   |           ^^^^^^
+|   |
+|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+-- exit: 2
+==== check tests/lang/err_return_paren_operand.fung
+-- stdout
+-- stderr
+| error[E0132]: `return` gives no value, and one is used here
+|   --> tests/lang/err_return_paren_operand.fung:2:12
+|   |
+| 2 | fn f(a) = (return a) + 1
+|   |            ^^^^^^
 |   |
 |  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
 -- exit: 2
@@ -2254,7 +2425,7 @@
 | 3 | print(xs[0..1..2])
 |   |              ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== check tests/lang/err_slice_tuple.fung
 -- stdout
@@ -2366,6 +2537,10 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/err_sum_str.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/err_sym_invisible.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -2660,10 +2835,10 @@
 -- stdout
 -- stderr
 | error[E0239]: unused variable `x`
-|   --> tests/lang/err_unused_for_var.fung:2:11
+|   --> tests/lang/err_unused_for_var.fung:2:5
 |   |
-| 2 | print(for x in [1, 2]: 0 ;;)
-|   |           ^
+| 2 | for x in [1, 2]: print(0) ;;
+|   |     ^
 |   |
 |  help: remove it, or start its name with `_` if it is kept on purpose
 -- exit: 2
@@ -2731,6 +2906,7 @@
 | 1 | print(x)
 |   |       ^ not found in this scope
 |   |
+|  help: `x` is bound on line 2, below this line: a name exists from the line that binds it; read it after that line
 -- exit: 2
 ==== check tests/lang/err_value_empty_block.fung
 -- stdout
@@ -3051,6 +3227,10 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/return_branch.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/return_places.fung
 -- stdout
 -- stderr
 -- exit: 0

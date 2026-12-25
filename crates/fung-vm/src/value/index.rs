@@ -350,8 +350,12 @@ pub fn contains(c: &Value, x: &Value) -> Result<bool, Diag> {
             Ok(false)
         }
         Value::Str(s) => match x {
-            // `x`, as `contains(c, x)` names it (D118).
-            Value::Str(sub) if sub.is_empty() => Err(not_nonempty("x", x)),
+            // An operator has no argument names: `x` is the left side as
+            // the reference writes the operator, `x in s`, and the help
+            // says so (D118, VA81).
+            Value::Str(sub) if sub.is_empty() => Err(not_nonempty("x", x).with_help(
+                "`x in s` looks for the text `x` in the string `s`, and an empty text is in every string",
+            )),
             Value::Str(sub) => Ok(find(s, sub).is_some()),
             _ => Err(type_error("search", c, x)),
         },

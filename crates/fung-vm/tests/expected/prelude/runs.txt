@@ -382,7 +382,7 @@
 ==== "print(flatten([[1], 2]))"
 -- stdout
 -- stderr
-| error[E0506]: cannot flatten an element of type int
+| error[E0403]: argument `xs` must be a list, range or receiver of lists or ranges, got a list holding int
 |   --> -e:1:14
 |   |
 | 1 | print(flatten([[1], 2]))
@@ -395,7 +395,7 @@
 ==== "print(flatten(0..3))"
 -- stdout
 -- stderr
-| error[E0506]: cannot flatten an element of type int
+| error[E0403]: argument `xs` must be a list, range or receiver of lists or ranges, got a range holding int
 |   --> -e:1:14
 |   |
 | 1 | print(flatten(0..3))
@@ -817,6 +817,7 @@
 |   |
 |  call path (innermost first):
 |    -e:1       <entry>
+|  help: `x in s` looks for the text `x` in the string `s`, and an empty text is in every string
 -- exit: 1
 ==== "print(starts_with(1, \"a\"))"
 -- stdout
@@ -1825,7 +1826,7 @@
 ==== "sum([1, \"a\"])"
 -- stdout
 -- stderr
-| error[E0506]: cannot sum str
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str
 |   --> -e:1:4
 |   |
 | 1 | sum([1, "a"])
@@ -1838,7 +1839,7 @@
 ==== "map([[1, \"a\"]], sum)"
 -- stdout
 -- stderr
-| error[E0506]: cannot sum str
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str
 |   --> -e:1:4
 |   |
 | 1 | map([[1, "a"]], sum)
@@ -1933,7 +1934,7 @@
 ==== "print(sum([nil]))"
 -- stdout
 -- stderr
-| error[E0506]: cannot sum nil
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding nil
 |   --> -e:1:10
 |   |
 | 1 | print(sum([nil]))
@@ -1946,7 +1947,7 @@
 ==== "print(sum([true]))"
 -- stdout
 -- stderr
-| error[E0506]: cannot sum bool
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding bool
 |   --> -e:1:10
 |   |
 | 1 | print(sum([true]))
@@ -2099,7 +2100,7 @@
 ==== "import time\nprint(sum([time.now()]))"
 -- stdout
 -- stderr
-| error[E0506]: cannot sum time
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding time
 |   --> -e:2:10
 |   |
 | 2 | print(sum([time.now()]))
@@ -3355,13 +3356,13 @@
 -- stdout
 -- stderr
 | error[E0403]: argument `h` must be str, got file
-|   --> -e:2:6
+|   --> -e:3:19
 |   |
-| 2 | fn g(h: str) = h
-|   |      ^
+| 3 | print(fs.with_open("/dev/null", g))
+|   |                   ^
 |   |
+|   note: `h` is a parameter of `g`, declared at -e:2
 |  call path (innermost first):
-|    -e:2       g
 |    -e:3       <entry>
 -- exit: 1
 ==== "print(parse_int(\" 1\"), parse_int(\"1\\n\"), parse_int(\"0… (127 bytes, d2acb33b5e7d344d)

@@ -1611,17 +1611,18 @@
 | 0018  15:36 MAP          2 3    ; keys ["received", "at"]
 | 0019  15:30 TAILCALL     2 0    ; 2 positional, 0 named
 | 0020  14:3  LOADLOCAL    1    ; $m0
-| 0021  16:5  MATCH        29 1    ; Err($2), else 29
-| 0022  16:26 CONST        7    ; 400
-| 0023  16:37 CONST        8    ; "bad json: "
-| 0024  16:50 MOVELOCAL    2    ; e
-| 0025  16:51 FIELD        9    ; message
-| 0026  16:37 CONCAT       2
-| 0027  16:17 MAP          2 6    ; keys ["status", "body"]
-| 0028  13:1  RETURN
-| 0029  14:3  LOADLOCAL    1    ; $m0
-| 0030  14:3  NOMATCH
-| 0031  13:1  RETURN
+| 0021  16:5  MATCH        30 1    ; Err($2), else 30
+| 0022  16:14 CLEARLOCAL   1    ; $m0
+| 0023  16:26 CONST        7    ; 400
+| 0024  16:37 CONST        8    ; "bad json: "
+| 0025  16:50 MOVELOCAL    2    ; e
+| 0026  16:51 FIELD        9    ; message
+| 0027  16:37 CONCAT       2
+| 0028  16:17 MAP          2 6    ; keys ["status", "body"]
+| 0029  13:1  RETURN
+| 0030  14:3  LOADLOCAL    1    ; $m0
+| 0031  14:3  NOMATCH
+| 0032  13:1  RETURN
 |
 | == handler ==
 | params:   started, requests
@@ -1656,13 +1657,14 @@
 | 0022  29:29 LOADGLOBAL   5
 | 0023  29:34 MOVELOCAL    0    ; req
 | 0024  29:33 TAILCALL     1 0    ; 1 positional, 0 named
-| 0025  30:38 CONST        4    ; 404
-| 0026  30:49 CONST        5    ; "not found: "
-| 0027  30:63 MOVELOCAL    0    ; req
-| 0028  30:66 FIELD        2    ; path
-| 0029  30:49 CONCAT       2
-| 0030  30:29 MAP          2 3    ; keys ["status", "body"]
-| 0031  25:3  RETURN
+| 0025  30:26 CLEARLOCAL   1    ; $m1
+| 0026  30:38 CONST        4    ; 404
+| 0027  30:49 CONST        5    ; "not found: "
+| 0028  30:63 MOVELOCAL    0    ; req
+| 0029  30:66 FIELD        2    ; path
+| 0030  30:49 CONCAT       2
+| 0031  30:29 MAP          2 3    ; keys ["status", "body"]
+| 0032  25:3  RETURN
 |
 | == <lambda> ==
 | params:   n
@@ -1736,13 +1738,14 @@
 | == <lambda> ==
 | params:   e
 | 0000  9:31  LOADLOCAL    0    ; e
-| 0001  9:34  MATCH        5 0    ; (_, $1), else 5
-| 0002  9:45  MOVELOCAL    1    ; s
-| 0003  9:44  NEG
-| 0004  9:22  RETURN
-| 0005  9:31  LOADLOCAL    0    ; e
-| 0006  9:25  NOMATCH
-| 0007  9:22  RETURN
+| 0001  9:34  MATCH        6 0    ; (_, $1), else 6
+| 0002  9:41  CLEARLOCAL   0    ; e
+| 0003  9:45  MOVELOCAL    1    ; s
+| 0004  9:44  NEG
+| 0005  9:22  RETURN
+| 0006  9:31  LOADLOCAL    0    ; e
+| 0007  9:25  NOMATCH
+| 0008  9:22  RETURN
 |
 | == human ==
 | params:   n
@@ -2016,19 +2019,20 @@
 | 0002  23:35 CALL         1 0    ; 1 positional, 0 named
 | 0003  23:20 STORELOCAL   1    ; $m1
 | 0004  23:20 LOADLOCAL    1    ; $m1
-| 0005  24:3  MATCH        16 0    ; Ok($2), else 16
-| 0006  24:12 LOADLOCAL    2    ; n
-| 0007  24:16 CONST        1    ; 0
-| 0008  24:14 GT
-| 0009  24:14 JUMPIFFALSE  14
-| 0010  24:22 MOVELOCAL    2    ; n
-| 0011  24:26 CONST        2    ; 65536
-| 0012  24:24 LT
-| 0013  23:18 RETURN
-| 0014  24:18 CONST        3    ; false
-| 0015  23:18 RETURN
-| 0016  25:12 CONST        3    ; false
-| 0017  23:18 RETURN
+| 0005  24:3  MATCH        17 0    ; Ok($2), else 17
+| 0006  24:9  CLEARLOCAL   1    ; $m1
+| 0007  24:12 LOADLOCAL    2    ; n
+| 0008  24:16 CONST        1    ; 0
+| 0009  24:14 GT
+| 0010  24:14 JUMPIFFALSE  15
+| 0011  24:22 MOVELOCAL    2    ; n
+| 0012  24:26 CONST        2    ; 65536
+| 0013  24:24 LT
+| 0014  23:18 RETURN
+| 0015  24:18 CONST        3    ; false
+| 0016  23:18 RETURN
+| 0017  25:12 CONST        3    ; false
+| 0018  23:18 RETURN
 -- stderr
 -- exit: 0
 ==== dump ast examples/envcheck.fung
@@ -2141,7 +2145,7 @@
 -- exit: 0
 ==== dump ast examples/kebab.fung
 -- stdout
-| (program (import path) (fn kebab(name) (block (assign kept (for (pbind c) (call chars (call lower name)) (block (then (binary in c "abcdefghijklmnopqrstuvwxyz0123456789") c "-")))) (pipe (pipe (pipe (call join kept) (call split "-")) (call filter (fn (p) (block (binary != p ""))))) (call join "-")))) (fn target(file) (block (assign stem (call kebab (call (field stem path) file))) (then (binary == stem "") file (binary + stem (call lower (call (field ext path) file)))))) (test "kebab squeezes and trims" (block (assert (binary == (call kebab "My Report (final)") "my-report-final")) (assert (binary == (call kebab "--a--b--") "a-b")) (assert (binary == (call kebab "참치") "")))) (test "target keeps names without ascii letters" (block (assert (binary == (call target "My File (1).TXT") "my-file-1.txt")) (assert (binary == (call target "참치.md") "참치.md")) (assert (binary == (call target "already-ok.txt") "already-ok.txt")))))
+| (program (import path) (fn kebab(name) (block (assign kept (call map (call chars (call lower name)) (fn (c) (block (then (binary in c "abcdefghijklmnopqrstuvwxyz0123456789") c "-"))))) (pipe (pipe (pipe (call join kept) (call split "-")) (call filter (fn (p) (block (binary != p ""))))) (call join "-")))) (fn target(file) (block (assign stem (call kebab (call (field stem path) file))) (then (binary == stem "") file (binary + stem (call lower (call (field ext path) file)))))) (test "kebab squeezes and trims" (block (assert (binary == (call kebab "My Report (final)") "my-report-final")) (assert (binary == (call kebab "--a--b--") "a-b")) (assert (binary == (call kebab "참치") "")))) (test "target keeps names without ascii letters" (block (assert (binary == (call target "My File (1).TXT") "my-file-1.txt")) (assert (binary == (call target "참치.md") "참치.md")) (assert (binary == (call target "already-ok.txt") "already-ok.txt")))))
 -- stderr
 -- exit: 0
 ==== dump core examples/kebab.fung
@@ -2164,13 +2168,13 @@
 | == kebab ==
 | params:   name
 | 0000  7:10  CONST        0    ; <fn map>
-| 0001  7:19  CONST        1    ; <fn chars>
-| 0002  7:25  CONST        2    ; <fn lower>
-| 0003  7:31  MOVELOCAL    0    ; name
-| 0004  7:30  CALL         1 0    ; 1 positional, 0 named
-| 0005  7:24  CALL         1 0    ; 1 positional, 0 named
-| 0006  7:10  CLOSURE      0    ; <lambda>
-| 0007  7:10  CALL         2 0    ; 2 positional, 0 named
+| 0001  7:14  CONST        1    ; <fn chars>
+| 0002  7:20  CONST        2    ; <fn lower>
+| 0003  7:26  MOVELOCAL    0    ; name
+| 0004  7:25  CALL         1 0    ; 1 positional, 0 named
+| 0005  7:19  CALL         1 0    ; 1 positional, 0 named
+| 0006  7:34  CLOSURE      0    ; <lambda>
+| 0007  7:13  CALL         2 0    ; 2 positional, 0 named
 | 0008  7:3   STORELOCAL   1    ; kept
 | 0009  8:55  CONST        3    ; <fn join>
 | 0010  8:31  CONST        4    ; <fn filter>
@@ -2192,9 +2196,9 @@
 | 0002  7:41  IN
 | 0003  7:41  JUMPIFFALSE  6
 | 0004  7:88  MOVELOCAL    0    ; c
-| 0005  7:10  RETURN
+| 0005  7:36  RETURN
 | 0006  7:95  CONST        1    ; "-"
-| 0007  7:10  RETURN
+| 0007  7:36  RETURN
 |
 | == <lambda> ==
 | params:   p
@@ -2231,7 +2235,7 @@
 -- exit: 0
 ==== dump ast examples/loglines.fung
 -- stdout
-| (program (fn parse(line) (block (assign parts (call split (call trim line) " ")) (match parts (arm (plist (pwild) (pwild) (pbind level) (prest rest)) (binary in level (list "INFO" "WARN" "ERROR")) (block (map (entry level level) (entry message (call join rest " "))))) (arm (pwild) (nil) (block (nil)))))) (fn entries(xs) (block (pipe (pipe xs (call map parse)) (call filter (fn (e) (block (binary != e (nil)))))))) (fn by_level(es) (block (assign counts (call group_by es (fn (e) (block (field level e))))) (for (pbind level) (list "INFO" "WARN" "ERROR") (block (tuple level (call len (call get counts level (list)))))))) (fn top_messages(es, level, n) (block (assign same (call filter es (fn (e) (block (binary == (field level e) level))))) (assign groups (call group_by same (fn (e) (block (field message e))))) (pipe (pipe (pipe (call pairs groups) (call map (fn (p) (block (match p (arm (ptuple (pbind m) (pbind xs)) (nil) (block (tuple m (call len xs))))))))) (call sort_by (fn (p) (block (match p (arm (ptuple (pwild) (pbind c)) (nil) (block (unary - c)))))))) (call take n)))) (test "parse keeps the message words together" (block (assert (binary == (call parse "2026-10-13 12:00:01 ERROR disk full on /var") (map (entry level "ERROR") (entry message "disk full on /var")))) (assert (binary == (call parse "garbage") (nil))) (assert (binary == (call parse "2026-10-13 12:00:01 DEBUG x") (nil))))) (test "counts and top messages" (block (assign es (call entries (list "t d ERROR a" "t d ERROR b" "t d ERROR a" "t d WARN w" "noise"))) (assert (binary == (call by_level es) (list (tuple "INFO" 0) (tuple "WARN" 1) (tuple "ERROR" 3)))) (assert (binary == (call top_messages es "ERROR" 1) (list (tuple "a" 2)))))))
+| (program (fn parse(line) (block (assign parts (call split (call trim line) " ")) (match parts (arm (plist (pwild) (pwild) (pbind level) (prest rest)) (binary in level (list "INFO" "WARN" "ERROR")) (block (map (entry level level) (entry message (call join rest " "))))) (arm (pwild) (nil) (block (nil)))))) (fn entries(xs) (block (pipe (pipe xs (call map parse)) (call filter (fn (e) (block (binary != e (nil)))))))) (fn by_level(es) (block (assign counts (call group_by es (fn (e) (block (field level e))))) (call map (list "INFO" "WARN" "ERROR") (fn (level) (block (tuple level (call len (call get counts level (list))))))))) (fn top_messages(es, level, n) (block (assign same (call filter es (fn (e) (block (binary == (field level e) level))))) (assign groups (call group_by same (fn (e) (block (field message e))))) (pipe (pipe (pipe (call pairs groups) (call map (fn (p) (block (match p (arm (ptuple (pbind m) (pbind xs)) (nil) (block (tuple m (call len xs))))))))) (call sort_by (fn (p) (block (match p (arm (ptuple (pwild) (pbind c)) (nil) (block (unary - c)))))))) (call take n)))) (test "parse keeps the message words together" (block (assert (binary == (call parse "2026-10-13 12:00:01 ERROR disk full on /var") (map (entry level "ERROR") (entry message "disk full on /var")))) (assert (binary == (call parse "garbage") (nil))) (assert (binary == (call parse "2026-10-13 12:00:01 DEBUG x") (nil))))) (test "counts and top messages" (block (assign es (call entries (list "t d ERROR a" "t d ERROR b" "t d ERROR a" "t d WARN w" "noise"))) (assert (binary == (call by_level es) (list (tuple "INFO" 0) (tuple "WARN" 1) (tuple "ERROR" 3)))) (assert (binary == (call top_messages es "ERROR" 1) (list (tuple "a" 2)))))))
 -- stderr
 -- exit: 0
 ==== dump core examples/loglines.fung
@@ -2304,10 +2308,10 @@
 | 0003  18:20 CALL         2 0    ; 2 positional, 0 named
 | 0004  18:3  STORELOCAL   1    ; counts
 | 0005  19:3  CONST        1    ; <fn map>
-| 0006  19:16 CONST        2    ; ["INFO", "WARN", "ERROR"]
-| 0007  19:3  CLOSURE      1    ; <lambda>
-| 0008  19:3  CLEARLOCAL   1    ; counts
-| 0009  19:3  TAILCALL     2 0    ; 2 positional, 0 named
+| 0006  19:7  CONST        2    ; ["INFO", "WARN", "ERROR"]
+| 0007  19:34 CLOSURE      1    ; <lambda>
+| 0008  19:34 CLEARLOCAL   1    ; counts
+| 0009  19:6  TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
 | params:   e
@@ -2327,7 +2331,7 @@
 | 0006  19:58 CALL         3 0    ; 3 positional, 0 named
 | 0007  19:54 CALL         1 0    ; 1 positional, 0 named
 | 0008  19:43 TUPLE        2
-| 0009  19:3  RETURN
+| 0009  19:40 RETURN
 |
 | == top_messages ==
 | params:   es, level, n
@@ -2388,13 +2392,14 @@
 | == <lambda> ==
 | params:   p
 | 0000  26:88 LOADLOCAL    0    ; p
-| 0001  26:91 MATCH        5 0    ; (_, $1), else 5
-| 0002  26:102 MOVELOCAL    1    ; c
-| 0003  26:101 NEG
-| 0004  26:79 RETURN
-| 0005  26:88 LOADLOCAL    0    ; p
-| 0006  26:82 NOMATCH
-| 0007  26:79 RETURN
+| 0001  26:91 MATCH        6 0    ; (_, $1), else 6
+| 0002  26:98 CLEARLOCAL   0    ; p
+| 0003  26:102 MOVELOCAL    1    ; c
+| 0004  26:101 NEG
+| 0005  26:79 RETURN
+| 0006  26:88 LOADLOCAL    0    ; p
+| 0007  26:82 NOMATCH
+| 0008  26:79 RETURN
 -- stderr
 -- exit: 0
 ==== dump ast examples/logsum.fung
@@ -2978,23 +2983,29 @@
 | 0015  33:35 MAP          3 1    ; keys ["status", "headers", "body"]
 | 0016  32:32 RETURN
 | 0017  32:34 LOADLOCAL    2    ; $m2
-| 0018  34:3  MATCH        25 1    ; Err({kind: 'not_found, ...}), else 25
-| 0019  34:44 CONST        5    ; 404
-| 0020  34:55 CONST        6    ; "not found: "
-| 0021  34:69 MOVELOCAL    1    ; req_path
-| 0022  34:55 CONCAT       2
-| 0023  34:35 MAP          2 4    ; keys ["status", "body"]
-| 0024  32:32 RETURN
-| 0025  32:34 LOADLOCAL    2    ; $m2
-| 0026  35:3  MATCH        32 2    ; Err($3), else 32
-| 0027  35:44 CONST        7    ; 500
-| 0028  35:55 MOVELOCAL    3    ; e
-| 0029  35:56 FIELD        8    ; message
-| 0030  35:35 MAP          2 4    ; keys ["status", "body"]
-| 0031  32:32 RETURN
-| 0032  32:34 LOADLOCAL    2    ; $m2
-| 0033  32:34 NOMATCH
-| 0034  32:32 RETURN
+| 0018  34:3  MATCH        28 1    ; Err({kind: 'not_found, ...}), else 28
+| 0019  34:32 CLEARLOCAL   0    ; file
+| 0020  34:32 CLEARLOCAL   2    ; $m2
+| 0021  34:32 CLEARLOCAL   3    ; text
+| 0022  34:44 CONST        5    ; 404
+| 0023  34:55 CONST        6    ; "not found: "
+| 0024  34:69 MOVELOCAL    1    ; req_path
+| 0025  34:55 CONCAT       2
+| 0026  34:35 MAP          2 4    ; keys ["status", "body"]
+| 0027  32:32 RETURN
+| 0028  32:34 LOADLOCAL    2    ; $m2
+| 0029  35:3  MATCH        38 2    ; Err($3), else 38
+| 0030  35:32 CLEARLOCAL   0    ; file
+| 0031  35:32 CLEARLOCAL   1    ; req_path
+| 0032  35:32 CLEARLOCAL   2    ; $m2
+| 0033  35:44 CONST        7    ; 500
+| 0034  35:55 MOVELOCAL    3    ; e
+| 0035  35:56 FIELD        8    ; message
+| 0036  35:35 MAP          2 4    ; keys ["status", "body"]
+| 0037  32:32 RETURN
+| 0038  32:34 LOADLOCAL    2    ; $m2
+| 0039  32:34 NOMATCH
+| 0040  32:32 RETURN
 |
 | == handler ==
 | params:   root
@@ -3264,18 +3275,19 @@
 | 0034  23:17 MAP          5 4    ; keys ["url", "ok", "status", "took", "keys"]
 | 0035  18:1  RETURN
 | 0036  22:9  LOADLOCAL    3    ; r
-| 0037  24:5  MATCH        46 1    ; Err($5), else 46
-| 0038  24:18 MOVELOCAL    0    ; url
-| 0039  24:27 CONST        7    ; false
-| 0040  24:42 MOVELOCAL    5    ; e
-| 0041  24:43 FIELD        8    ; kind
-| 0042  24:50 MOVELOCAL    4    ; took
-| 0043  24:62 CONST        9    ; []
-| 0044  24:17 MAP          5 4    ; keys ["url", "ok", "status", "took", "keys"]
-| 0045  18:1  RETURN
-| 0046  22:9  LOADLOCAL    3    ; r
-| 0047  22:3  NOMATCH
-| 0048  18:1  RETURN
+| 0037  24:5  MATCH        47 1    ; Err($5), else 47
+| 0038  24:14 CLEARLOCAL   3    ; r
+| 0039  24:18 MOVELOCAL    0    ; url
+| 0040  24:27 CONST        7    ; false
+| 0041  24:42 MOVELOCAL    5    ; e
+| 0042  24:43 FIELD        8    ; kind
+| 0043  24:50 MOVELOCAL    4    ; took
+| 0044  24:62 CONST        9    ; []
+| 0045  24:17 MAP          5 4    ; keys ["url", "ok", "status", "took", "keys"]
+| 0046  18:1  RETURN
+| 0047  22:9  LOADLOCAL    3    ; r
+| 0048  22:3  NOMATCH
+| 0049  18:1  RETURN
 |
 | == report ==
 | params:   results
@@ -3469,7 +3481,7 @@
 -- exit: 2
 ==== dump ast extras/prelude.fung
 -- stdout
-| (program (import _native.arg as _arg) (import _native.process as _p) (import _native.range as _r) (assign exec (field exec _p)) (assign sh (field sh _p)) (assign env (field env _p)) (assign env_all (field env_all _p)) (fn _list(xs, verb) (block (then (binary == (call type_of xs) 'list) xs (call map (call (field items _r) xs verb) (fn (x) (block x)))))) (fn _start(r) (block (call find r (fn ((pwild)) (block true))))) (fn _next(rx) (block (call try_map rx (fn (x) (block (tag Err x)))))) (fn _receive(rx, n, acc) (block (then (binary <= n 0) acc (match (call _next rx) (arm (ptag Err (pbind x)) (nil) (block (call _receive rx (binary - n 1) (binary + acc (list x))))) (arm (ptag Ok (pwild)) (nil) (block acc)))))) (fn _zip_count(xs) (block (match (call type_of (call (field items _r) xs "zip the elements of")) (arm (psym list) (nil) (block (call len xs))) (arm (psym range) (nil) (block (call len (call (field slice _r) xs 0 9223372036854775807)))) (arm (pwild) (nil) (block (nil)))))) (fn _zip_take(xs, n) (block (match (call type_of xs) (arm (psym list) (nil) (block (slice xs (missing) n))) (arm (psym range) (nil) (block (call map (call (field slice _r) xs 0 n) (fn (x) (block x))))) (arm (pwild) (nil) (block (call _receive xs n (list))))))) (fn _zip_ends(a, b, acc) (block (match (call _next a) (arm (ptag Err (pbind x)) (nil) (block (match (call _next b) (arm (ptag Err (pbind y)) (nil) (block (call _zip_ends a b (binary + acc (list (tuple x y)))))) (arm (ptag Ok (pwild)) (nil) (block acc))))) (arm (ptag Ok (pwild)) (nil) (block acc))))) (fn zip(xs:list|range|receiver, ys:list|range|receiver) (block (assign m (call _zip_count xs)) (assign n (call _zip_count ys)) (if (binary and (binary == m (nil)) (binary == n (nil))) (block (return (call _zip_ends xs ys (list)))) (nil)) (assign left (call _zip_take xs (then (binary or (binary == n (nil)) (binary and (binary != m (nil)) (binary < m n))) m n))) (assign right (call _zip_take ys (call len left))) (for (pbind i) (range .. 0 (call len right)) (block (tuple (index left i) (index right i)))))) (fn first(xs:list|range|receiver) (block (if (binary == (call type_of xs) 'range) (block (return (call _start xs))) (nil)) (assign ys (then (binary == (call type_of xs) 'receiver) (call _receive xs 1 (list)) (call _list xs "take the first of"))) (then (binary == (call len ys) 0) (nil) (index ys 0)))) (fn last(xs:list|range|receiver) (block (if (binary == (call type_of xs) 'range) (block (return (call (field last _r) xs))) (nil)) (assign ys (call _list xs "take the last of")) (then (binary == (call len ys) 0) (nil) (index ys (binary - (call len ys) 1))))) (fn _clamp(n, size) (block (assign (pwild) (call (field count _arg) "n" n)) (then (binary > n size) size n))) (fn take(xs:list|range|receiver, n:int) (block (assign (pwild) (call (field count _arg) "n" n)) (if (binary == (call type_of xs) 'receiver) (block (return (call _receive xs (call _clamp n n) (list)))) (nil)) (if (binary == (call type_of xs) 'range) (block (return (call map (call (field slice _r) xs 0 (call _clamp n n)) (fn (x) (block x))))) (nil)) (assign ys (call _list xs "take from")) (slice ys (missing) (call _clamp n (call len ys))))) (fn drop(xs:list|range|receiver, n:int) (block (assign (pwild) (call (field count _arg) "n" n)) (if (binary == (call type_of xs) 'range) (block (return (call map (call (field slice _r) xs (call _clamp n n)) (fn (x) (block x))))) (nil)) (assign ys (call _list xs "drop from")) (slice ys (call _clamp n (call len ys)) (missing)))) (fn _padding(s, n, pad) (block (assign (pwild) (call (field count _arg) "n" n)) (assign (pwild) (call (field pad _r) pad)) (assign missing (binary - n (call len s))) (assign width (call len pad)) (then (binary <= missing 0) "" (binary + (call repeat pad (binary // missing width)) (slice pad (missing) (binary % missing width)))))) (fn pad_left(s:str, n:int, pad:str=?) " " (block (binary + (call _padding s n pad) s))) (fn pad_right(s:str, n:int, pad:str=?) " " (block (binary + s (call _padding s n pad)))) (fn is_ok(x) (block (match x (arm (ptag Ok (pwild)) (nil) (block true)) (arm (pwild) (nil) (block false))))) (fn is_err(x) (block (match x (arm (ptag Err (pwild)) (nil) (block true)) (arm (pwild) (nil) (block false))))) (fn until(x, f:fn, pred:fn) (block (then (call pred x) x (call until (call f x) f pred)))) (fn iterate(x, f:fn, n:int) (block (call _iterate x f (call (field count _arg) "n" n)))) (fn _iterate(x, f, n) (block (then (binary == n 0) x (call _iterate (call f x) f (binary - n 1))))))
+| (program (import _native.arg as _arg) (import _native.process as _p) (import _native.range as _r) (assign exec (field exec _p)) (assign sh (field sh _p)) (assign env (field env _p)) (assign env_all (field env_all _p)) (fn _list(xs, verb) (block (then (binary == (call type_of xs) 'list) xs (call map (call (field items _r) xs verb) (fn (x) (block x)))))) (fn _start(r) (block (call find r (fn ((pwild)) (block true))))) (fn _next(rx) (block (call try_map rx (fn (x) (block (tag Err x)))))) (fn _receive(rx, n, acc) (block (then (binary <= n 0) acc (match (call _next rx) (arm (ptag Err (pbind x)) (nil) (block (call _receive rx (binary - n 1) (binary + acc (list x))))) (arm (ptag Ok (pwild)) (nil) (block acc)))))) (fn _zip_count(xs) (block (match (call type_of (call (field items _r) xs "zip the elements of")) (arm (psym list) (nil) (block (call len xs))) (arm (psym range) (nil) (block (call len (call (field slice _r) xs 0 9223372036854775807)))) (arm (pwild) (nil) (block (nil)))))) (fn _zip_take(xs, n) (block (match (call type_of xs) (arm (psym list) (nil) (block (slice xs (missing) n))) (arm (psym range) (nil) (block (call map (call (field slice _r) xs 0 n) (fn (x) (block x))))) (arm (pwild) (nil) (block (call _receive xs n (list))))))) (fn _zip_ends(a, b, acc) (block (match (call _next a) (arm (ptag Err (pbind x)) (nil) (block (match (call _next b) (arm (ptag Err (pbind y)) (nil) (block (call _zip_ends a b (binary + acc (list (tuple x y)))))) (arm (ptag Ok (pwild)) (nil) (block acc))))) (arm (ptag Ok (pwild)) (nil) (block acc))))) (fn zip(xs:list|range|receiver, ys:list|range|receiver) (block (assign m (call _zip_count xs)) (assign n (call _zip_count ys)) (if (binary and (binary == m (nil)) (binary == n (nil))) (block (return (call _zip_ends xs ys (list)))) (nil)) (assign left (call _zip_take xs (then (binary or (binary == n (nil)) (binary and (binary != m (nil)) (binary < m n))) m n))) (assign right (call _zip_take ys (call len left))) (call map (range .. 0 (call len right)) (fn (i) (block (tuple (index left i) (index right i))))))) (fn first(xs:list|range|receiver) (block (if (binary == (call type_of xs) 'range) (block (return (call _start xs))) (nil)) (assign ys (then (binary == (call type_of xs) 'receiver) (call _receive xs 1 (list)) (call _list xs "take the first of"))) (then (binary == (call len ys) 0) (nil) (index ys 0)))) (fn last(xs:list|range|receiver) (block (if (binary == (call type_of xs) 'range) (block (return (call (field last _r) xs))) (nil)) (assign ys (call _list xs "take the last of")) (then (binary == (call len ys) 0) (nil) (index ys (binary - (call len ys) 1))))) (fn _clamp(n, size) (block (assign (pwild) (call (field count _arg) "n" n)) (then (binary > n size) size n))) (fn take(xs:list|range|receiver, n:int) (block (assign (pwild) (call (field count _arg) "n" n)) (if (binary == (call type_of xs) 'receiver) (block (return (call _receive xs (call _clamp n n) (list)))) (nil)) (if (binary == (call type_of xs) 'range) (block (return (call map (call (field slice _r) xs 0 (call _clamp n n)) (fn (x) (block x))))) (nil)) (assign ys (call _list xs "take from")) (slice ys (missing) (call _clamp n (call len ys))))) (fn drop(xs:list|range|receiver, n:int) (block (assign (pwild) (call (field count _arg) "n" n)) (if (binary == (call type_of xs) 'range) (block (return (call map (call (field slice _r) xs (call _clamp n n)) (fn (x) (block x))))) (nil)) (assign ys (call _list xs "drop from")) (slice ys (call _clamp n (call len ys)) (missing)))) (fn _padding(s, n, pad) (block (assign (pwild) (call (field count _arg) "n" n)) (assign (pwild) (call (field pad _r) pad)) (assign missing (binary - n (call len s))) (assign width (call len pad)) (then (binary <= missing 0) "" (binary + (call repeat pad (binary // missing width)) (slice pad (missing) (binary % missing width)))))) (fn pad_left(s:str, n:int, pad:str=?) " " (block (binary + (call _padding s n pad) s))) (fn pad_right(s:str, n:int, pad:str=?) " " (block (binary + s (call _padding s n pad)))) (fn is_ok(x) (block (match x (arm (ptag Ok (pwild)) (nil) (block true)) (arm (pwild) (nil) (block false))))) (fn is_err(x) (block (match x (arm (ptag Err (pwild)) (nil) (block true)) (arm (pwild) (nil) (block false))))) (fn until(x, f:fn, pred:fn) (block (then (call pred x) x (call until (call f x) f pred)))) (fn iterate(x, f:fn, n:int) (block (call _iterate x f (call (field count _arg) "n" n)))) (fn _iterate(x, f, n) (block (then (binary == n 0) x (call _iterate (call f x) f (binary - n 1))))))
 -- stderr
 -- exit: 0
 ==== dump core extras/prelude.fung
@@ -3681,6 +3693,32 @@
 | 0005  2:1   STOREGLOBAL  0    ; name
 | 0006  2:1   CONST        3    ; nil
 | 0007  1:1   RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/_lib/sized.fung
+-- stdout
+| (program (fn area(w:num, h:num) (block (binary * w h))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/_lib/sized.fung
+-- stdout
+| (do (let (global 0) (fn area(w:num, h:num) (do (op * (local 0) (local 1))))))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/_lib/sized.fung
+-- stdout
+| == <main> ==
+| 0000  1:1   CLOSURE      0    ; area
+| 0001  1:1   STOREGLOBAL  0    ; area
+| 0002  1:1   CONST        0    ; nil
+| 0003  1:1   RETURN
+|
+| == area ==
+| params:   w: num, h: num
+| 0000  1:27  MOVELOCAL    0    ; w
+| 0001  1:31  MOVELOCAL    1    ; h
+| 0002  1:29  MUL
+| 0003  1:25  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/args.fung
@@ -4170,12 +4208,12 @@
 -- exit: 0
 ==== dump ast tests/lang/atoms.fung
 -- stdout
-| (program (assign a (call atom 1)) (call print (call swap a (fn (x) (block (binary + x 1)))) (call deref a) (call reset a 10) (call deref a) a (call type_of a)) (assign counter (call atom 0)) (call scope (fn (s) (block (call each (for (pwild) (range .. 0 8) (block (call spawn s (fn () (block (call each (range .. 0 50) (fn ((pwild)) (block (call swap counter (fn (n) (block (binary + n 1)))))))))))) await)))) (call print (call deref counter)) (assign b (call atom 1)) (call print (call swap b (fn (x) (block (binary + x (call deref b))))) (binary == b b) (binary == b (call atom 1)) (call swap b (fn (x) (block (binary + x (call len (list b))))))) (assign t (unwrap ! (call supervise (fn (s) (block (call spawn s (fn () (block (call swap b (fn (x) (block (binary / x 0))))))))) (fn ((pwild)) (block (nil)))))) (call print (pipe (call await t) is_err) (call deref b)) (call print (call deref (call atom 5)) (call swap (call atom 5) (fn (x) (block (binary + x 1))))) (fn count(xs) (block (assign c (call atom 0)) (call each xs (fn (x) (block (call swap c (fn (n) (block (binary + n x))))))) (call deref c))) (fn mk() (block (call atom 7))) (fn bump(c) (block (call swap c (fn (x) (block (binary + x 1)))))) (fn peek(c:atom) (block (call deref c))) (call print (call count (list 1 2 3)) (call deref (call mk)) (call swap (call mk) (fn (x) (block (binary + x 1)))) (call bump (call atom 1)) (call peek b)) (call with (fn () (block (nil))) (fn ((pwild)) (block (nil))) (fn ((pwild)) (block (call print "released" (call deref counter))))))
+| (program (assign a (call atom 1)) (call print (call swap a (fn (x) (block (binary + x 1)))) (call deref a) (call reset a 10) (call deref a) a (call type_of a)) (assign counter (call atom 0)) (call scope (fn (s) (block (call each (call map (range .. 0 8) (fn ((pwild)) (block (call spawn s (fn () (block (call each (range .. 0 50) (fn ((pwild)) (block (call swap counter (fn (n) (block (binary + n 1))))))))))))) await)))) (call print (call deref counter)) (assign b (call atom 1)) (call print (call swap b (fn (x) (block (binary + x (call deref b))))) (binary == b b) (binary == b (call atom 1)) (call swap b (fn (x) (block (binary + x (call len (list b))))))) (assign t (unwrap ! (call supervise (fn (s) (block (call spawn s (fn () (block (call swap b (fn (x) (block (binary / x 0))))))))) (fn ((pwild)) (block (nil)))))) (call print (pipe (call await t) is_err) (call deref b)) (call print (call deref (call atom 5)) (call swap (call atom 5) (fn (x) (block (binary + x 1))))) (fn count(xs) (block (assign c (call atom 0)) (call each xs (fn (x) (block (call swap c (fn (n) (block (binary + n x))))))) (call deref c))) (fn mk() (block (call atom 7))) (fn bump(c) (block (call swap c (fn (x) (block (binary + x 1)))))) (fn peek(c:atom) (block (call deref c))) (call print (call count (list 1 2 3)) (call deref (call mk)) (call swap (call mk) (fn (x) (block (binary + x 1)))) (call bump (call atom 1)) (call peek b)) (call with (fn () (block (nil))) (fn ((pwild)) (block (nil))) (fn ((pwild)) (block (call print "released" (call deref counter))))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/atoms.fung
 -- stdout
-| (do (let (global 0) (fn count(xs) (do (let (local 1) (call (prelude atom) 0)) (call (prelude each) (local 0) (fn (x) (do (call (prelude swap) (captured 0) (fn (n) (do (op + (local 0) (captured 0)))))))) (call (prelude deref) (local 1))))) (let (global 1) (fn mk() (do (call (prelude atom) 7)))) (let (global 2) (fn bump(c) (do (call (prelude swap) (local 0) (fn (x) (do (op + (local 0) 1))))))) (let (global 3) (fn peek(c:atom) (do (call (prelude deref) (local 0))))) (let (global 4) (call (prelude atom) 1)) (call (prelude print) (call (prelude swap) (global 4) (fn (x) (do (op + (local 0) 1)))) (call (prelude deref) (global 4)) (call (prelude reset) (global 4) 10) (call (prelude deref) (global 4)) (global 4) (call (prelude type_of) (global 4))) (let (global 5) (call (prelude atom) 0)) (call (prelude scope) (fn (s) (do (call (prelude each) (call (prelude map) (range .. 0 8) (fn ($f1) (do (let (pwild) (local 0)) (call (prelude spawn) (captured 0) (fn () (do (call (prelude each) (range .. 0 50) (fn ($a0) (do (let (pwild) (local 0)) (call (prelude swap) (captured 0) (fn (n) (do (op + (local 0) 1))))))))))))) (prelude await))))) (call (prelude print) (call (prelude deref) (global 5))) (let (global 6) (call (prelude atom) 1)) (call (prelude print) (call (prelude swap) (global 6) (fn (x) (do (op + (local 0) (call (prelude deref) (captured 0)))))) (op == (global 6) (global 6)) (op == (global 6) (call (prelude atom) 1)) (call (prelude swap) (global 6) (fn (x) (do (op + (local 0) (call (prelude len) (list (captured 0)))))))) (let (global 7) (unwrap ! (call (prelude supervise) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (prelude swap) (captured 0) (fn (x) (do (op / (local 0) 0))))))))) (fn ($a2) (do (let (pwild) (local 0)) (nil)))))) (call (prelude print) (call (prelude is_err) (call (prelude await) (global 7))) (call (prelude deref) (global 6))) (call (prelude print) (call (prelude deref) (call (prelude atom) 5)) (call (prelude swap) (call (prelude atom) 5) (fn (x) (do (op + (local 0) 1))))) (call (prelude print) (call (global 0) (list 1 2 3)) (call (prelude deref) (call (global 1))) (call (prelude swap) (call (global 1)) (fn (x) (do (op + (local 0) 1)))) (call (global 2) (call (prelude atom) 1)) (call (global 3) (global 6))) (call (prelude with) (fn () (do (nil))) (fn ($a3) (do (let (pwild) (local 0)) (nil))) (fn ($a4) (do (let (pwild) (local 0)) (call (prelude print) "released" (call (prelude deref) (captured 0)))))))
+| (do (let (global 0) (fn count(xs) (do (let (local 1) (call (prelude atom) 0)) (call (prelude each) (local 0) (fn (x) (do (call (prelude swap) (captured 0) (fn (n) (do (op + (local 0) (captured 0)))))))) (call (prelude deref) (local 1))))) (let (global 1) (fn mk() (do (call (prelude atom) 7)))) (let (global 2) (fn bump(c) (do (call (prelude swap) (local 0) (fn (x) (do (op + (local 0) 1))))))) (let (global 3) (fn peek(c:atom) (do (call (prelude deref) (local 0))))) (let (global 4) (call (prelude atom) 1)) (call (prelude print) (call (prelude swap) (global 4) (fn (x) (do (op + (local 0) 1)))) (call (prelude deref) (global 4)) (call (prelude reset) (global 4) 10) (call (prelude deref) (global 4)) (global 4) (call (prelude type_of) (global 4))) (let (global 5) (call (prelude atom) 0)) (call (prelude scope) (fn (s) (do (call (prelude each) (call (prelude map) (range .. 0 8) (fn ($a1) (do (let (pwild) (local 0)) (call (prelude spawn) (captured 0) (fn () (do (call (prelude each) (range .. 0 50) (fn ($a0) (do (let (pwild) (local 0)) (call (prelude swap) (captured 0) (fn (n) (do (op + (local 0) 1))))))))))))) (prelude await))))) (call (prelude print) (call (prelude deref) (global 5))) (let (global 6) (call (prelude atom) 1)) (call (prelude print) (call (prelude swap) (global 6) (fn (x) (do (op + (local 0) (call (prelude deref) (captured 0)))))) (op == (global 6) (global 6)) (op == (global 6) (call (prelude atom) 1)) (call (prelude swap) (global 6) (fn (x) (do (op + (local 0) (call (prelude len) (list (captured 0)))))))) (let (global 7) (unwrap ! (call (prelude supervise) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (prelude swap) (captured 0) (fn (x) (do (op / (local 0) 0))))))))) (fn ($a2) (do (let (pwild) (local 0)) (nil)))))) (call (prelude print) (call (prelude is_err) (call (prelude await) (global 7))) (call (prelude deref) (global 6))) (call (prelude print) (call (prelude deref) (call (prelude atom) 5)) (call (prelude swap) (call (prelude atom) 5) (fn (x) (do (op + (local 0) 1))))) (call (prelude print) (call (global 0) (list 1 2 3)) (call (prelude deref) (call (global 1))) (call (prelude swap) (call (global 1)) (fn (x) (do (op + (local 0) 1)))) (call (global 2) (call (prelude atom) 1)) (call (global 3) (global 6))) (call (prelude with) (fn () (do (nil))) (fn ($a3) (do (let (pwild) (local 0)) (nil))) (fn ($a4) (do (let (pwild) (local 0)) (call (prelude print) "released" (call (prelude deref) (captured 0)))))))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/atoms.fung
@@ -4367,10 +4405,9 @@
 |
 | == peek ==
 | params:   c: atom
-| 0000  33:9  CHECKTYPE    0 0    ; c: atom
-| 0001  33:20 CONST        0    ; <fn deref>
-| 0002  33:26 MOVELOCAL    0    ; c
-| 0003  33:25 TAILCALL     1 0    ; 1 positional, 0 named
+| 0000  33:20 CONST        0    ; <fn deref>
+| 0001  33:26 MOVELOCAL    0    ; c
+| 0002  33:25 TAILCALL     1 0    ; 1 positional, 0 named
 |
 | == <lambda> ==
 | params:   x
@@ -4384,18 +4421,18 @@
 | captures: counter
 | 0000  8:12  CONST        0    ; <fn each>
 | 0001  8:17  CONST        1    ; <fn map>
-| 0002  8:27  CONST        2    ; 0..8
-| 0003  8:17  CLOSURE      0    ; <lambda>
-| 0004  8:17  CLEARLOCAL   0    ; s
-| 0005  8:17  CALL         2 0    ; 2 positional, 0 named
-| 0006  8:96  CONST        3    ; <fn await>
+| 0002  8:22  CONST        2    ; 0..8
+| 0003  8:27  CLOSURE      0    ; <lambda>
+| 0004  8:27  CLEARLOCAL   0    ; s
+| 0005  8:20  CALL         2 0    ; 2 positional, 0 named
+| 0006  8:94  CONST        3    ; <fn await>
 | 0007  8:16  TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
-| params:   $f1
+| params:   $a1
 | captures: s, counter
-| 0000  8:21  MOVELOCAL    0    ; $f1
-| 0001  8:21  MATCHORFAIL  0    ; _
+| 0000  8:27  MOVELOCAL    0    ; $a1
+| 0001  8:27  MATCHORFAIL  0    ; _
 | 0002  8:32  CONST        0    ; <fn spawn>
 | 0003  8:38  LOADCAPTURED 0    ; s
 | 0004  8:41  CLOSURE      0    ; <lambda>
@@ -4550,21 +4587,173 @@
 | 0000  11:1  JUMPIFSET    3 1    ; b
 | 0001  14:3  CONST        0    ; 5
 | 0002  11:1  STORELOCAL   1    ; b
-| 0003  12:3  CHECKTYPE    0 0    ; a: int
-| 0004  15:5  MOVELOCAL    0    ; a
-| 0005  15:9  MOVELOCAL    1    ; b
-| 0006  15:7  ADD
-| 0007  15:3  RETURN
+| 0003  15:5  MOVELOCAL    0    ; a
+| 0004  15:9  MOVELOCAL    1    ; b
+| 0005  15:7  ADD
+| 0006  15:3  RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/branch_end_literals.fung
+-- stdout
+| (program (fn joined(text) (block (binary + (then text "a" 1) (then text "b" 2)))) (call print (call joined true) (call joined false)) (fn level(cfg, fallback) (block (coalesce (then (coalesce (call get cfg "debug") false) "debug" fallback) "info"))) (call print (call level (map (entry debug true)) (nil)) (call level (map) (nil)) (call level (map) "warn")) (fn pick(c) (block (then c 1 "one"))) (fn show(c) (block (interp "v=" (call pick c)))) (call print (call show true) (call show false)) (fn port(cfg)->int (block (coalesce (call get cfg "port") 8080))) (call print (call port (map)) (call port (map (entry port 80)))) (fn wait(cfg) (block (call sleep (coalesce (call get cfg "wait") 1ms)))) (call print (call wait (map))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/branch_end_literals.fung
+-- stdout
+| (do (let (global 0) (fn joined(text) (do (op + (then (local 0) "a" 1) (then (local 0) "b" 2))))) (let (global 1) (fn level(cfg, fallback) (do (coalesce (then (coalesce (call (prelude get) (local 0) "debug") false) "debug" (local 1)) "info")))) (let (global 2) (fn pick(c) (do (then (local 0) 1 "one")))) (let (global 3) (fn show(c) (do (concat "v=" (call (global 2) (local 0)))))) (let (global 4) (fn port(cfg)->int (do (coalesce (call (prelude get) (local 0) "port") 8080)))) (let (global 5) (fn wait(cfg) (do (call (prelude sleep) (coalesce (call (prelude get) (local 0) "wait") 1ms))))) (call (prelude print) (call (global 0) true) (call (global 0) false)) (call (prelude print) (call (global 1) (map (entry debug true)) (nil)) (call (global 1) (map) (nil)) (call (global 1) (map) "warn")) (call (prelude print) (call (global 3) true) (call (global 3) false)) (call (prelude print) (call (global 4) (map)) (call (global 4) (map (entry port 80)))) (call (prelude print) (call (global 5) (map))))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/branch_end_literals.fung
+-- stdout
+| == <main> ==
+| 0000  5:1   CLOSURE      0    ; joined
+| 0001  5:1   STOREGLOBAL  0    ; joined
+| 0002  10:1  CLOSURE      1    ; level
+| 0003  10:1  STOREGLOBAL  1    ; level
+| 0004  15:1  CLOSURE      2    ; pick
+| 0005  15:1  STOREGLOBAL  2    ; pick
+| 0006  16:1  CLOSURE      3    ; show
+| 0007  16:1  STOREGLOBAL  3    ; show
+| 0008  21:1  CLOSURE      4    ; port
+| 0009  21:1  STOREGLOBAL  4    ; port
+| 0010  24:1  CLOSURE      5    ; wait
+| 0011  24:1  STOREGLOBAL  5    ; wait
+| 0012  6:1   CONST        0    ; <fn print>
+| 0013  6:7   LOADGLOBAL   0    ; joined
+| 0014  6:14  CONST        1    ; true
+| 0015  6:13  CALL         1 0    ; 1 positional, 0 named
+| 0016  6:21  LOADGLOBAL   0    ; joined
+| 0017  6:28  CONST        2    ; false
+| 0018  6:27  CALL         1 0    ; 1 positional, 0 named
+| 0019  6:6   CALL         2 0    ; 2 positional, 0 named
+| 0020  6:1   POP
+| 0021  11:1  CONST        0    ; <fn print>
+| 0022  11:7  LOADGLOBAL   1    ; level
+| 0023  11:13 CONST        3    ; {debug: true}
+| 0024  11:28 CONST        4    ; nil
+| 0025  11:12 CALL         2 0    ; 2 positional, 0 named
+| 0026  11:34 LOADGLOBAL   1    ; level
+| 0027  11:40 CONST        5    ; {}
+| 0028  11:44 CONST        4    ; nil
+| 0029  11:39 CALL         2 0    ; 2 positional, 0 named
+| 0030  11:50 LOADGLOBAL   1    ; level
+| 0031  11:56 CONST        5    ; {}
+| 0032  11:60 CONST        6    ; "warn"
+| 0033  11:55 CALL         2 0    ; 2 positional, 0 named
+| 0034  11:6  CALL         3 0    ; 3 positional, 0 named
+| 0035  11:1  POP
+| 0036  17:1  CONST        0    ; <fn print>
+| 0037  17:7  LOADGLOBAL   3    ; show
+| 0038  17:12 CONST        1    ; true
+| 0039  17:11 CALL         1 0    ; 1 positional, 0 named
+| 0040  17:19 LOADGLOBAL   3    ; show
+| 0041  17:24 CONST        2    ; false
+| 0042  17:23 CALL         1 0    ; 1 positional, 0 named
+| 0043  17:6  CALL         2 0    ; 2 positional, 0 named
+| 0044  17:1  POP
+| 0045  22:1  CONST        0    ; <fn print>
+| 0046  22:7  LOADGLOBAL   4    ; port
+| 0047  22:12 CONST        5    ; {}
+| 0048  22:11 CALL         1 0    ; 1 positional, 0 named
+| 0049  22:17 LOADGLOBAL   4    ; port
+| 0050  22:22 CONST        7    ; {port: 80}
+| 0051  22:21 CALL         1 0    ; 1 positional, 0 named
+| 0052  22:6  CALL         2 0    ; 2 positional, 0 named
+| 0053  22:1  POP
+| 0054  25:1  CONST        0    ; <fn print>
+| 0055  25:7  LOADGLOBAL   5    ; wait
+| 0056  25:12 CONST        5    ; {}
+| 0057  25:11 CALL         1 0    ; 1 positional, 0 named
+| 0058  25:6  CALL         1 0    ; 1 positional, 0 named
+| 0059  25:1  POP
+| 0060  25:1  CONST        4    ; nil
+| 0061  1:67  RETURN
+|
+| == joined ==
+| params:   text
+| 0000  5:20  LOADLOCAL    0    ; text
+| 0001  5:20  JUMPIFFALSE  4
+| 0002  5:30  CONST        0    ; "a"
+| 0003  5:25  JUMP         5
+| 0004  5:39  CONST        1    ; 1
+| 0005  5:45  MOVELOCAL    0    ; text
+| 0006  5:45  JUMPIFFALSE  9
+| 0007  5:55  CONST        2    ; "b"
+| 0008  5:50  JUMP         10
+| 0009  5:64  CONST        3    ; 2
+| 0010  5:42  ADD
+| 0011  5:17  RETURN
+|
+| == level ==
+| params:   cfg, fallback
+| 0000  10:28 CONST        0    ; <fn get>
+| 0001  10:32 MOVELOCAL    0    ; cfg
+| 0002  10:37 CONST        1    ; "debug"
+| 0003  10:31 CALL         2 0    ; 2 positional, 0 named
+| 0004  10:46 COALESCE     6
+| 0005  10:49 CONST        2    ; false
+| 0006  10:46 JUMPIFFALSE  10
+| 0007  10:60 CLEARLOCAL   1    ; fallback
+| 0008  10:60 CONST        1    ; "debug"
+| 0009  10:55 JUMP         11
+| 0010  10:73 MOVELOCAL    1    ; fallback
+| 0011  10:83 COALESCE     14
+| 0012  10:86 CONST        3    ; "info"
+| 0013  10:25 RETURN
+| 0014  10:25 RETURN
+|
+| == pick ==
+| params:   c
+| 0000  15:14 MOVELOCAL    0    ; c
+| 0001  15:14 JUMPIFFALSE  4
+| 0002  15:21 CONST        0    ; 1
+| 0003  15:12 RETURN
+| 0004  15:28 CONST        1    ; "one"
+| 0005  15:12 RETURN
+|
+| == show ==
+| params:   c
+| 0000  16:14 CONST        0    ; "v="
+| 0001  16:19 LOADGLOBAL   2
+| 0002  16:24 MOVELOCAL    0    ; c
+| 0003  16:23 CALL         1 0    ; 1 positional, 0 named
+| 0004  16:14 CONCAT       2
+| 0005  16:12 RETURN
+|
+| == port ==
+| params:   cfg
+| returns:  int
+| 0000  21:23 CONST        0    ; <fn get>
+| 0001  21:27 MOVELOCAL    0    ; cfg
+| 0002  21:32 CONST        1    ; "port"
+| 0003  21:26 CALL         2 0    ; 2 positional, 0 named
+| 0004  21:40 COALESCE     8
+| 0005  21:43 CONST        2    ; 8080
+| 0006  21:21 CHECKRETURN  0    ; -> int
+| 0007  21:21 RETURN
+| 0008  21:21 CHECKRETURN  0    ; -> int
+| 0009  21:21 RETURN
+|
+| == wait ==
+| params:   cfg
+| 0000  24:16 CONST        0    ; <fn sleep>
+| 0001  24:22 CONST        1    ; <fn get>
+| 0002  24:26 MOVELOCAL    0    ; cfg
+| 0003  24:31 CONST        2    ; "wait"
+| 0004  24:25 CALL         2 0    ; 2 positional, 0 named
+| 0005  24:39 COALESCE     7
+| 0006  24:42 CONST        3    ; 1ms
+| 0007  24:21 TAILCALL     1 0    ; 1 positional, 0 named
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/bytes.fung
 -- stdout
-| (program (import regex) (assign s "a\xffb\xe2\x82c") (call print (call len s) (call byte_len s) (call is_utf8 s) (call is_utf8 "é")) (call print (list s (index s 1) (slice s 3 5) (index s 5))) (call print (call chars "a\xffé")) (call print (binary == (binary + (slice s (missing) 3) (slice s 3 (missing))) s) (binary == (call join (call chars s)) s)) (call print (binary == "é" "é") "A" (call len "é") (binary == "\u{0}" "\u{0}")) (call print (call bytes "a\xffé") (list (call from_bytes (list 104 105 255)))) (call print (list (call upper "a\xffb") (call lower "\xffQ") (call trim " \xff ") (call repeat "\xfe" 2))) (call print (call split "a\xffb\xff" "\xff") (call chars "x\xff") (call lines "a\xff\nb")) (call print (list (call replace "a\xffb" "\xff" "-") (binary in "\xff" s) (call starts_with s "a\xff") (call ends_with s "\x82c"))) (call print (binary < "\xfe" "\xff") (binary < "\u{7f}" "\u{80}") (binary < "z" "\xff")) (assign m (map (entry "\xff" 1) (entry k 2))) (call print m (index m "\xff") (call keys m)) (assign r (match "\xff" (arm (plit "\xfe") (nil) (block 1)) (arm (plit "\xff") (nil) (block 2)) (arm (pwild) (nil) (block 3)))) (call print r) (call print (binary == (interp s) s) (list (interp "x" "\xff" "y")) (binary == (call str "\xff") "\xff")) (call print (list (call pad_left "\xff" 3 ".") (call pad_right "\xff" 2))) (call print (call (field is_match regex) "a\xff" "(?-u:\\xff)") (field start (call (field find regex) "\xffa" ".")) (list (call (field replace regex) "가\xff" "x*" "-"))))
+| (program (import regex) (assign s "a\xffb\xe2\x82c") (call print (call len s) (call byte_len s) (call is_utf8 s) (call is_utf8 "é")) (call print (list s (index s 1) (slice s 3 5) (index s 5))) (call print (call chars "a\xffé")) (call print (binary == (binary + (slice s (missing) 3) (slice s 3 (missing))) s) (binary == (call join (call chars s)) s)) (call print (binary == "é" "é") "A" (call len "é") (binary == "\u{0}" "\u{0}")) (call print (call bytes "a\xffé") (list (call from_bytes (list 104 105 255)))) (call print (list (call upper "a\xffb") (call lower "\xffQ") (call trim " \xff ") (call repeat "\xfe" 2))) (call print (call split "a\xffb\xff" "\xff") (call chars "x\xff") (call lines "a\xff\nb")) (call print (list (call replace "a\xffb" "\xff" "-") (binary in "\xff" s) (call starts_with s "a\xff") (call ends_with s "\x82c"))) (call print (binary < "\xfe" "\xff") (binary < "\u{7f}" "\u{80}") (binary < "z" "\xff")) (assign m (map (entry "\xff" 1) (entry k 2))) (call print m (index m "\xff") (call keys m)) (assign r (match "\xff" (arm (plit "\xfe") (nil) (block 1)) (arm (plit "\xff") (nil) (block 2)) (arm (pwild) (nil) (block 3)))) (call print r) (call print (binary == (interp s) s) (list (interp "x" "\xff" "y")) (binary == (call str "\xff") "\xff")) (call print (list (call pad_left "\xff" 3 ".") (call pad_right "\xff" 2))) (call print (call (field is_match regex) "a\xff" "(?-u:\\xff)") (field start (call (field find regex) "\xffa" ".")) (list (call (field replace regex) "가\xff" "x*" "-"))) (call print (call from_bytes (range .. 65 70)) (binary == (call from_bytes (range .. 0 0)) "")) (assign (ptuple (pbind byte_tx) (pbind byte_rx)) (call channel 2)) (unwrap ! (call send byte_tx 104)) (unwrap ! (call send byte_tx 105)) (unwrap ! (call close byte_tx)) (call print (call from_bytes byte_rx)))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/bytes.fung
 -- stdout
-| (do (import "regex" (global 0)) (let (global 1) "a\xffb\xe2\x82c") (call (prelude print) (call (prelude len) (global 1)) (call (prelude byte_len) (global 1)) (call (prelude is_utf8) (global 1)) (call (prelude is_utf8) "é")) (call (prelude print) (list (global 1) (index (global 1) 1) (slice (global 1) 3 5) (index (global 1) 5))) (call (prelude print) (call (prelude chars) "a\xffé")) (call (prelude print) (op == (op + (slice (global 1) (missing) 3) (slice (global 1) 3 (missing))) (global 1)) (op == (call (prelude join) (call (prelude chars) (global 1))) (global 1))) (call (prelude print) (op == "é" "é") "A" (call (prelude len) "é") (op == "\u{0}" "\u{0}")) (call (prelude print) (call (prelude bytes) "a\xffé") (list (call (prelude from_bytes) (list 104 105 255)))) (call (prelude print) (list (call (prelude upper) "a\xffb") (call (prelude lower) "\xffQ") (call (prelude trim) " \xff ") (call (prelude repeat) "\xfe" 2))) (call (prelude print) (call (prelude split) "a\xffb\xff" "\xff") (call (prelude chars) "x\xff") (call (prelude lines) "a\xff\nb")) (call (prelude print) (list (call (prelude replace) "a\xffb" "\xff" "-") (op in "\xff" (global 1)) (call (prelude starts_with) (global 1) "a\xff") (call (prelude ends_with) (global 1) "\x82c"))) (call (prelude print) (op < "\xfe" "\xff") (op < "\u{7f}" "\u{80}") (op < "z" "\xff")) (let (global 2) (map (entry "\xff" 1) (entry k 2))) (call (prelude print) (global 2) (index (global 2) "\xff") (call (prelude keys) (global 2))) (let (global 3) (do (let (local 0) "\xff") (match (local 0) (arm (plit "\xfe") (nil) (do 1)) (arm (plit "\xff") (nil) (do 2)) (arm (pwild) (nil) (do 3))))) (call (prelude print) (global 3)) (call (prelude print) (op == (concat (global 1)) (global 1)) (list (concat "x" "\xff" "y")) (op == (call (prelude str) "\xff") "\xff")) (call (prelude print) (list (call (prelude pad_left) "\xff" 3 ".") (call (prelude pad_right) "\xff" 2))) (call (prelude print) (call (field is_match (global 0)) "a\xff" "(?-u:\\xff)") (field start (call (field find (global 0)) "\xffa" ".")) (list (call (field replace (global 0)) "가\xff" "x*" "-"))))
+| (do (import "regex" (global 0)) (let (global 1) "a\xffb\xe2\x82c") (call (prelude print) (call (prelude len) (global 1)) (call (prelude byte_len) (global 1)) (call (prelude is_utf8) (global 1)) (call (prelude is_utf8) "é")) (call (prelude print) (list (global 1) (index (global 1) 1) (slice (global 1) 3 5) (index (global 1) 5))) (call (prelude print) (call (prelude chars) "a\xffé")) (call (prelude print) (op == (op + (slice (global 1) (missing) 3) (slice (global 1) 3 (missing))) (global 1)) (op == (call (prelude join) (call (prelude chars) (global 1))) (global 1))) (call (prelude print) (op == "é" "é") "A" (call (prelude len) "é") (op == "\u{0}" "\u{0}")) (call (prelude print) (call (prelude bytes) "a\xffé") (list (call (prelude from_bytes) (list 104 105 255)))) (call (prelude print) (list (call (prelude upper) "a\xffb") (call (prelude lower) "\xffQ") (call (prelude trim) " \xff ") (call (prelude repeat) "\xfe" 2))) (call (prelude print) (call (prelude split) "a\xffb\xff" "\xff") (call (prelude chars) "x\xff") (call (prelude lines) "a\xff\nb")) (call (prelude print) (list (call (prelude replace) "a\xffb" "\xff" "-") (op in "\xff" (global 1)) (call (prelude starts_with) (global 1) "a\xff") (call (prelude ends_with) (global 1) "\x82c"))) (call (prelude print) (op < "\xfe" "\xff") (op < "\u{7f}" "\u{80}") (op < "z" "\xff")) (let (global 2) (map (entry "\xff" 1) (entry k 2))) (call (prelude print) (global 2) (index (global 2) "\xff") (call (prelude keys) (global 2))) (let (global 3) (do (let (local 0) "\xff") (match (local 0) (arm (plit "\xfe") (nil) (do 1)) (arm (plit "\xff") (nil) (do 2)) (arm (pwild) (nil) (do 3))))) (call (prelude print) (global 3)) (call (prelude print) (op == (concat (global 1)) (global 1)) (list (concat "x" "\xff" "y")) (op == (call (prelude str) "\xff") "\xff")) (call (prelude print) (list (call (prelude pad_left) "\xff" 3 ".") (call (prelude pad_right) "\xff" 2))) (call (prelude print) (call (field is_match (global 0)) "a\xff" "(?-u:\\xff)") (field start (call (field find (global 0)) "\xffa" ".")) (list (call (field replace (global 0)) "가\xff" "x*" "-"))) (call (prelude print) (call (prelude from_bytes) (range .. 65 70)) (op == (call (prelude from_bytes) (range .. 0 0)) "")) (let (ptuple (pbind (global 4)) (pbind (global 5))) (call (prelude channel) 2)) (unwrap ! (call (prelude send) (global 4) 104)) (unwrap ! (call (prelude send) (global 4) 105)) (unwrap ! (call (prelude close) (global 4))) (call (prelude print) (call (prelude from_bytes) (global 5))))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/bytes.fung
@@ -4792,8 +4981,46 @@
 | 0219  43:78 LIST         1
 | 0220  43:6  CALL         3 0    ; 3 positional, 0 named
 | 0221  43:1  POP
-| 0222  43:1  CONST        57    ; nil
-| 0223  1:72  RETURN
+| 0222  48:1  CONST        2    ; <fn print>
+| 0223  48:7  CONST        16    ; <fn from_bytes>
+| 0224  48:20 CONST        57    ; 65..70
+| 0225  48:17 CALL         1 0    ; 1 positional, 0 named
+| 0226  48:27 CONST        16    ; <fn from_bytes>
+| 0227  48:39 CONST        58    ; 0..0
+| 0228  48:37 CALL         1 0    ; 1 positional, 0 named
+| 0229  48:47 CONST        59    ; ""
+| 0230  48:44 EQ
+| 0231  48:6  CALL         2 0    ; 2 positional, 0 named
+| 0232  48:1  POP
+| 0233  50:22 CONST        60    ; <fn channel>
+| 0234  50:30 CONST        26    ; 2
+| 0235  50:29 CALL         1 0    ; 1 positional, 0 named
+| 0236  50:1  MATCHORFAIL  2    ; (@4, @5)
+| 0237  51:1  CONST        61    ; <fn send>
+| 0238  51:6  LOADGLOBAL   4    ; byte_tx
+| 0239  51:15 CONST        62    ; 104
+| 0240  51:5  CALL         2 0    ; 2 positional, 0 named
+| 0241  51:19 UNWRAPABORT
+| 0242  51:1  POP
+| 0243  52:1  CONST        61    ; <fn send>
+| 0244  52:6  LOADGLOBAL   4    ; byte_tx
+| 0245  52:15 CONST        63    ; 105
+| 0246  52:5  CALL         2 0    ; 2 positional, 0 named
+| 0247  52:19 UNWRAPABORT
+| 0248  52:1  POP
+| 0249  53:1  CONST        64    ; <fn close>
+| 0250  53:7  LOADGLOBAL   4    ; byte_tx
+| 0251  53:6  CALL         1 0    ; 1 positional, 0 named
+| 0252  53:15 UNWRAPABORT
+| 0253  53:1  POP
+| 0254  54:1  CONST        2    ; <fn print>
+| 0255  54:7  CONST        16    ; <fn from_bytes>
+| 0256  54:18 LOADGLOBAL   5    ; byte_rx
+| 0257  54:17 CALL         1 0    ; 1 positional, 0 named
+| 0258  54:6  CALL         1 0    ; 1 positional, 0 named
+| 0259  54:1  POP
+| 0260  54:1  CONST        65    ; nil
+| 0261  1:72  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/cancel.fung
@@ -4879,12 +5106,12 @@
 -- exit: 0
 ==== dump ast tests/lang/channel_stream.fung
 -- stdout
-| (program (assign (ptuple (pbind tx) (pbind rx)) (call channel)) (assign (ptuple (pbind ack_tx) (pbind ack)) (call channel)) (fn produce(out, acks) (block (for (pbind x) (range ..= 1 3) (block (call send out x) (call recv acks))) (call close out))) (call scope (fn (s) (block (call spawn s (fn () (block (call produce tx ack)))) (for (pbind x) rx (block (call print (interp "got " x)) (call send ack_tx (nil))))))) (call print "done") (assign (ptuple (pbind b_tx) (pbind b)) (call channel 3)) (call send b_tx 1) (call send b_tx 2) (call send b_tx 3) (call close b_tx) (call print (call find b (fn (x) (block (binary == x 2)))) (call recv b)) (assign (ptuple (pbind c_tx) (pbind c)) (call channel 4)) (call send c_tx 1) (call send c_tx 2) (call send c_tx 3) (call send c_tx 4) (call close c_tx) (call print (call take c 2) (call first c) (call recv c) (call first c)) (assign (ptuple (pbind d_tx) (pbind d)) (call channel 2)) (call send d_tx 1) (call send d_tx 2) (call close d_tx) (assign three 3) (assign t (unwrap ! (call supervise (fn (s) (block (call spawn s (fn () (block (call map d three)))))) (fn ((pwild)) (block (nil)))))) (call print (call type_of (call await t)) (call recv d)))
+| (program (assign (ptuple (pbind tx) (pbind rx)) (call channel)) (assign (ptuple (pbind ack_tx) (pbind ack)) (call channel)) (fn produce(out, acks) (block (for (pbind x) (range ..= 1 3) (block (call send out x) (call recv acks))) (call close out))) (call scope (fn (s) (block (call spawn s (fn () (block (call produce tx ack)))) (for (pbind x) rx (block (call print (interp "got " x)) (call send ack_tx (nil)))) (nil)))) (call print "done") (assign (ptuple (pbind b_tx) (pbind b)) (call channel 3)) (call send b_tx 1) (call send b_tx 2) (call send b_tx 3) (call close b_tx) (call print (call find b (fn (x) (block (binary == x 2)))) (call recv b)) (assign (ptuple (pbind c_tx) (pbind c)) (call channel 4)) (call send c_tx 1) (call send c_tx 2) (call send c_tx 3) (call send c_tx 4) (call close c_tx) (call print (call take c 2) (call first c) (call recv c) (call first c)) (assign (ptuple (pbind d_tx) (pbind d)) (call channel 2)) (call send d_tx 1) (call send d_tx 2) (call close d_tx) (assign three 3) (assign t (unwrap ! (call supervise (fn (s) (block (call spawn s (fn () (block (call map d three)))))) (fn ((pwild)) (block (nil)))))) (call print (call type_of (call await t)) (call recv d)))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/channel_stream.fung
 -- stdout
-| (do (let (global 0) (fn produce(out, acks) (do (call (prelude each) (range ..= 1 3) (fn (x) (do (call (prelude send) (captured 0) (local 0)) (call (prelude recv) (captured 1))))) (call (prelude close) (local 0))))) (let (ptuple (pbind (global 1)) (pbind (global 2))) (call (prelude channel))) (let (ptuple (pbind (global 3)) (pbind (global 4))) (call (prelude channel))) (call (prelude scope) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (global 0) (captured 0) (captured 1))))) (call (prelude map) (captured 2) (fn (x) (do (call (prelude print) (concat "got " (local 0))) (call (prelude send) (captured 0) (nil)))))))) (call (prelude print) "done") (let (ptuple (pbind (global 5)) (pbind (global 6))) (call (prelude channel) 3)) (call (prelude send) (global 5) 1) (call (prelude send) (global 5) 2) (call (prelude send) (global 5) 3) (call (prelude close) (global 5)) (call (prelude print) (call (prelude find) (global 6) (fn (x) (do (op == (local 0) 2)))) (call (prelude recv) (global 6))) (let (ptuple (pbind (global 7)) (pbind (global 8))) (call (prelude channel) 4)) (call (prelude send) (global 7) 1) (call (prelude send) (global 7) 2) (call (prelude send) (global 7) 3) (call (prelude send) (global 7) 4) (call (prelude close) (global 7)) (call (prelude print) (call (prelude take) (global 8) 2) (call (prelude first) (global 8)) (call (prelude recv) (global 8)) (call (prelude first) (global 8))) (let (ptuple (pbind (global 9)) (pbind (global 10))) (call (prelude channel) 2)) (call (prelude send) (global 9) 1) (call (prelude send) (global 9) 2) (call (prelude close) (global 9)) (let (global 11) 3) (let (global 12) (unwrap ! (call (prelude supervise) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (prelude map) (captured 0) (captured 1))))))) (fn ($a0) (do (let (pwild) (local 0)) (nil)))))) (call (prelude print) (call (prelude type_of) (call (prelude await) (global 12))) (call (prelude recv) (global 10))))
+| (do (let (global 0) (fn produce(out, acks) (do (call (prelude each) (range ..= 1 3) (fn (x) (do (call (prelude send) (captured 0) (local 0)) (call (prelude recv) (captured 1))))) (call (prelude close) (local 0))))) (let (ptuple (pbind (global 1)) (pbind (global 2))) (call (prelude channel))) (let (ptuple (pbind (global 3)) (pbind (global 4))) (call (prelude channel))) (call (prelude scope) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (global 0) (captured 0) (captured 1))))) (call (prelude each) (captured 2) (fn (x) (do (call (prelude print) (concat "got " (local 0))) (call (prelude send) (captured 0) (nil))))) (nil)))) (call (prelude print) "done") (let (ptuple (pbind (global 5)) (pbind (global 6))) (call (prelude channel) 3)) (call (prelude send) (global 5) 1) (call (prelude send) (global 5) 2) (call (prelude send) (global 5) 3) (call (prelude close) (global 5)) (call (prelude print) (call (prelude find) (global 6) (fn (x) (do (op == (local 0) 2)))) (call (prelude recv) (global 6))) (let (ptuple (pbind (global 7)) (pbind (global 8))) (call (prelude channel) 4)) (call (prelude send) (global 7) 1) (call (prelude send) (global 7) 2) (call (prelude send) (global 7) 3) (call (prelude send) (global 7) 4) (call (prelude close) (global 7)) (call (prelude print) (call (prelude take) (global 8) 2) (call (prelude first) (global 8)) (call (prelude recv) (global 8)) (call (prelude first) (global 8))) (let (ptuple (pbind (global 9)) (pbind (global 10))) (call (prelude channel) 2)) (call (prelude send) (global 9) 1) (call (prelude send) (global 9) 2) (call (prelude close) (global 9)) (let (global 11) 3) (let (global 12) (unwrap ! (call (prelude supervise) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (prelude map) (captured 0) (captured 1))))))) (fn ($a0) (do (let (pwild) (local 0)) (nil)))))) (call (prelude print) (call (prelude type_of) (call (prelude await) (global 12))) (call (prelude recv) (global 10))))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/channel_stream.fung
@@ -4902,125 +5129,125 @@
 | 0009  11:7  CLOSURE      1    ; <lambda>
 | 0010  11:6  CALL         1 0    ; 1 positional, 0 named
 | 0011  11:1  POP
-| 0012  18:1  CONST        2    ; <fn print>
-| 0013  18:7  CONST        3    ; "done"
-| 0014  18:6  CALL         1 0    ; 1 positional, 0 named
-| 0015  18:1  POP
-| 0016  25:13 CONST        0    ; <fn channel>
-| 0017  25:21 CONST        4    ; 3
-| 0018  25:20 CALL         1 0    ; 1 positional, 0 named
-| 0019  25:1  MATCHORFAIL  2    ; (@5, @6)
-| 0020  26:1  CONST        5    ; <fn send>
-| 0021  26:6  LOADGLOBAL   5    ; b_tx
-| 0022  26:12 CONST        6    ; 1
-| 0023  26:5  CALL         2 0    ; 2 positional, 0 named
-| 0024  26:1  POP
-| 0025  26:16 CONST        5    ; <fn send>
-| 0026  26:21 LOADGLOBAL   5    ; b_tx
-| 0027  26:27 CONST        7    ; 2
-| 0028  26:20 CALL         2 0    ; 2 positional, 0 named
-| 0029  26:16 POP
-| 0030  26:31 CONST        5    ; <fn send>
-| 0031  26:36 LOADGLOBAL   5    ; b_tx
-| 0032  26:42 CONST        4    ; 3
-| 0033  26:35 CALL         2 0    ; 2 positional, 0 named
-| 0034  26:31 POP
-| 0035  26:46 CONST        8    ; <fn close>
-| 0036  26:52 LOADGLOBAL   5    ; b_tx
-| 0037  26:51 CALL         1 0    ; 1 positional, 0 named
-| 0038  26:46 POP
-| 0039  27:1  CONST        2    ; <fn print>
-| 0040  27:7  CONST        9    ; <fn find>
-| 0041  27:12 LOADGLOBAL   6    ; b
-| 0042  27:15 CLOSURE      2    ; <lambda>
-| 0043  27:11 CALL         2 0    ; 2 positional, 0 named
-| 0044  27:29 CONST        10    ; <fn recv>
-| 0045  27:34 LOADGLOBAL   6    ; b
-| 0046  27:33 CALL         1 0    ; 1 positional, 0 named
-| 0047  27:6  CALL         2 0    ; 2 positional, 0 named
-| 0048  27:1  POP
-| 0049  29:13 CONST        0    ; <fn channel>
-| 0050  29:21 CONST        11    ; 4
-| 0051  29:20 CALL         1 0    ; 1 positional, 0 named
-| 0052  29:1  MATCHORFAIL  3    ; (@7, @8)
-| 0053  30:1  CONST        5    ; <fn send>
-| 0054  30:6  LOADGLOBAL   7    ; c_tx
-| 0055  30:12 CONST        6    ; 1
-| 0056  30:5  CALL         2 0    ; 2 positional, 0 named
-| 0057  30:1  POP
-| 0058  30:16 CONST        5    ; <fn send>
-| 0059  30:21 LOADGLOBAL   7    ; c_tx
-| 0060  30:27 CONST        7    ; 2
-| 0061  30:20 CALL         2 0    ; 2 positional, 0 named
-| 0062  30:16 POP
-| 0063  30:31 CONST        5    ; <fn send>
-| 0064  30:36 LOADGLOBAL   7    ; c_tx
-| 0065  30:42 CONST        4    ; 3
-| 0066  30:35 CALL         2 0    ; 2 positional, 0 named
-| 0067  30:31 POP
-| 0068  30:46 CONST        5    ; <fn send>
-| 0069  30:51 LOADGLOBAL   7    ; c_tx
-| 0070  30:57 CONST        11    ; 4
-| 0071  30:50 CALL         2 0    ; 2 positional, 0 named
-| 0072  30:46 POP
-| 0073  30:61 CONST        8    ; <fn close>
-| 0074  30:67 LOADGLOBAL   7    ; c_tx
-| 0075  30:66 CALL         1 0    ; 1 positional, 0 named
-| 0076  30:61 POP
-| 0077  31:1  CONST        2    ; <fn print>
-| 0078  31:7  CONST        12    ; <fn take>
-| 0079  31:12 LOADGLOBAL   8    ; c
-| 0080  31:15 CONST        7    ; 2
-| 0081  31:11 CALL         2 0    ; 2 positional, 0 named
-| 0082  31:19 CONST        13    ; <fn first>
-| 0083  31:25 LOADGLOBAL   8    ; c
-| 0084  31:24 CALL         1 0    ; 1 positional, 0 named
-| 0085  31:29 CONST        10    ; <fn recv>
-| 0086  31:34 LOADGLOBAL   8    ; c
-| 0087  31:33 CALL         1 0    ; 1 positional, 0 named
-| 0088  31:38 CONST        13    ; <fn first>
-| 0089  31:44 LOADGLOBAL   8    ; c
-| 0090  31:43 CALL         1 0    ; 1 positional, 0 named
-| 0091  31:6  CALL         4 0    ; 4 positional, 0 named
-| 0092  31:1  POP
-| 0093  35:13 CONST        0    ; <fn channel>
-| 0094  35:21 CONST        7    ; 2
-| 0095  35:20 CALL         1 0    ; 1 positional, 0 named
-| 0096  35:1  MATCHORFAIL  4    ; (@9, @10)
-| 0097  36:1  CONST        5    ; <fn send>
-| 0098  36:6  LOADGLOBAL   9    ; d_tx
-| 0099  36:12 CONST        6    ; 1
-| 0100  36:5  CALL         2 0    ; 2 positional, 0 named
-| 0101  36:1  POP
-| 0102  36:16 CONST        5    ; <fn send>
-| 0103  36:21 LOADGLOBAL   9    ; d_tx
-| 0104  36:27 CONST        7    ; 2
-| 0105  36:20 CALL         2 0    ; 2 positional, 0 named
-| 0106  36:16 POP
-| 0107  36:31 CONST        8    ; <fn close>
-| 0108  36:37 LOADGLOBAL   9    ; d_tx
-| 0109  36:36 CALL         1 0    ; 1 positional, 0 named
-| 0110  36:31 POP
-| 0111  37:9  CONST        4    ; 3
-| 0112  37:1  STOREGLOBAL  11    ; three
-| 0113  38:5  CONST        14    ; <fn supervise>
-| 0114  38:15 CLOSURE      3    ; <lambda>
-| 0115  38:51 CLOSURE      4    ; <lambda>
-| 0116  38:14 CALL         2 0    ; 2 positional, 0 named
-| 0117  38:60 UNWRAPABORT
-| 0118  38:1  STOREGLOBAL  12    ; t
-| 0119  39:1  CONST        2    ; <fn print>
-| 0120  39:7  CONST        15    ; <fn type_of>
-| 0121  39:15 CONST        16    ; <fn await>
-| 0122  39:21 LOADGLOBAL   12    ; t
-| 0123  39:20 CALL         1 0    ; 1 positional, 0 named
-| 0124  39:14 CALL         1 0    ; 1 positional, 0 named
-| 0125  39:26 CONST        10    ; <fn recv>
-| 0126  39:31 LOADGLOBAL   10    ; d
-| 0127  39:30 CALL         1 0    ; 1 positional, 0 named
-| 0128  39:6  CALL         2 0    ; 2 positional, 0 named
-| 0129  39:1  POP
-| 0130  39:1  CONST        17    ; nil
+| 0012  19:1  CONST        2    ; <fn print>
+| 0013  19:7  CONST        3    ; "done"
+| 0014  19:6  CALL         1 0    ; 1 positional, 0 named
+| 0015  19:1  POP
+| 0016  26:13 CONST        0    ; <fn channel>
+| 0017  26:21 CONST        4    ; 3
+| 0018  26:20 CALL         1 0    ; 1 positional, 0 named
+| 0019  26:1  MATCHORFAIL  2    ; (@5, @6)
+| 0020  27:1  CONST        5    ; <fn send>
+| 0021  27:6  LOADGLOBAL   5    ; b_tx
+| 0022  27:12 CONST        6    ; 1
+| 0023  27:5  CALL         2 0    ; 2 positional, 0 named
+| 0024  27:1  POP
+| 0025  27:16 CONST        5    ; <fn send>
+| 0026  27:21 LOADGLOBAL   5    ; b_tx
+| 0027  27:27 CONST        7    ; 2
+| 0028  27:20 CALL         2 0    ; 2 positional, 0 named
+| 0029  27:16 POP
+| 0030  27:31 CONST        5    ; <fn send>
+| 0031  27:36 LOADGLOBAL   5    ; b_tx
+| 0032  27:42 CONST        4    ; 3
+| 0033  27:35 CALL         2 0    ; 2 positional, 0 named
+| 0034  27:31 POP
+| 0035  27:46 CONST        8    ; <fn close>
+| 0036  27:52 LOADGLOBAL   5    ; b_tx
+| 0037  27:51 CALL         1 0    ; 1 positional, 0 named
+| 0038  27:46 POP
+| 0039  28:1  CONST        2    ; <fn print>
+| 0040  28:7  CONST        9    ; <fn find>
+| 0041  28:12 LOADGLOBAL   6    ; b
+| 0042  28:15 CLOSURE      2    ; <lambda>
+| 0043  28:11 CALL         2 0    ; 2 positional, 0 named
+| 0044  28:29 CONST        10    ; <fn recv>
+| 0045  28:34 LOADGLOBAL   6    ; b
+| 0046  28:33 CALL         1 0    ; 1 positional, 0 named
+| 0047  28:6  CALL         2 0    ; 2 positional, 0 named
+| 0048  28:1  POP
+| 0049  30:13 CONST        0    ; <fn channel>
+| 0050  30:21 CONST        11    ; 4
+| 0051  30:20 CALL         1 0    ; 1 positional, 0 named
+| 0052  30:1  MATCHORFAIL  3    ; (@7, @8)
+| 0053  31:1  CONST        5    ; <fn send>
+| 0054  31:6  LOADGLOBAL   7    ; c_tx
+| 0055  31:12 CONST        6    ; 1
+| 0056  31:5  CALL         2 0    ; 2 positional, 0 named
+| 0057  31:1  POP
+| 0058  31:16 CONST        5    ; <fn send>
+| 0059  31:21 LOADGLOBAL   7    ; c_tx
+| 0060  31:27 CONST        7    ; 2
+| 0061  31:20 CALL         2 0    ; 2 positional, 0 named
+| 0062  31:16 POP
+| 0063  31:31 CONST        5    ; <fn send>
+| 0064  31:36 LOADGLOBAL   7    ; c_tx
+| 0065  31:42 CONST        4    ; 3
+| 0066  31:35 CALL         2 0    ; 2 positional, 0 named
+| 0067  31:31 POP
+| 0068  31:46 CONST        5    ; <fn send>
+| 0069  31:51 LOADGLOBAL   7    ; c_tx
+| 0070  31:57 CONST        11    ; 4
+| 0071  31:50 CALL         2 0    ; 2 positional, 0 named
+| 0072  31:46 POP
+| 0073  31:61 CONST        8    ; <fn close>
+| 0074  31:67 LOADGLOBAL   7    ; c_tx
+| 0075  31:66 CALL         1 0    ; 1 positional, 0 named
+| 0076  31:61 POP
+| 0077  32:1  CONST        2    ; <fn print>
+| 0078  32:7  CONST        12    ; <fn take>
+| 0079  32:12 LOADGLOBAL   8    ; c
+| 0080  32:15 CONST        7    ; 2
+| 0081  32:11 CALL         2 0    ; 2 positional, 0 named
+| 0082  32:19 CONST        13    ; <fn first>
+| 0083  32:25 LOADGLOBAL   8    ; c
+| 0084  32:24 CALL         1 0    ; 1 positional, 0 named
+| 0085  32:29 CONST        10    ; <fn recv>
+| 0086  32:34 LOADGLOBAL   8    ; c
+| 0087  32:33 CALL         1 0    ; 1 positional, 0 named
+| 0088  32:38 CONST        13    ; <fn first>
+| 0089  32:44 LOADGLOBAL   8    ; c
+| 0090  32:43 CALL         1 0    ; 1 positional, 0 named
+| 0091  32:6  CALL         4 0    ; 4 positional, 0 named
+| 0092  32:1  POP
+| 0093  36:13 CONST        0    ; <fn channel>
+| 0094  36:21 CONST        7    ; 2
+| 0095  36:20 CALL         1 0    ; 1 positional, 0 named
+| 0096  36:1  MATCHORFAIL  4    ; (@9, @10)
+| 0097  37:1  CONST        5    ; <fn send>
+| 0098  37:6  LOADGLOBAL   9    ; d_tx
+| 0099  37:12 CONST        6    ; 1
+| 0100  37:5  CALL         2 0    ; 2 positional, 0 named
+| 0101  37:1  POP
+| 0102  37:16 CONST        5    ; <fn send>
+| 0103  37:21 LOADGLOBAL   9    ; d_tx
+| 0104  37:27 CONST        7    ; 2
+| 0105  37:20 CALL         2 0    ; 2 positional, 0 named
+| 0106  37:16 POP
+| 0107  37:31 CONST        8    ; <fn close>
+| 0108  37:37 LOADGLOBAL   9    ; d_tx
+| 0109  37:36 CALL         1 0    ; 1 positional, 0 named
+| 0110  37:31 POP
+| 0111  38:9  CONST        4    ; 3
+| 0112  38:1  STOREGLOBAL  11    ; three
+| 0113  39:5  CONST        14    ; <fn supervise>
+| 0114  39:15 CLOSURE      3    ; <lambda>
+| 0115  39:51 CLOSURE      4    ; <lambda>
+| 0116  39:14 CALL         2 0    ; 2 positional, 0 named
+| 0117  39:60 UNWRAPABORT
+| 0118  39:1  STOREGLOBAL  12    ; t
+| 0119  40:1  CONST        2    ; <fn print>
+| 0120  40:7  CONST        15    ; <fn type_of>
+| 0121  40:15 CONST        16    ; <fn await>
+| 0122  40:21 LOADGLOBAL   12    ; t
+| 0123  40:20 CALL         1 0    ; 1 positional, 0 named
+| 0124  40:14 CALL         1 0    ; 1 positional, 0 named
+| 0125  40:26 CONST        10    ; <fn recv>
+| 0126  40:31 LOADGLOBAL   10    ; d
+| 0127  40:30 CALL         1 0    ; 1 positional, 0 named
+| 0128  40:6  CALL         2 0    ; 2 positional, 0 named
+| 0129  40:1  POP
+| 0130  40:1  CONST        17    ; nil
 | 0131  1:64  RETURN
 |
 | == produce ==
@@ -5055,10 +5282,13 @@
 | 0002  12:12 CLOSURE      0    ; <lambda>
 | 0003  12:8  CALL         2 0    ; 2 positional, 0 named
 | 0004  12:3  POP
-| 0005  13:3  CONST        1    ; <fn map>
+| 0005  13:3  CONST        1    ; <fn each>
 | 0006  13:12 LOADCAPTURED 2    ; rx
 | 0007  13:3  CLOSURE      1    ; <lambda>
-| 0008  13:3  TAILCALL     2 0    ; 2 positional, 0 named
+| 0008  13:3  CALL         2 0    ; 2 positional, 0 named
+| 0009  13:3  POP
+| 0010  17:3  CONST        2    ; nil
+| 0011  11:7  RETURN
 |
 | == <lambda> ==
 | captures: tx, ack
@@ -5083,42 +5313,42 @@
 |
 | == <lambda> ==
 | params:   x
-| 0000  27:20 MOVELOCAL    0    ; x
-| 0001  27:25 CONST        0    ; 2
-| 0002  27:22 EQ
-| 0003  27:17 RETURN
+| 0000  28:20 MOVELOCAL    0    ; x
+| 0001  28:25 CONST        0    ; 2
+| 0002  28:22 EQ
+| 0003  28:17 RETURN
 |
 | == <lambda> ==
 | params:   s
 | captures: d, three
-| 0000  38:20 CONST        0    ; <fn spawn>
-| 0001  38:26 MOVELOCAL    0    ; s
-| 0002  38:29 CLOSURE      0    ; <lambda>
-| 0003  38:25 TAILCALL     2 0    ; 2 positional, 0 named
+| 0000  39:20 CONST        0    ; <fn spawn>
+| 0001  39:26 MOVELOCAL    0    ; s
+| 0002  39:29 CLOSURE      0    ; <lambda>
+| 0003  39:25 TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
 | captures: d, three
-| 0000  38:35 CONST        0    ; <fn map>
-| 0001  38:39 LOADCAPTURED 0    ; d
-| 0002  38:42 LOADCAPTURED 1    ; three
-| 0003  38:38 TAILCALL     2 0    ; 2 positional, 0 named
+| 0000  39:35 CONST        0    ; <fn map>
+| 0001  39:39 LOADCAPTURED 0    ; d
+| 0002  39:42 LOADCAPTURED 1    ; three
+| 0003  39:38 TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
 | params:   $a0
-| 0000  38:51 MOVELOCAL    0    ; $a0
-| 0001  38:51 MATCHORFAIL  0    ; _
-| 0002  38:56 CONST        0    ; nil
-| 0003  38:53 RETURN
+| 0000  39:51 MOVELOCAL    0    ; $a0
+| 0001  39:51 MATCHORFAIL  0    ; _
+| 0002  39:56 CONST        0    ; nil
+| 0003  39:53 RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/channels.fung
 -- stdout
-| (program (assign (ptuple (pbind tx) (pbind rx)) (call channel)) (call scope (fn (s) (block (call spawn s (fn () (block (call each (range ..= 1 5) (fn (x) (block (call send tx x)))) (call close tx)))) (call print (call fold rx 0 (fn (a, x) (block (binary + a x)))))))) (assign (ptuple (pbind buf_tx) (pbind buf)) (call channel 2)) (call send buf_tx "a") (call close buf_tx) (call print (call recv buf) (call recv buf) (call send buf_tx "b")) (call print tx rx) (fn numbers(s, n) (block (assign (ptuple (pbind out) (pbind ins)) (call channel)) (call spawn s (fn () (block (call each (range .. 0 n) (fn (i) (block (call send out i)))) (unwrap ! (call close out))))) ins)) (call scope (fn (s) (block (for (pbind x) (call numbers s 3) (block (call print x)))))) (call print "after the producer"))
+| (program (assign (ptuple (pbind tx) (pbind rx)) (call channel)) (call scope (fn (s) (block (call spawn s (fn () (block (call each (range ..= 1 5) (fn (x) (block (call send tx x)))) (call close tx)))) (call print (call fold rx 0 (fn (a, x) (block (binary + a x)))))))) (assign (ptuple (pbind buf_tx) (pbind buf)) (call channel 2)) (call send buf_tx "a") (call close buf_tx) (call print (call recv buf) (call recv buf) (call send buf_tx "b")) (call print tx rx) (fn numbers(s, n) (block (assign (ptuple (pbind out) (pbind ins)) (call channel)) (call spawn s (fn () (block (call each (range .. 0 n) (fn (i) (block (call send out i)))) (unwrap ! (call close out))))) ins)) (call scope (fn (s) (block (for (pbind x) (call numbers s 3) (block (call print x))) (nil)))) (call print "after the producer"))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/channels.fung
 -- stdout
-| (do (let (global 0) (fn numbers(s, n) (do (let (ptuple (pbind (local 2)) (pbind (local 3))) (call (prelude channel))) (call (prelude spawn) (local 0) (fn () (do (call (prelude each) (range .. 0 (captured 0)) (fn (i) (do (call (prelude send) (captured 0) (local 0))))) (unwrap ! (call (prelude close) (captured 1)))))) (local 3)))) (let (ptuple (pbind (global 1)) (pbind (global 2))) (call (prelude channel))) (call (prelude scope) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (prelude each) (range ..= 1 5) (fn (x) (do (call (prelude send) (captured 0) (local 0))))) (call (prelude close) (captured 0))))) (call (prelude print) (call (prelude fold) (captured 1) 0 (fn (a, x) (do (op + (local 0) (local 1))))))))) (let (ptuple (pbind (global 3)) (pbind (global 4))) (call (prelude channel) 2)) (call (prelude send) (global 3) "a") (call (prelude close) (global 3)) (call (prelude print) (call (prelude recv) (global 4)) (call (prelude recv) (global 4)) (call (prelude send) (global 3) "b")) (call (prelude print) (global 1) (global 2)) (call (prelude scope) (fn (s) (do (call (prelude map) (call (global 0) (local 0) 3) (fn (x) (do (call (prelude print) (local 0)))))))) (call (prelude print) "after the producer"))
+| (do (let (global 0) (fn numbers(s, n) (do (let (ptuple (pbind (local 2)) (pbind (local 3))) (call (prelude channel))) (call (prelude spawn) (local 0) (fn () (do (call (prelude each) (range .. 0 (captured 0)) (fn (i) (do (call (prelude send) (captured 0) (local 0))))) (unwrap ! (call (prelude close) (captured 1)))))) (local 3)))) (let (ptuple (pbind (global 1)) (pbind (global 2))) (call (prelude channel))) (call (prelude scope) (fn (s) (do (call (prelude spawn) (local 0) (fn () (do (call (prelude each) (range ..= 1 5) (fn (x) (do (call (prelude send) (captured 0) (local 0))))) (call (prelude close) (captured 0))))) (call (prelude print) (call (prelude fold) (captured 1) 0 (fn (a, x) (do (op + (local 0) (local 1))))))))) (let (ptuple (pbind (global 3)) (pbind (global 4))) (call (prelude channel) 2)) (call (prelude send) (global 3) "a") (call (prelude close) (global 3)) (call (prelude print) (call (prelude recv) (global 4)) (call (prelude recv) (global 4)) (call (prelude send) (global 3) "b")) (call (prelude print) (global 1) (global 2)) (call (prelude scope) (fn (s) (do (call (prelude each) (call (global 0) (local 0) 3) (fn (x) (do (call (prelude print) (local 0))))) (nil)))) (call (prelude print) "after the producer"))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/channels.fung
@@ -5168,11 +5398,11 @@
 | 0041  26:7  CLOSURE      2    ; <lambda>
 | 0042  26:6  CALL         1 0    ; 1 positional, 0 named
 | 0043  26:1  POP
-| 0044  34:1  CONST        6    ; <fn print>
-| 0045  34:7  CONST        9    ; "after the producer"
-| 0046  34:6  CALL         1 0    ; 1 positional, 0 named
-| 0047  34:1  POP
-| 0048  34:1  CONST        10    ; nil
+| 0044  35:1  CONST        6    ; <fn print>
+| 0045  35:7  CONST        9    ; "after the producer"
+| 0046  35:6  CALL         1 0    ; 1 positional, 0 named
+| 0047  35:1  POP
+| 0048  35:1  CONST        10    ; nil
 | 0049  1:1   RETURN
 |
 | == numbers ==
@@ -5257,13 +5487,16 @@
 |
 | == <lambda> ==
 | params:   s
-| 0000  27:3  CONST        0    ; <fn map>
+| 0000  27:3  CONST        0    ; <fn each>
 | 0001  27:12 LOADGLOBAL   0
 | 0002  27:20 MOVELOCAL    0    ; s
 | 0003  27:23 CONST        1    ; 3
 | 0004  27:19 CALL         2 0    ; 2 positional, 0 named
 | 0005  27:3  CLOSURE      0    ; <lambda>
-| 0006  27:3  TAILCALL     2 0    ; 2 positional, 0 named
+| 0006  27:3  CALL         2 0    ; 2 positional, 0 named
+| 0007  27:3  POP
+| 0008  30:3  CONST        2    ; nil
+| 0009  26:7  RETURN
 |
 | == <lambda> ==
 | params:   x
@@ -6330,19 +6563,19 @@
 -- exit: 0
 ==== dump ast tests/lang/destructure_rule.fung
 -- stdout
-| (program (assign (palt (ptag Ok (pbind x)) (ptag Err (pbind x))) (tag Err 5)) (assign (ptuple (plit 1) (pbind y)) (tuple 1 2)) (call print x y (for (ptuple (pbind k) (plit 1)) (list (tuple "a" 1)) (block k)) (call (fn ((palt (ptag Ok (pbind v)) (ptag Err (pbind v)))) (block v)) (tag Ok 3))) (fn neg(d) (block (match d (arm (plit -1s) (nil) (block "minus one second")) (arm (plit -1m30s) (nil) (block "minus ninety seconds")) (arm (pwild) (nil) (block "other"))))) (call print (call neg (unary - 1s)) (call neg (unary - 1m30s)) (call neg 1s)))
+| (program (assign (palt (ptag Ok (pbind x)) (ptag Err (pbind x))) (tag Err 5)) (assign (ptuple (plit 1) (pbind y)) (tuple 1 2)) (call print x y (call (fn ((palt (ptag Ok (pbind v)) (ptag Err (pbind v)))) (block v)) (tag Ok 3))) (for (ptuple (pbind k) (plit 1)) (list (tuple "a" 1)) (block (call print k))) (fn neg(d) (block (match d (arm (plit -1s) (nil) (block "minus one second")) (arm (plit -1m30s) (nil) (block "minus ninety seconds")) (arm (pwild) (nil) (block "other"))))) (call print (call neg (unary - 1s)) (call neg (unary - 1m30s)) (call neg 1s)))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/destructure_rule.fung
 -- stdout
-| (do (let (global 0) (fn neg(d) (do (match (local 0) (arm (plit -1s) (nil) (do "minus one second")) (arm (plit -1m30s) (nil) (do "minus ninety seconds")) (arm (pwild) (nil) (do "other")))))) (let (palt (ptag Ok (pbind (global 1))) (ptag Err (pbind (global 1)))) (tag Err 5)) (let (ptuple (plit 1) (pbind (global 2))) (tuple 1 2)) (call (prelude print) (global 1) (global 2) (call (prelude map) (list (tuple "a" 1)) (fn ($f0) (do (let (ptuple (pbind (local 1)) (plit 1)) (local 0)) (local 1)))) (call (fn ($a1) (do (let (palt (ptag Ok (pbind (local 1))) (ptag Err (pbind (local 1)))) (local 0)) (local 1))) (tag Ok 3))) (call (prelude print) (call (global 0) (op - 1s)) (call (global 0) (op - 1m30s)) (call (global 0) 1s)))
+| (do (let (global 0) (fn neg(d) (do (match (local 0) (arm (plit -1s) (nil) (do "minus one second")) (arm (plit -1m30s) (nil) (do "minus ninety seconds")) (arm (pwild) (nil) (do "other")))))) (let (palt (ptag Ok (pbind (global 1))) (ptag Err (pbind (global 1)))) (tag Err 5)) (let (ptuple (plit 1) (pbind (global 2))) (tuple 1 2)) (call (prelude print) (global 1) (global 2) (call (fn ($a0) (do (let (palt (ptag Ok (pbind (local 1))) (ptag Err (pbind (local 1)))) (local 0)) (local 1))) (tag Ok 3))) (call (prelude each) (list (tuple "a" 1)) (fn ($f1) (do (let (ptuple (pbind (local 1)) (plit 1)) (local 0)) (call (prelude print) (local 1))))) (call (prelude print) (call (global 0) (op - 1s)) (call (global 0) (op - 1m30s)) (call (global 0) 1s)))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/destructure_rule.fung
 -- stdout
 | == <main> ==
-| 0000  8:1   CLOSURE      0    ; neg
-| 0001  8:1   STOREGLOBAL  0    ; neg
+| 0000  10:1  CLOSURE      0    ; neg
+| 0001  10:1  STOREGLOBAL  0    ; neg
 | 0002  4:18  CONST        0    ; Err(5)
 | 0003  4:1   MATCHORFAIL  0    ; Ok(@1) | Err(@1)
 | 0004  5:10  CONST        1    ; (1, 2)
@@ -6350,68 +6583,70 @@
 | 0006  6:1   CONST        2    ; <fn print>
 | 0007  6:7   LOADGLOBAL   1    ; x
 | 0008  6:10  LOADGLOBAL   2    ; y
-| 0009  6:13  CONST        3    ; <fn map>
-| 0010  6:27  CONST        4    ; [("a", 1)]
-| 0011  6:13  CLOSURE      1    ; <lambda>
-| 0012  6:13  CALL         2 0    ; 2 positional, 0 named
-| 0013  6:46  CLOSURE      2    ; <lambda>
-| 0014  6:69  CONST        5    ; Ok(3)
-| 0015  6:68  CALL         1 0    ; 1 positional, 0 named
-| 0016  6:6   CALL         4 0    ; 4 positional, 0 named
-| 0017  6:1   POP
-| 0018  13:1  CONST        2    ; <fn print>
-| 0019  13:7  LOADGLOBAL   0    ; neg
-| 0020  13:12 CONST        6    ; 1s
-| 0021  13:11 NEG
-| 0022  13:10 CALL         1 0    ; 1 positional, 0 named
-| 0023  13:17 LOADGLOBAL   0    ; neg
-| 0024  13:22 CONST        7    ; 1m30s
-| 0025  13:21 NEG
-| 0026  13:20 CALL         1 0    ; 1 positional, 0 named
-| 0027  13:28 LOADGLOBAL   0    ; neg
-| 0028  13:32 CONST        6    ; 1s
-| 0029  13:31 CALL         1 0    ; 1 positional, 0 named
-| 0030  13:6  CALL         3 0    ; 3 positional, 0 named
-| 0031  13:1  POP
-| 0032  13:1  CONST        8    ; nil
-| 0033  1:75  RETURN
+| 0009  6:14  CLOSURE      1    ; <lambda>
+| 0010  6:37  CONST        3    ; Ok(3)
+| 0011  6:36  CALL         1 0    ; 1 positional, 0 named
+| 0012  6:6   CALL         3 0    ; 3 positional, 0 named
+| 0013  6:1   POP
+| 0014  8:1   CONST        4    ; <fn each>
+| 0015  8:15  CONST        5    ; [("a", 1)]
+| 0016  8:1   CLOSURE      2    ; <lambda>
+| 0017  8:1   CALL         2 0    ; 2 positional, 0 named
+| 0018  8:1   POP
+| 0019  15:1  CONST        2    ; <fn print>
+| 0020  15:7  LOADGLOBAL   0    ; neg
+| 0021  15:12 CONST        6    ; 1s
+| 0022  15:11 NEG
+| 0023  15:10 CALL         1 0    ; 1 positional, 0 named
+| 0024  15:17 LOADGLOBAL   0    ; neg
+| 0025  15:22 CONST        7    ; 1m30s
+| 0026  15:21 NEG
+| 0027  15:20 CALL         1 0    ; 1 positional, 0 named
+| 0028  15:28 LOADGLOBAL   0    ; neg
+| 0029  15:32 CONST        6    ; 1s
+| 0030  15:31 CALL         1 0    ; 1 positional, 0 named
+| 0031  15:6  CALL         3 0    ; 3 positional, 0 named
+| 0032  15:1  POP
+| 0033  15:1  CONST        8    ; nil
+| 0034  1:75  RETURN
 |
 | == neg ==
 | params:   d
-| 0000  8:19  LOADLOCAL    0    ; d
-| 0001  9:3   MATCH        4 0    ; -1s, else 4
-| 0002  9:13  CONST        0    ; "minus one second"
-| 0003  8:11  RETURN
-| 0004  8:19  LOADLOCAL    0    ; d
-| 0005  10:3  MATCH        8 1    ; -1m30s, else 8
-| 0006  10:13 CONST        1    ; "minus ninety seconds"
-| 0007  8:11  RETURN
-| 0008  11:13 CONST        2    ; "other"
-| 0009  8:11  RETURN
+| 0000  10:19 LOADLOCAL    0    ; d
+| 0001  11:3  MATCH        4 0    ; -1s, else 4
+| 0002  11:13 CONST        0    ; "minus one second"
+| 0003  10:11 RETURN
+| 0004  10:19 LOADLOCAL    0    ; d
+| 0005  12:3  MATCH        8 1    ; -1m30s, else 8
+| 0006  12:13 CONST        1    ; "minus ninety seconds"
+| 0007  10:11 RETURN
+| 0008  13:13 CONST        2    ; "other"
+| 0009  10:11 RETURN
 |
 | == <lambda> ==
-| params:   $f0
-| 0000  6:17  MOVELOCAL    0    ; $f0
-| 0001  6:17  MATCHORFAIL  0    ; ($1, 1)
-| 0002  6:39  MOVELOCAL    1    ; k
-| 0003  6:13  RETURN
+| params:   $a0
+| 0000  6:15  MOVELOCAL    0    ; $a0
+| 0001  6:15  MATCHORFAIL  0    ; Ok($1) | Err($1)
+| 0002  6:34  MOVELOCAL    1    ; v
+| 0003  6:31  RETURN
 |
 | == <lambda> ==
-| params:   $a1
-| 0000  6:47  MOVELOCAL    0    ; $a1
-| 0001  6:47  MATCHORFAIL  0    ; Ok($1) | Err($1)
-| 0002  6:66  MOVELOCAL    1    ; v
-| 0003  6:63  RETURN
+| params:   $f1
+| 0000  8:5   MOVELOCAL    0    ; $f1
+| 0001  8:5   MATCHORFAIL  0    ; ($1, 1)
+| 0002  8:27  CONST        0    ; <fn print>
+| 0003  8:33  MOVELOCAL    1    ; k
+| 0004  8:32  TAILCALL     1 0    ; 1 positional, 0 named
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/discard.fung
 -- stdout
-| (program (assign (pwild) (tag Err "ignored")) (assign (pwild) (call exec (list "false"))) (assign r (tag Err "kept")) (call print r) (fn fails() (block (tag Err "returned"))) (call print (call fails)) (call print (call is_err (call exec (list "false")))) (assign xs (for (pbind x) (list 1 2) (block (then (binary == x 2) (tag Err x) (tag Ok x))))) (call print xs) (for (pbind x) (list 1 2) (block (for (pbind y) (list x) (block (call print y))))) (fn value(v) (block (assert true) v)) (call value (tag Ok 1)) (call value (list (tag Ok 1) 2)) (fn oks() (block (assert true) (call map (list 1 2) (fn (x) (block (tag Ok x)))))) (call oks) (call each (list 1) (fn (x) (block (list (tag Ok x))))) (fn names(items) (block (for (pbind x) items (block (interp "n" x))))) (call print (call names (list 1 2))) (call value (list (list (tag Ok 1)))) (call value (list (tuple (tag Ok 1) 2))) (call value (list (map (entry e (tag Ok 1))))) (call print "done"))
+| (program (assign (pwild) (tag Err "ignored")) (assign (pwild) (call exec (list "false"))) (assign r (tag Err "kept")) (call print r) (fn fails() (block (tag Err "returned"))) (call print (call fails)) (call print (call is_err (call exec (list "false")))) (assign xs (call map (list 1 2) (fn (x) (block (then (binary == x 2) (tag Err x) (tag Ok x)))))) (call print xs) (for (pbind x) (list 1 2) (block (for (pbind y) (list x) (block (call print y))))) (fn value(v) (block (assert true) v)) (call value (tag Ok 1)) (call value (list (tag Ok 1) 2)) (fn oks() (block (assert true) (call map (list 1 2) (fn (x) (block (tag Ok x)))))) (call oks) (call each (list 1) (fn (x) (block (call value (list (tag Ok x)))))) (fn names(items) (block (call map items (fn (x) (block (interp "n" x)))))) (call print (call names (list 1 2))) (call value (list (list (tag Ok 1)))) (call value (list (tuple (tag Ok 1) 2))) (call value (list (map (entry e (tag Ok 1))))) (call print "done"))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/discard.fung
 -- stdout
-| (do (let (global 0) (fn fails() (do (tag Err "returned")))) (let (global 1) (fn value(v) (do (assert true) (local 0)))) (let (global 2) (fn oks() (do (assert true) (call (prelude map) (list 1 2) (fn (x) (do (tag Ok (local 0)))))))) (let (global 3) (fn names(items) (do (call (prelude map) (local 0) (fn (x) (do (concat "n" (local 0)))))))) (let (pwild) (tag Err "ignored")) (let (pwild) (call (prelude exec) (list "false"))) (let (global 4) (tag Err "kept")) (call (prelude print) (global 4)) (call (prelude print) (call (global 0))) (call (prelude print) (call (prelude is_err) (call (prelude exec) (list "false")))) (let (global 5) (call (prelude map) (list 1 2) (fn (x) (do (then (op == (local 0) 2) (tag Err (local 0)) (tag Ok (local 0))))))) (call (prelude print) (global 5)) (call (prelude each) (list 1 2) (fn (x) (do (call (prelude each) (list (local 0)) (fn (y) (do (call (prelude print) (local 0)))))))) (call (global 1) (tag Ok 1)) (call (global 1) (list (tag Ok 1) 2)) (call (global 2)) (call (prelude each) (list 1) (fn (x) (do (list (tag Ok (local 0)))))) (call (prelude print) (call (global 3) (list 1 2))) (call (global 1) (list (list (tag Ok 1)))) (call (global 1) (list (tuple (tag Ok 1) 2))) (call (global 1) (list (map (entry e (tag Ok 1))))) (call (prelude print) "done"))
+| (do (let (global 0) (fn fails() (do (tag Err "returned")))) (let (global 1) (fn value(v) (do (assert true) (local 0)))) (let (global 2) (fn oks() (do (assert true) (call (prelude map) (list 1 2) (fn (x) (do (tag Ok (local 0)))))))) (let (global 3) (fn names(items) (do (call (prelude map) (local 0) (fn (x) (do (concat "n" (local 0)))))))) (let (pwild) (tag Err "ignored")) (let (pwild) (call (prelude exec) (list "false"))) (let (global 4) (tag Err "kept")) (call (prelude print) (global 4)) (call (prelude print) (call (global 0))) (call (prelude print) (call (prelude is_err) (call (prelude exec) (list "false")))) (let (global 5) (call (prelude map) (list 1 2) (fn (x) (do (then (op == (local 0) 2) (tag Err (local 0)) (tag Ok (local 0))))))) (call (prelude print) (global 5)) (call (prelude each) (list 1 2) (fn (x) (do (call (prelude each) (list (local 0)) (fn (y) (do (call (prelude print) (local 0)))))))) (call (global 1) (tag Ok 1)) (call (global 1) (list (tag Ok 1) 2)) (call (global 2)) (call (prelude each) (list 1) (fn (x) (do (call (global 1) (list (tag Ok (local 0))))))) (call (prelude print) (call (global 3) (list 1 2))) (call (global 1) (list (list (tag Ok 1)))) (call (global 1) (list (tuple (tag Ok 1) 2))) (call (global 1) (list (map (entry e (tag Ok 1))))) (call (prelude print) "done"))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/discard.fung
@@ -6419,12 +6654,12 @@
 | == <main> ==
 | 0000  11:1  CLOSURE      0    ; fails
 | 0001  11:1  STOREGLOBAL  0    ; fails
-| 0002  34:1  CLOSURE      1    ; value
-| 0003  34:1  STOREGLOBAL  1    ; value
-| 0004  40:1  CLOSURE      2    ; oks
-| 0005  40:1  STOREGLOBAL  2    ; oks
-| 0006  46:1  CLOSURE      3    ; names
-| 0007  46:1  STOREGLOBAL  3    ; names
+| 0002  35:1  CLOSURE      1    ; value
+| 0003  35:1  STOREGLOBAL  1    ; value
+| 0004  41:1  CLOSURE      2    ; oks
+| 0005  41:1  STOREGLOBAL  2    ; oks
+| 0006  47:1  CLOSURE      3    ; names
+| 0007  47:1  STOREGLOBAL  3    ; names
 | 0008  4:5   CONST        0    ; Err("ignored")
 | 0009  4:1   MATCHORFAIL  0    ; _
 | 0010  5:5   CONST        1    ; <fn exec>
@@ -6451,58 +6686,58 @@
 | 0031  14:6  CALL         1 0    ; 1 positional, 0 named
 | 0032  14:1  POP
 | 0033  18:6  CONST        6    ; <fn map>
-| 0034  18:15 CONST        7    ; [1, 2]
-| 0035  18:6  CLOSURE      4    ; <lambda>
-| 0036  18:6  CALL         2 0    ; 2 positional, 0 named
+| 0034  18:10 CONST        7    ; [1, 2]
+| 0035  18:18 CLOSURE      4    ; <lambda>
+| 0036  18:9  CALL         2 0    ; 2 positional, 0 named
 | 0037  18:1  STOREGLOBAL  5    ; xs
 | 0038  19:1  CONST        4    ; <fn print>
 | 0039  19:7  LOADGLOBAL   5    ; xs
 | 0040  19:6  CALL         1 0    ; 1 positional, 0 named
 | 0041  19:1  POP
-| 0042  23:1  CONST        8    ; <fn each>
-| 0043  23:10 CONST        7    ; [1, 2]
-| 0044  23:1  CLOSURE      5    ; <lambda>
-| 0045  23:1  CALL         2 0    ; 2 positional, 0 named
-| 0046  23:1  POP
-| 0047  38:1  LOADGLOBAL   1    ; value
-| 0048  38:7  CONST        9    ; Ok(1)
-| 0049  38:6  CALL         1 0    ; 1 positional, 0 named
-| 0050  38:1  POP
-| 0051  39:1  LOADGLOBAL   1    ; value
-| 0052  39:7  CONST        10    ; [Ok(1), 2]
-| 0053  39:6  CALL         1 0    ; 1 positional, 0 named
-| 0054  39:1  POP
-| 0055  44:1  LOADGLOBAL   2    ; oks
-| 0056  44:4  CALL         0 0    ; 0 positional, 0 named
-| 0057  44:1  POP
-| 0058  45:1  CONST        8    ; <fn each>
-| 0059  45:6  CONST        11    ; [1]
-| 0060  45:11 CLOSURE      6    ; <lambda>
-| 0061  45:5  CALL         2 0    ; 2 positional, 0 named
-| 0062  45:1  POP
-| 0063  47:1  CONST        4    ; <fn print>
-| 0064  47:7  LOADGLOBAL   3    ; names
-| 0065  47:13 CONST        7    ; [1, 2]
-| 0066  47:12 CALL         1 0    ; 1 positional, 0 named
-| 0067  47:6  CALL         1 0    ; 1 positional, 0 named
-| 0068  47:1  POP
-| 0069  52:1  LOADGLOBAL   1    ; value
-| 0070  52:7  CONST        12    ; [[Ok(1)]]
-| 0071  52:6  CALL         1 0    ; 1 positional, 0 named
-| 0072  52:1  POP
-| 0073  53:1  LOADGLOBAL   1    ; value
-| 0074  53:7  CONST        13    ; [(Ok(1), 2)]
-| 0075  53:6  CALL         1 0    ; 1 positional, 0 named
-| 0076  53:1  POP
-| 0077  54:1  LOADGLOBAL   1    ; value
-| 0078  54:7  CONST        14    ; [{e: Ok(1)}]
-| 0079  54:6  CALL         1 0    ; 1 positional, 0 named
-| 0080  54:1  POP
-| 0081  55:1  CONST        4    ; <fn print>
-| 0082  55:7  CONST        15    ; "done"
-| 0083  55:6  CALL         1 0    ; 1 positional, 0 named
-| 0084  55:1  POP
-| 0085  55:1  CONST        16    ; nil
+| 0042  24:1  CONST        8    ; <fn each>
+| 0043  24:10 CONST        7    ; [1, 2]
+| 0044  24:1  CLOSURE      5    ; <lambda>
+| 0045  24:1  CALL         2 0    ; 2 positional, 0 named
+| 0046  24:1  POP
+| 0047  39:1  LOADGLOBAL   1    ; value
+| 0048  39:7  CONST        9    ; Ok(1)
+| 0049  39:6  CALL         1 0    ; 1 positional, 0 named
+| 0050  39:1  POP
+| 0051  40:1  LOADGLOBAL   1    ; value
+| 0052  40:7  CONST        10    ; [Ok(1), 2]
+| 0053  40:6  CALL         1 0    ; 1 positional, 0 named
+| 0054  40:1  POP
+| 0055  45:1  LOADGLOBAL   2    ; oks
+| 0056  45:4  CALL         0 0    ; 0 positional, 0 named
+| 0057  45:1  POP
+| 0058  46:1  CONST        8    ; <fn each>
+| 0059  46:6  CONST        11    ; [1]
+| 0060  46:11 CLOSURE      6    ; <lambda>
+| 0061  46:5  CALL         2 0    ; 2 positional, 0 named
+| 0062  46:1  POP
+| 0063  48:1  CONST        4    ; <fn print>
+| 0064  48:7  LOADGLOBAL   3    ; names
+| 0065  48:13 CONST        7    ; [1, 2]
+| 0066  48:12 CALL         1 0    ; 1 positional, 0 named
+| 0067  48:6  CALL         1 0    ; 1 positional, 0 named
+| 0068  48:1  POP
+| 0069  53:1  LOADGLOBAL   1    ; value
+| 0070  53:7  CONST        12    ; [[Ok(1)]]
+| 0071  53:6  CALL         1 0    ; 1 positional, 0 named
+| 0072  53:1  POP
+| 0073  54:1  LOADGLOBAL   1    ; value
+| 0074  54:7  CONST        13    ; [(Ok(1), 2)]
+| 0075  54:6  CALL         1 0    ; 1 positional, 0 named
+| 0076  54:1  POP
+| 0077  55:1  LOADGLOBAL   1    ; value
+| 0078  55:7  CONST        14    ; [{e: Ok(1)}]
+| 0079  55:6  CALL         1 0    ; 1 positional, 0 named
+| 0080  55:1  POP
+| 0081  56:1  CONST        4    ; <fn print>
+| 0082  56:7  CONST        15    ; "done"
+| 0083  56:6  CALL         1 0    ; 1 positional, 0 named
+| 0084  56:1  POP
+| 0085  56:1  CONST        16    ; nil
 | 0086  1:42  RETURN
 |
 | == fails ==
@@ -6511,38 +6746,38 @@
 |
 | == value ==
 | params:   v
-| 0000  35:10 CONST        0    ; true
-| 0001  35:3  ASSERT       0    ; true
-| 0002  36:3  MOVELOCAL    0    ; v
-| 0003  34:1  RETURN
+| 0000  36:10 CONST        0    ; true
+| 0001  36:3  ASSERT       0    ; true
+| 0002  37:3  MOVELOCAL    0    ; v
+| 0003  35:1  RETURN
 |
 | == oks ==
-| 0000  41:10 CONST        0    ; true
-| 0001  41:3  ASSERT       0    ; true
-| 0002  42:3  CONST        1    ; <fn map>
-| 0003  42:7  CONST        2    ; [1, 2]
-| 0004  42:15 CLOSURE      0    ; <lambda>
-| 0005  42:6  TAILCALL     2 0    ; 2 positional, 0 named
+| 0000  42:10 CONST        0    ; true
+| 0001  42:3  ASSERT       0    ; true
+| 0002  43:3  CONST        1    ; <fn map>
+| 0003  43:7  CONST        2    ; [1, 2]
+| 0004  43:15 CLOSURE      0    ; <lambda>
+| 0005  43:6  TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
 | params:   x
-| 0000  42:23 MOVELOCAL    0    ; x
-| 0001  42:20 TAG          1 0    ; Ok, 1 args
-| 0002  42:17 RETURN
+| 0000  43:23 MOVELOCAL    0    ; x
+| 0001  43:20 TAG          1 0    ; Ok, 1 args
+| 0002  43:17 RETURN
 |
 | == names ==
 | params:   items
-| 0000  46:18 CONST        0    ; <fn map>
-| 0001  46:27 MOVELOCAL    0    ; items
-| 0002  46:18 CLOSURE      0    ; <lambda>
-| 0003  46:18 TAILCALL     2 0    ; 2 positional, 0 named
+| 0000  47:19 CONST        0    ; <fn map>
+| 0001  47:23 MOVELOCAL    0    ; items
+| 0002  47:30 CLOSURE      0    ; <lambda>
+| 0003  47:22 TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
 | params:   x
-| 0000  46:34 CONST        0    ; "n"
-| 0001  46:38 MOVELOCAL    0    ; x
-| 0002  46:34 CONCAT       2
-| 0003  46:18 RETURN
+| 0000  47:35 CONST        0    ; "n"
+| 0001  47:39 MOVELOCAL    0    ; x
+| 0002  47:35 CONCAT       2
+| 0003  47:32 RETURN
 |
 | == <lambda> ==
 | params:   x
@@ -6552,31 +6787,32 @@
 | 0003  18:25 JUMPIFFALSE  7
 | 0004  18:39 MOVELOCAL    0    ; x
 | 0005  18:35 TAG          1 1    ; Err, 1 args
-| 0006  18:6  RETURN
+| 0006  18:20 RETURN
 | 0007  18:50 MOVELOCAL    0    ; x
 | 0008  18:47 TAG          1 2    ; Ok, 1 args
-| 0009  18:6  RETURN
+| 0009  18:20 RETURN
 |
 | == <lambda> ==
 | params:   x
-| 0000  24:3  CONST        0    ; <fn each>
-| 0001  24:13 MOVELOCAL    0    ; x
-| 0002  24:12 LIST         1
-| 0003  24:3  CLOSURE      0    ; <lambda>
-| 0004  24:3  TAILCALL     2 0    ; 2 positional, 0 named
+| 0000  25:3  CONST        0    ; <fn each>
+| 0001  25:13 MOVELOCAL    0    ; x
+| 0002  25:12 LIST         1
+| 0003  25:3  CLOSURE      0    ; <lambda>
+| 0004  25:3  TAILCALL     2 0    ; 2 positional, 0 named
 |
 | == <lambda> ==
 | params:   y
-| 0000  25:5  CONST        0    ; <fn print>
-| 0001  25:11 MOVELOCAL    0    ; y
-| 0002  25:10 TAILCALL     1 0    ; 1 positional, 0 named
+| 0000  26:5  CONST        0    ; <fn print>
+| 0001  26:11 MOVELOCAL    0    ; y
+| 0002  26:10 TAILCALL     1 0    ; 1 positional, 0 named
 |
 | == <lambda> ==
 | params:   x
-| 0000  45:20 MOVELOCAL    0    ; x
-| 0001  45:17 TAG          1 0    ; Ok, 1 args
-| 0002  45:16 LIST         1
-| 0003  45:13 RETURN
+| 0000  46:16 LOADGLOBAL   1
+| 0001  46:26 MOVELOCAL    0    ; x
+| 0002  46:23 TAG          1 0    ; Ok, 1 args
+| 0003  46:22 LIST         1
+| 0004  46:21 TAILCALL     1 0    ; 1 positional, 0 named
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/discard_callbacks.fung
@@ -6852,6 +7088,81 @@
 | 0067  14:1  POP
 | 0068  14:1  CONST        12    ; nil
 | 0069  1:66  RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/dur_range.fung
+-- stdout
+| (program (assign big 2562047h47m16s854.775807ms) (assign small (unary - big)) (call print small) (call print (binary == (unary - small) big) (binary == (binary - 0s small) big) (binary == (binary * small (unary - 1)) big) (binary == (binary / small (unary - 1)) big)) (call print (binary == (call parse_dur (call str small)) (tag Ok small)) (binary == (call parse_dur (call str big)) (tag Ok big))) (call print (call is_err (call parse_dur "-2562047h47m16.854775808s"))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/dur_range.fung
+-- stdout
+| (do (let (global 0) 2562047h47m16s854.775807ms) (let (global 1) (op - (global 0))) (call (prelude print) (global 1)) (call (prelude print) (op == (op - (global 1)) (global 0)) (op == (op - 0s (global 1)) (global 0)) (op == (op * (global 1) (op - 1)) (global 0)) (op == (op / (global 1) (op - 1)) (global 0))) (call (prelude print) (op == (call (prelude parse_dur) (call (prelude str) (global 1))) (tag Ok (global 1))) (op == (call (prelude parse_dur) (call (prelude str) (global 0))) (tag Ok (global 0)))) (call (prelude print) (call (prelude is_err) (call (prelude parse_dur) "-2562047h47m16.854775808s"))))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/dur_range.fung
+-- stdout
+| == <main> ==
+| 0000  4:7   CONST        0    ; 2562047h47m16s854.775807ms
+| 0001  4:1   STOREGLOBAL  0    ; big
+| 0002  5:10  LOADGLOBAL   0    ; big
+| 0003  5:9   NEG
+| 0004  5:1   STOREGLOBAL  1    ; small
+| 0005  6:1   CONST        1    ; <fn print>
+| 0006  6:7   LOADGLOBAL   1    ; small
+| 0007  6:6   CALL         1 0    ; 1 positional, 0 named
+| 0008  6:1   POP
+| 0009  8:1   CONST        1    ; <fn print>
+| 0010  8:8   LOADGLOBAL   1    ; small
+| 0011  8:7   NEG
+| 0012  8:17  LOADGLOBAL   0    ; big
+| 0013  8:14  EQ
+| 0014  8:22  CONST        2    ; 0s
+| 0015  8:27  LOADGLOBAL   1    ; small
+| 0016  8:25  SUB
+| 0017  8:36  LOADGLOBAL   0    ; big
+| 0018  8:33  EQ
+| 0019  8:41  LOADGLOBAL   1    ; small
+| 0020  8:49  CONST        3    ; -1
+| 0021  8:47  MUL
+| 0022  8:55  LOADGLOBAL   0    ; big
+| 0023  8:52  EQ
+| 0024  8:60  LOADGLOBAL   1    ; small
+| 0025  8:68  CONST        3    ; -1
+| 0026  8:66  DIV
+| 0027  8:74  LOADGLOBAL   0    ; big
+| 0028  8:71  EQ
+| 0029  8:6   CALL         4 0    ; 4 positional, 0 named
+| 0030  8:1   POP
+| 0031  10:1  CONST        1    ; <fn print>
+| 0032  10:7  CONST        4    ; <fn parse_dur>
+| 0033  10:17 CONST        5    ; <fn str>
+| 0034  10:21 LOADGLOBAL   1    ; small
+| 0035  10:20 CALL         1 0    ; 1 positional, 0 named
+| 0036  10:16 CALL         1 0    ; 1 positional, 0 named
+| 0037  10:35 LOADGLOBAL   1    ; small
+| 0038  10:32 TAG          1 6    ; Ok, 1 args
+| 0039  10:29 EQ
+| 0040  10:43 CONST        4    ; <fn parse_dur>
+| 0041  10:53 CONST        5    ; <fn str>
+| 0042  10:57 LOADGLOBAL   0    ; big
+| 0043  10:56 CALL         1 0    ; 1 positional, 0 named
+| 0044  10:52 CALL         1 0    ; 1 positional, 0 named
+| 0045  10:69 LOADGLOBAL   0    ; big
+| 0046  10:66 TAG          1 6    ; Ok, 1 args
+| 0047  10:63 EQ
+| 0048  10:6  CALL         2 0    ; 2 positional, 0 named
+| 0049  10:1  POP
+| 0050  12:1  CONST        1    ; <fn print>
+| 0051  12:7  CONST        7    ; <fn is_err>
+| 0052  12:14 CONST        4    ; <fn parse_dur>
+| 0053  12:24 CONST        8    ; "-2562047h47m16.854775808s"
+| 0054  12:23 CALL         1 0    ; 1 positional, 0 named
+| 0055  12:13 CALL         1 0    ; 1 positional, 0 named
+| 0056  12:6  CALL         1 0    ; 1 positional, 0 named
+| 0057  12:1  POP
+| 0058  12:1  CONST        9    ; nil
+| 0059  1:68  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/durations.fung
@@ -7419,9 +7730,44 @@
 |
 | == f ==
 | params:   n: int
-| 0000  1:6   CHECKTYPE    0 0    ; n: int
-| 0001  1:16  MOVELOCAL    0    ; n
-| 0002  1:14  RETURN
+| 0000  1:16  MOVELOCAL    0    ; n
+| 0001  1:14  RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/err_arg_type_other_file.fung
+-- stdout
+| (program (import "./_lib/sized" (area)) (call print (call area 2 3)) (assign side "3") (call print (call area 2 side)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_arg_type_other_file.fung
+-- stdout
+| (do (import "$REPO/tests/lang/_lib/sized.fung" (nil) (member area (global 0))) (call (prelude print) (call (global 0) 2 3)) (let (global 1) "3") (call (prelude print) (call (global 0) 2 (global 1))))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_arg_type_other_file.fung
+-- stdout
+| == <main> ==
+| 0000  3:24  IMPORT       0    ; $REPO/tests/lang/_lib/sized.fung
+| 0001  3:24  FIELD        1    ; area
+| 0002  3:24  STOREGLOBAL  0    ; area
+| 0003  5:1   CONST        2    ; <fn print>
+| 0004  5:7   LOADGLOBAL   0    ; area
+| 0005  5:12  CONST        3    ; 2
+| 0006  5:15  CONST        4    ; 3
+| 0007  5:11  CALL         2 0    ; 2 positional, 0 named
+| 0008  5:6   CALL         1 0    ; 1 positional, 0 named
+| 0009  5:1   POP
+| 0010  7:8   CONST        5    ; "3"
+| 0011  7:1   STOREGLOBAL  1    ; side
+| 0012  8:1   CONST        2    ; <fn print>
+| 0013  8:7   LOADGLOBAL   0    ; area
+| 0014  8:12  CONST        3    ; 2
+| 0015  8:15  LOADGLOBAL   1    ; side
+| 0016  8:11  CALL         2 0    ; 2 positional, 0 named
+| 0017  8:6   CALL         1 0    ; 1 positional, 0 named
+| 0018  8:1   POP
+| 0019  8:1   CONST        6    ; nil
+| 0020  1:74  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_arg_type_tag.fung
@@ -7452,9 +7798,57 @@
 |
 | == f ==
 | params:   s: Circle
-| 0000  1:6   CHECKTYPE    0 0    ; s: Circle
-| 0001  1:19  MOVELOCAL    0    ; s
-| 0002  1:17  RETURN
+| 0000  1:19  MOVELOCAL    0    ; s
+| 0001  1:17  RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/err_arg_type_tail_call.fung
+-- stdout
+| (program (fn area(w:num, h:num) (block (binary * w h))) (fn report(shape) (block (call area (field w shape) (field h shape)))) (call print (call report (map (entry w 2) (entry h 3)))) (call print (call report (map (entry w 2) (entry h "3")))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_arg_type_tail_call.fung
+-- stdout
+| (do (let (global 0) (fn area(w:num, h:num) (do (op * (local 0) (local 1))))) (let (global 1) (fn report(shape) (do (call (global 0) (field w (local 0)) (field h (local 0)))))) (call (prelude print) (call (global 1) (map (entry w 2) (entry h 3)))) (call (prelude print) (call (global 1) (map (entry w 2) (entry h "3")))))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_arg_type_tail_call.fung
+-- stdout
+| == <main> ==
+| 0000  3:1   CLOSURE      0    ; area
+| 0001  3:1   STOREGLOBAL  0    ; area
+| 0002  5:1   CLOSURE      1    ; report
+| 0003  5:1   STOREGLOBAL  1    ; report
+| 0004  7:1   CONST        0    ; <fn print>
+| 0005  7:7   LOADGLOBAL   1    ; report
+| 0006  7:14  CONST        1    ; {w: 2, h: 3}
+| 0007  7:13  CALL         1 0    ; 1 positional, 0 named
+| 0008  7:6   CALL         1 0    ; 1 positional, 0 named
+| 0009  7:1   POP
+| 0010  9:1   CONST        0    ; <fn print>
+| 0011  9:7   LOADGLOBAL   1    ; report
+| 0012  9:14  CONST        2    ; {w: 2, h: "3"}
+| 0013  9:13  CALL         1 0    ; 1 positional, 0 named
+| 0014  9:6   CALL         1 0    ; 1 positional, 0 named
+| 0015  9:1   POP
+| 0016  9:1   CONST        3    ; nil
+| 0017  1:73  RETURN
+|
+| == area ==
+| params:   w: num, h: num
+| 0000  3:27  MOVELOCAL    0    ; w
+| 0001  3:31  MOVELOCAL    1    ; h
+| 0002  3:29  MUL
+| 0003  3:25  RETURN
+|
+| == report ==
+| params:   shape
+| 0000  5:20  LOADGLOBAL   0
+| 0001  5:25  LOADLOCAL    0    ; shape
+| 0002  5:30  FIELD        0    ; w
+| 0003  5:34  MOVELOCAL    0    ; shape
+| 0004  5:39  FIELD        1    ; h
+| 0005  5:24  TAILCALL     2 0    ; 2 positional, 0 named
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_assert.fung
@@ -7898,6 +8292,162 @@
 |   |
 |   note: the `[` opened at 4:6
 -- exit: 2
+==== dump ast tests/lang/err_branch_end_argument.fung
+-- stdout
+| (program (assign cfg (map)) (call print "ran") (call sleep (coalesce (call get cfg "wait") 5)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_branch_end_argument.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `d` must be dur, got int
+|   --> tests/lang/err_branch_end_argument.fung:5:27
+|   |
+| 5 | sleep(get(cfg, "wait") ?? 5)
+|   |                           ^
+|   |
+-- exit: 2
+==== dump bytecode tests/lang/err_branch_end_argument.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `d` must be dur, got int
+|   --> tests/lang/err_branch_end_argument.fung:5:27
+|   |
+| 5 | sleep(get(cfg, "wait") ?? 5)
+|   |                           ^
+|   |
+-- exit: 2
+==== dump ast tests/lang/err_branch_end_coalesce.fung
+-- stdout
+| (program (fn level(debug) (block (coalesce (then debug "debug" "info") "warn"))) (call print "ran") (call print (call level true)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_branch_end_coalesce.fung
+-- stdout
+-- stderr
+| error[E0243]: `??` after a string: it is never nil or a result, so the right side is never used
+|   --> tests/lang/err_branch_end_coalesce.fung:3:52
+|   |
+| 3 | fn level(debug) = (debug then "debug" else "info") ?? "warn"
+|   |                                                    ^^
+|   |
+|  help: remove the `??`, or put it after the value that can be missing
+-- exit: 2
+==== dump bytecode tests/lang/err_branch_end_coalesce.fung
+-- stdout
+-- stderr
+| error[E0243]: `??` after a string: it is never nil or a result, so the right side is never used
+|   --> tests/lang/err_branch_end_coalesce.fung:3:52
+|   |
+| 3 | fn level(debug) = (debug then "debug" else "info") ?? "warn"
+|   |                                                    ^^
+|   |
+|  help: remove the `??`, or put it after the value that can be missing
+-- exit: 2
+==== dump ast tests/lang/err_branch_end_condition.fung
+-- stdout
+| (program (fn verbose(cfg) (block (if (coalesce (call get cfg "verbose") 1) (block "on") (block "off")))) (call print "ran") (call print (call verbose (map (entry verbose true)))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_branch_end_condition.fung
+-- stdout
+-- stderr
+| error[E0505]: expected bool, got int
+|   --> tests/lang/err_branch_end_condition.fung:2:45
+|   |
+| 2 | fn verbose(cfg) = if get(cfg, "verbose") ?? 1: "on" else: "off" ;;
+|   |                                             ^
+|   |
+-- exit: 2
+==== dump bytecode tests/lang/err_branch_end_condition.fung
+-- stdout
+-- stderr
+| error[E0505]: expected bool, got int
+|   --> tests/lang/err_branch_end_condition.fung:2:45
+|   |
+| 2 | fn verbose(cfg) = if get(cfg, "verbose") ?? 1: "on" else: "off" ;;
+|   |                                             ^
+|   |
+-- exit: 2
+==== dump ast tests/lang/err_branch_end_interp.fung
+-- stdout
+| (program (fn label(name) (block (interp "host=" (then (binary == name "") (nil) name)))) (call print "ran") (call print (call label "web-1")))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_branch_end_interp.fung
+-- stdout
+-- stderr
+| error[E0519]: `nil` in string interpolation: it is not put into text silently
+|   --> tests/lang/err_branch_end_interp.fung:3:42
+|   |
+| 3 | fn label(name) = "host=${name == "" then nil else name}"
+|   |                                          ^
+|   |
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+-- exit: 2
+==== dump bytecode tests/lang/err_branch_end_interp.fung
+-- stdout
+-- stderr
+| error[E0519]: `nil` in string interpolation: it is not put into text silently
+|   --> tests/lang/err_branch_end_interp.fung:3:42
+|   |
+| 3 | fn label(name) = "host=${name == "" then nil else name}"
+|   |                                          ^
+|   |
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+-- exit: 2
+==== dump ast tests/lang/err_branch_end_operand.fung
+-- stdout
+| (program (fn total(cfg) (block (binary + (coalesce (call get cfg "count") "0") 1))) (call print "ran") (call print (call total (map (entry count 2)))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_branch_end_operand.fung
+-- stdout
+-- stderr
+| error[E0501]: cannot add str and int
+|   --> tests/lang/err_branch_end_operand.fung:3:44
+|   |
+| 3 | fn total(cfg) = (get(cfg, "count") ?? "0") + 1
+|   |                                            ^
+|   |
+|  help: put the value into the text with `"${…}"`, or convert it with `str(…)`
+-- exit: 2
+==== dump bytecode tests/lang/err_branch_end_operand.fung
+-- stdout
+-- stderr
+| error[E0501]: cannot add str and int
+|   --> tests/lang/err_branch_end_operand.fung:3:44
+|   |
+| 3 | fn total(cfg) = (get(cfg, "count") ?? "0") + 1
+|   |                                            ^
+|   |
+|  help: put the value into the text with `"${…}"`, or convert it with `str(…)`
+-- exit: 2
+==== dump ast tests/lang/err_branch_end_return.fung
+-- stdout
+| (program (fn port(cfg)->int (block (coalesce (call get cfg "port") "8080"))) (call print "ran") (call print (call port (map))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_branch_end_return.fung
+-- stdout
+-- stderr
+| error[E0404]: return value must be int, got str
+|   --> tests/lang/err_branch_end_return.fung:3:43
+|   |
+| 3 | fn port(cfg) -> int = get(cfg, "port") ?? "8080"
+|   |                                           ^
+|   |
+-- exit: 2
+==== dump bytecode tests/lang/err_branch_end_return.fung
+-- stdout
+-- stderr
+| error[E0404]: return value must be int, got str
+|   --> tests/lang/err_branch_end_return.fung:3:43
+|   |
+| 3 | fn port(cfg) -> int = get(cfg, "port") ?? "8080"
+|   |                                           ^
+|   |
+-- exit: 2
 ==== dump ast tests/lang/err_call_count_static.fung
 -- stdout
 | (program (call print "never") (call print (call len (list 1) (list 2))))
@@ -8275,6 +8825,57 @@
 |   |    ^
 |   |
 -- exit: 2
+==== dump ast tests/lang/err_constant_early_task.fung
+-- stdout
+| (program (fn check(host) (block (interp host ":" port))) (assign results (call scope (fn (s) (block (call await (call spawn s (fn () (block (call check "a"))))))))) (assign port 443) (call print results))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_constant_early_task.fung
+-- stdout
+| (do (let (global 0) (fn check(host) (do (concat (local 0) ":" (global 2))))) (let (global 1) (call (prelude scope) (fn (s) (do (call (prelude await) (call (prelude spawn) (local 0) (fn () (do (call (global 0) "a"))))))))) (let (global 2) 443) (call (prelude print) (global 1)))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_constant_early_task.fung
+-- stdout
+| == <main> ==
+| 0000  3:1   CLOSURE      0    ; check
+| 0001  3:1   STOREGLOBAL  0    ; check
+| 0002  5:11  CONST        0    ; <fn scope>
+| 0003  5:17  CLOSURE      1    ; <lambda>
+| 0004  5:16  CALL         1 0    ; 1 positional, 0 named
+| 0005  5:1   STOREGLOBAL  1    ; results
+| 0006  6:8   CONST        1    ; 443
+| 0007  6:1   STOREGLOBAL  2    ; port
+| 0008  7:1   CONST        2    ; <fn print>
+| 0009  7:7   LOADGLOBAL   1    ; results
+| 0010  7:6   CALL         1 0    ; 1 positional, 0 named
+| 0011  7:1   POP
+| 0012  7:1   CONST        3    ; nil
+| 0013  1:74  RETURN
+|
+| == check ==
+| params:   host
+| 0000  3:21  MOVELOCAL    0    ; host
+| 0001  3:18  CONST        0    ; ":"
+| 0002  3:29  LOADGLOBAL   2
+| 0003  3:18  CONCAT       3
+| 0004  3:16  RETURN
+|
+| == <lambda> ==
+| params:   s
+| 0000  5:22  CONST        0    ; <fn await>
+| 0001  5:28  CONST        1    ; <fn spawn>
+| 0002  5:34  MOVELOCAL    0    ; s
+| 0003  5:37  CLOSURE      0    ; <lambda>
+| 0004  5:33  CALL         2 0    ; 2 positional, 0 named
+| 0005  5:27  TAILCALL     1 0    ; 1 positional, 0 named
+|
+| == <lambda> ==
+| 0000  5:43  LOADGLOBAL   0
+| 0001  5:49  CONST        0    ; "a"
+| 0002  5:48  TAILCALL     1 0    ; 1 positional, 0 named
+-- stderr
+-- exit: 0
 ==== dump ast tests/lang/err_convert.fung
 -- stdout
 | (program (call print (call int 3.9)) (call print (call int "8080")))
@@ -8381,6 +8982,48 @@
 | 0006  2:1   POP
 | 0007  2:1   CONST        2    ; nil
 | 0008  1:1   RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/err_destructured_fn_call.fung
+-- stdout
+| (program (assign (ptuple (pbind first) (pbind count)) (tuple (fn (xs) (block (index xs 0))) len)) (call print "ran" (call count (list 1 2))) (call print (call first (list 1) 2)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_destructured_fn_call.fung
+-- stdout
+| (do (let (ptuple (pbind (global 0)) (pbind (global 1))) (tuple (fn (xs) (do (index (local 0) 0))) (prelude len))) (call (prelude print) "ran" (call (global 1) (list 1 2))) (call (prelude print) (call (global 0) (list 1) 2)))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_destructured_fn_call.fung
+-- stdout
+| == <main> ==
+| 0000  4:19  CLOSURE      0    ; <lambda>
+| 0001  4:32  CONST        0    ; <fn len>
+| 0002  4:18  TUPLE        2
+| 0003  4:1   MATCHORFAIL  0    ; (@0, @1)
+| 0004  5:1   CONST        1    ; <fn print>
+| 0005  5:7   CONST        2    ; "ran"
+| 0006  5:14  LOADGLOBAL   1    ; count
+| 0007  5:20  CONST        3    ; [1, 2]
+| 0008  5:19  CALL         1 0    ; 1 positional, 0 named
+| 0009  5:6   CALL         2 0    ; 2 positional, 0 named
+| 0010  5:1   POP
+| 0011  6:1   CONST        1    ; <fn print>
+| 0012  6:7   LOADGLOBAL   0    ; first
+| 0013  6:13  CONST        4    ; [1]
+| 0014  6:18  CONST        5    ; 2
+| 0015  6:12  CALL         2 0    ; 2 positional, 0 named
+| 0016  6:6   CALL         1 0    ; 1 positional, 0 named
+| 0017  6:1   POP
+| 0018  6:1   CONST        6    ; nil
+| 0019  1:65  RETURN
+|
+| == <lambda> ==
+| params:   xs
+| 0000  4:25  MOVELOCAL    0    ; xs
+| 0001  4:28  CONST        0    ; 0
+| 0002  4:27  INDEX
+| 0003  4:22  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_discard_branch.fung
@@ -8633,60 +9276,6 @@
 | 0012  6:1   RETURN
 -- stderr
 -- exit: 0
-==== dump ast tests/lang/err_discard_for_in_list.fung
--- stdout
-| (program (assign xs (list 1 2)) (list (for (pbind x) xs (block (binary * x 2)))))
--- stderr
--- exit: 0
-==== dump core tests/lang/err_discard_for_in_list.fung
--- stdout
--- stderr
-| error[E0234]: this value is computed and discarded
-|   --> tests/lang/err_discard_for_in_list.fung:4:1
-|   |
-| 4 | [for x in xs: x * 2 ;;]
-|   | ^
-|   |
-|  help: use the value, or write `_ = …` to discard it on purpose
--- exit: 2
-==== dump bytecode tests/lang/err_discard_for_in_list.fung
--- stdout
--- stderr
-| error[E0234]: this value is computed and discarded
-|   --> tests/lang/err_discard_for_in_list.fung:4:1
-|   |
-| 4 | [for x in xs: x * 2 ;;]
-|   | ^
-|   |
-|  help: use the value, or write `_ = …` to discard it on purpose
--- exit: 2
-==== dump ast tests/lang/err_discard_for_value.fung
--- stdout
-| (program (fn double_all(xs) (block (for (pbind x) xs (block (binary * x 2))))) (call double_all (list 1 2)))
--- stderr
--- exit: 0
-==== dump core tests/lang/err_discard_for_value.fung
--- stdout
--- stderr
-| error[E0234]: the result of `double_all(…)` is computed and discarded
-|   --> tests/lang/err_discard_for_value.fung:5:1
-|   |
-| 5 | double_all([1, 2])
-|   | ^^^^^^^^^^
-|   |
-|  help: `double_all` has no effect: it only computes its result (a changed copy, a converted value); use the result, or write `_ = …` to discard it on purpose
--- exit: 2
-==== dump bytecode tests/lang/err_discard_for_value.fung
--- stdout
--- stderr
-| error[E0234]: the result of `double_all(…)` is computed and discarded
-|   --> tests/lang/err_discard_for_value.fung:5:1
-|   |
-| 5 | double_all([1, 2])
-|   | ^^^^^^^^^^
-|   |
-|  help: `double_all` has no effect: it only computes its result (a changed copy, a converted value); use the result, or write `_ = …` to discard it on purpose
--- exit: 2
 ==== dump ast tests/lang/err_discard_fung_builtin.fung
 -- stdout
 | (program (assign xs (list 1 2 3)) (call print (call drop xs 1)) (call drop xs 1))
@@ -8728,7 +9317,7 @@
 | 4 | iterate(0, x => x + 1, 3)
 |   | ^^^^^^^
 |   |
-|  help: `iterate` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `iterate` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump bytecode tests/lang/err_discard_iterate.fung
 -- stdout
@@ -8739,89 +9328,44 @@
 | 4 | iterate(0, x => x + 1, 3)
 |   | ^^^^^^^
 |   |
-|  help: `iterate` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `iterate` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump ast tests/lang/err_discard_list_each.fung
 -- stdout
-| (program (call each (list 1) (fn (x) (block (list (tag Ok x) (tag Err "in a list"))))) (call print "not reached"))
+| (program (fn pair(x) (block (assert true) (list (tag Ok x) (tag Err "in a list")))) (call each (list 1) pair) (call print "not reached"))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_discard_list_each.fung
 -- stdout
-| (do (call (prelude each) (list 1) (fn (x) (do (list (tag Ok (local 0)) (tag Err "in a list"))))) (call (prelude print) "not reached"))
+| (do (let (global 0) (fn pair(x) (do (assert true) (list (tag Ok (local 0)) (tag Err "in a list"))))) (call (prelude each) (list 1) (global 0)) (call (prelude print) "not reached"))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/err_discard_list_each.fung
 -- stdout
 | == <main> ==
-| 0000  2:1   CONST        0    ; <fn each>
-| 0001  2:6   CONST        1    ; [1]
-| 0002  2:11  CLOSURE      0    ; <lambda>
-| 0003  2:5   CALL         2 0    ; 2 positional, 0 named
-| 0004  2:1   POP
-| 0005  4:1   CONST        2    ; <fn print>
-| 0006  4:7   CONST        3    ; "not reached"
-| 0007  4:6   CALL         1 0    ; 1 positional, 0 named
-| 0008  4:1   POP
-| 0009  4:1   CONST        4    ; nil
-| 0010  1:56  RETURN
+| 0000  2:1   CLOSURE      0    ; pair
+| 0001  2:1   STOREGLOBAL  0    ; pair
+| 0002  6:1   CONST        0    ; <fn each>
+| 0003  6:6   CONST        1    ; [1]
+| 0004  6:11  LOADGLOBAL   0    ; pair
+| 0005  6:5   CALL         2 0    ; 2 positional, 0 named
+| 0006  6:1   POP
+| 0007  8:1   CONST        2    ; <fn print>
+| 0008  8:7   CONST        3    ; "not reached"
+| 0009  8:6   CALL         1 0    ; 1 positional, 0 named
+| 0010  8:1   POP
+| 0011  8:1   CONST        4    ; nil
+| 0012  1:56  RETURN
 |
-| == <lambda> ==
+| == pair ==
 | params:   x
-| 0000  2:20  MOVELOCAL    0    ; x
-| 0001  2:17  TAG          1 0    ; Ok, 1 args
-| 0002  2:24  CONST        1    ; Err("in a list")
-| 0003  2:16  LIST         2
-| 0004  2:13  RETURN
--- stderr
--- exit: 0
-==== dump ast tests/lang/err_discard_list_end.fung
--- stdout
-| (program (fn main() (block (assign (ptuple (pbind tx) (pbind _rx)) (call channel 1)) (call close tx) (for (pbind f) (list 1 2) (block (call send tx f))))) (call main) (call print "not reached"))
--- stderr
--- exit: 0
-==== dump core tests/lang/err_discard_list_end.fung
--- stdout
-| (do (let (global 0) (fn main() (do (let (ptuple (pbind (local 0)) (pbind (local 1))) (call (prelude channel) 1)) (call (prelude close) (local 0)) (call (prelude map) (list 1 2) (fn (f) (do (call (prelude send) (captured 0) (local 0)))))))) (call (global 0)) (call (prelude print) "not reached"))
--- stderr
--- exit: 0
-==== dump bytecode tests/lang/err_discard_list_end.fung
--- stdout
-| == <main> ==
-| 0000  3:1   CLOSURE      0    ; main
-| 0001  3:1   STOREGLOBAL  0    ; main
-| 0002  8:1   LOADGLOBAL   0    ; main
-| 0003  8:5   CALL         0 0    ; 0 positional, 0 named
-| 0004  8:1   POP
-| 0005  10:1  CONST        0    ; <fn print>
-| 0006  10:7  CONST        1    ; "not reached"
-| 0007  10:6  CALL         1 0    ; 1 positional, 0 named
-| 0008  10:1  POP
-| 0009  10:1  CONST        2    ; nil
-| 0010  1:67  RETURN
-|
-| == main ==
-| 0000  4:15  CONST        0    ; <fn channel>
-| 0001  4:23  CONST        1    ; 1
-| 0002  4:22  CALL         1 0    ; 1 positional, 0 named
-| 0003  4:3   MATCHORFAIL  0    ; ($0, $1)
-| 0004  5:3   CONST        2    ; <fn close>
-| 0005  5:9   LOADLOCAL    0    ; tx
-| 0006  5:8   CALL         1 0    ; 1 positional, 0 named
-| 0007  5:3   POP
-| 0008  6:3   CONST        3    ; <fn map>
-| 0009  6:12  CONST        4    ; [1, 2]
-| 0010  6:3   CLOSURE      0    ; <lambda>
-| 0011  6:3   CLEARLOCAL   0    ; tx
-| 0012  6:3   TAILCALL     2 0    ; 2 positional, 0 named
-|
-| == <lambda> ==
-| params:   f
-| captures: tx
-| 0000  6:20  CONST        0    ; <fn send>
-| 0001  6:25  LOADCAPTURED 0    ; tx
-| 0002  6:29  MOVELOCAL    0    ; f
-| 0003  6:24  TAILCALL     2 0    ; 2 positional, 0 named
+| 0000  3:10  CONST        0    ; true
+| 0001  3:3   ASSERT       0    ; true
+| 0002  4:7   MOVELOCAL    0    ; x
+| 0003  4:4   TAG          1 1    ; Ok, 1 args
+| 0004  4:11  CONST        2    ; Err("in a list")
+| 0005  4:3   LIST         2
+| 0006  2:1   RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_discard_list_map.fung
@@ -8884,7 +9428,7 @@
 | 9 | map(xs, x => x * 2)
 |   | ^^^
 |   |
-|  help: `map` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `map` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump bytecode tests/lang/err_discard_map.fung
 -- stdout
@@ -8895,7 +9439,7 @@
 | 9 | map(xs, x => x * 2)
 |   | ^^^
 |   |
-|  help: `map` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `map` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump ast tests/lang/err_discard_on_fail.fung
 -- stdout
@@ -9098,6 +9642,33 @@
 | 0013  1:69  RETURN
 -- stderr
 -- exit: 0
+==== dump ast tests/lang/err_discard_timeout.fung
+-- stdout
+| (program (fn slow(n) (block (binary * n 2))) (call timeout (fn () (block (call slow 1))) 50ms))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_discard_timeout.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `timeout(…)` is computed and discarded
+|   --> tests/lang/err_discard_timeout.fung:6:1
+|   |
+| 6 | timeout(() => slow(1), 50ms)
+|   | ^^^^^^^
+|   |
+|  help: the function given to `timeout` has no effect, so this call has none: use its result, or give it a function that does something
+-- exit: 2
+==== dump bytecode tests/lang/err_discard_timeout.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `timeout(…)` is computed and discarded
+|   --> tests/lang/err_discard_timeout.fung:6:1
+|   |
+| 6 | timeout(() => slow(1), 50ms)
+|   | ^^^^^^^
+|   |
+|  help: the function given to `timeout` has no effect, so this call has none: use its result, or give it a function that does something
+-- exit: 2
 ==== dump ast tests/lang/err_discard_until.fung
 -- stdout
 | (program (call print (call until 0 (fn (x) (block (binary + x 1))) (fn (x) (block (binary > x 3))))) (call until 0 (fn (x) (block (binary + x 1))) (fn (x) (block (binary > x 3)))))
@@ -9112,7 +9683,7 @@
 | 4 | until(0, x => x + 1, x => x > 3)
 |   | ^^^^^
 |   |
-|  help: `until` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `until` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump bytecode tests/lang/err_discard_until.fung
 -- stdout
@@ -9123,7 +9694,7 @@
 | 4 | until(0, x => x + 1, x => x > 3)
 |   | ^^^^^
 |   |
-|  help: `until` computes a value with its function; use the value, or run the function for its effects with `each` or a `for` statement
+|  help: the function given to `until` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump ast tests/lang/err_div_inexact.fung
 -- stdout
@@ -9344,6 +9915,32 @@
 |   |
 |  help: use a guard to compare the two positions: `[a, b] when a == b`
 -- exit: 2
+==== dump ast tests/lang/err_dur_below_range.fung
+-- stdout
+| (program (assign small (unary - 2562047h47m16s854.775807ms)) (call print (binary - small 0.000001ms)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_dur_below_range.fung
+-- stdout
+| (do (let (global 0) (op - 2562047h47m16s854.775807ms)) (call (prelude print) (op - (global 0) 0.000001ms)))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_dur_below_range.fung
+-- stdout
+| == <main> ==
+| 0000  2:10  CONST        0    ; 2562047h47m16s854.775807ms
+| 0001  2:9   NEG
+| 0002  2:1   STOREGLOBAL  0    ; small
+| 0003  3:1   CONST        1    ; <fn print>
+| 0004  3:7   LOADGLOBAL   0    ; small
+| 0005  3:15  CONST        2    ; 0.000001ms
+| 0006  3:13  SUB
+| 0007  3:6   CALL         1 0    ; 1 positional, 0 named
+| 0008  3:1   POP
+| 0009  3:1   CONST        3    ; nil
+| 0010  1:68  RETURN
+-- stderr
+-- exit: 0
 ==== dump ast tests/lang/err_dur_div_zero.fung
 -- stdout
 | (program (call print (binary / 1s 0s)))
@@ -9490,6 +10087,33 @@
 |   |       ^^^^^^^^^^^
 |   |
 |  help: a duration is counted in whole nanoseconds; this part rounds to 0
+-- exit: 2
+==== dump ast tests/lang/err_each_no_effect.fung
+-- stdout
+| (program (assign names (list " a" "b ")) (call each names trim))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_each_no_effect.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `each(…)` is computed and discarded
+|   --> tests/lang/err_each_no_effect.fung:5:1
+|   |
+| 5 | each(names, trim)
+|   | ^^^^
+|   |
+|  help: the function given to `each` has no effect, so this call has none: use its result, or give it a function that does something
+-- exit: 2
+==== dump bytecode tests/lang/err_each_no_effect.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `each(…)` is computed and discarded
+|   --> tests/lang/err_each_no_effect.fung:5:1
+|   |
+| 5 | each(names, trim)
+|   | ^^^^
+|   |
+|  help: the function given to `each` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
 ==== dump ast tests/lang/err_effect_free_bare_tag.fung
 -- stdout
@@ -10400,6 +11024,66 @@
 |   |
 |  help: end the block with the value it stands for, e.g. the assigned name on its own line; write `nil` last if nil is meant
 -- exit: 2
+==== dump ast tests/lang/err_for_ends_block.fung
+-- stdout
+| (program (fn show_all(xs) (block (for (pbind x) xs (block (call print x))))) (call show_all (list 1 2)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_for_ends_block.fung
+-- stdout
+-- stderr
+| error[E0224]: a block used as a value ends with a `for`, so the value is nil
+|   --> tests/lang/err_for_ends_block.fung:6:3
+|   |
+| 6 |   for x in xs: print(x) ;;
+|   |   ^^^
+|   |
+|  help: a `for` is a statement and has no value: write `nil` last if the block has nothing to give, and build a list with `map`
+-- exit: 2
+==== dump bytecode tests/lang/err_for_ends_block.fung
+-- stdout
+-- stderr
+| error[E0224]: a block used as a value ends with a `for`, so the value is nil
+|   --> tests/lang/err_for_ends_block.fung:6:3
+|   |
+| 6 |   for x in xs: print(x) ;;
+|   |   ^^^
+|   |
+|  help: a `for` is a statement and has no value: write `nil` last if the block has nothing to give, and build a list with `map`
+-- exit: 2
+==== dump ast tests/lang/err_for_in_expression.fung
+-- stdout
+-- stderr
+| error[E0110]: unexpected `for`
+|   --> tests/lang/err_for_in_expression.fung:5:6
+|   |
+| 5 | ys = for x in xs: x * 2 ;;
+|   |      ^^^
+|   |
+|  help: `for` is a statement and has no value: write it on a line of its own, and build a list with `map`
+-- exit: 2
+==== dump core tests/lang/err_for_in_expression.fung
+-- stdout
+-- stderr
+| error[E0110]: unexpected `for`
+|   --> tests/lang/err_for_in_expression.fung:5:6
+|   |
+| 5 | ys = for x in xs: x * 2 ;;
+|   |      ^^^
+|   |
+|  help: `for` is a statement and has no value: write it on a line of its own, and build a list with `map`
+-- exit: 2
+==== dump bytecode tests/lang/err_for_in_expression.fung
+-- stdout
+-- stderr
+| error[E0110]: unexpected `for`
+|   --> tests/lang/err_for_in_expression.fung:5:6
+|   |
+| 5 | ys = for x in xs: x * 2 ;;
+|   |      ^^^
+|   |
+|  help: `for` is a statement and has no value: write it on a line of its own, and build a list with `map`
+-- exit: 2
 ==== dump ast tests/lang/err_for_literal.fung
 -- stdout
 -- stderr
@@ -10430,6 +11114,33 @@
 |   |     ^
 |   |
 -- exit: 2
+==== dump ast tests/lang/err_for_no_effect.fung
+-- stdout
+| (program (fn work(i) (block (binary * i 2))) (for (pbind i) (range .. 0 3) (block (assign (pwild) (call work i)))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_for_no_effect.fung
+-- stdout
+-- stderr
+| error[E0234]: what this `for` computes is computed and discarded
+|   --> tests/lang/err_for_no_effect.fung:5:1
+|   |
+| 5 | for i in 0..3: _ = work(i) ;;
+|   | ^^^
+|   |
+|  help: the body of this `for` has no effect, so the `for` does nothing: a body does something (it prints, sends, writes); build a list with `map`
+-- exit: 2
+==== dump bytecode tests/lang/err_for_no_effect.fung
+-- stdout
+-- stderr
+| error[E0234]: what this `for` computes is computed and discarded
+|   --> tests/lang/err_for_no_effect.fung:5:1
+|   |
+| 5 | for i in 0..3: _ = work(i) ;;
+|   | ^^^
+|   |
+|  help: the body of this `for` has no effect, so the `for` does nothing: a body does something (it prints, sends, writes); build a list with `map`
+-- exit: 2
 ==== dump ast tests/lang/err_for_var_after.fung
 -- stdout
 | (program (for (pbind item) (list 1 2) (block (call print item))) (call print item))
@@ -10444,7 +11155,7 @@
 | 5 | print(item)
 |   |       ^^^^
 |   |
-|  help: `item` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`
+|  help: `item` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`
 -- exit: 2
 ==== dump bytecode tests/lang/err_for_var_after.fung
 -- stdout
@@ -10455,8 +11166,31 @@
 | 5 | print(item)
 |   |       ^^^^
 |   |
-|  help: `item` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`
+|  help: `item` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`
 -- exit: 2
+==== dump ast tests/lang/err_from_bytes_range.fung
+-- stdout
+| (program (call print (call from_bytes (range .. 250 260))))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_from_bytes_range.fung
+-- stdout
+| (do (call (prelude print) (call (prelude from_bytes) (range .. 250 260))))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_from_bytes_range.fung
+-- stdout
+| == <main> ==
+| 0000  3:1   CONST        0    ; <fn print>
+| 0001  3:7   CONST        1    ; <fn from_bytes>
+| 0002  3:21  CONST        2    ; 250..260
+| 0003  3:17  CALL         1 0    ; 1 positional, 0 named
+| 0004  3:6   CALL         1 0    ; 1 positional, 0 named
+| 0005  3:1   POP
+| 0006  3:1   CONST        3    ; nil
+| 0007  1:67  RETURN
+-- stderr
+-- exit: 0
 ==== dump ast tests/lang/err_glob_pattern.fung
 -- stdout
 | (program (import fs) (call print (call (field glob fs) "d/[")))
@@ -10733,7 +11467,7 @@
 -- exit: 2
 ==== dump ast tests/lang/err_hide_for_pattern.fung
 -- stdout
-| (program (fn f(a) (block (for (ptuple (pbind a) (pbind b)) (list (tuple 1 2)) (block (binary + a b))))) (call print (call f 1)))
+| (program (fn f(a) (block (for (ptuple (pbind a) (pbind b)) (list (tuple 1 2)) (block (call print (binary + a b)))) (nil))) (call print (call f 1)))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_hide_for_pattern.fung
@@ -10742,7 +11476,7 @@
 | error[E0238]: cannot bind `a` again: a name is bound once
 |   --> tests/lang/err_hide_for_pattern.fung:3:8
 |   |
-| 3 |   for (a, b) in [(1, 2)]: a + b ;;
+| 3 |   for (a, b) in [(1, 2)]: print(a + b) ;;
 |   |        ^
 |   |
 |   note: `a` is bound outside this block, on line 2
@@ -10754,7 +11488,7 @@
 | error[E0238]: cannot bind `a` again: a name is bound once
 |   --> tests/lang/err_hide_for_pattern.fung:3:8
 |   |
-| 3 |   for (a, b) in [(1, 2)]: a + b ;;
+| 3 |   for (a, b) in [(1, 2)]: print(a + b) ;;
 |   |        ^
 |   |
 |   note: `a` is bound outside this block, on line 2
@@ -10762,17 +11496,17 @@
 -- exit: 2
 ==== dump ast tests/lang/err_hide_for_var.fung
 -- stdout
-| (program (assign x 10) (call print (for (pbind x) (list 1 2) (block x)) x))
+| (program (assign x 10) (for (pbind x) (list 1 2) (block (call print x))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_hide_for_var.fung
 -- stdout
 -- stderr
 | error[E0238]: cannot bind `x` again: a name is bound once
-|   --> tests/lang/err_hide_for_var.fung:3:11
+|   --> tests/lang/err_hide_for_var.fung:3:5
 |   |
-| 3 | print(for x in [1, 2]: x ;;, x)
-|   |           ^
+| 3 | for x in [1, 2]: print(x) ;;
+|   |     ^
 |   |
 |   note: `x` is a top-level name bound on line 2
 |  help: a visible name means one thing: give the new one a name of its own
@@ -10781,10 +11515,10 @@
 -- stdout
 -- stderr
 | error[E0238]: cannot bind `x` again: a name is bound once
-|   --> tests/lang/err_hide_for_var.fung:3:11
+|   --> tests/lang/err_hide_for_var.fung:3:5
 |   |
-| 3 | print(for x in [1, 2]: x ;;, x)
-|   |           ^
+| 3 | for x in [1, 2]: print(x) ;;
+|   |     ^
 |   |
 |   note: `x` is a top-level name bound on line 2
 |  help: a visible name means one thing: give the new one a name of its own
@@ -11494,20 +12228,56 @@
 -- exit: 0
 ==== dump core tests/lang/err_interp_nil.fung
 -- stdout
-| (do (call (prelude print) (concat "p=" (nil))))
 -- stderr
--- exit: 0
+| error[E0519]: `nil` in string interpolation: it is not put into text silently
+|   --> tests/lang/err_interp_nil.fung:3:12
+|   |
+| 3 | print("p=${nil}")
+|   |            ^
+|   |
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+-- exit: 2
 ==== dump bytecode tests/lang/err_interp_nil.fung
 -- stdout
+-- stderr
+| error[E0519]: `nil` in string interpolation: it is not put into text silently
+|   --> tests/lang/err_interp_nil.fung:3:12
+|   |
+| 3 | print("p=${nil}")
+|   |            ^
+|   |
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+-- exit: 2
+==== dump ast tests/lang/err_interp_nil_run.fung
+-- stdout
+| (program (call print "ran") (assign host (call env "FUNG_NO_SUCH_HOST")) (call print (interp "http://" host "/")))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_interp_nil_run.fung
+-- stdout
+| (do (call (prelude print) "ran") (let (global 0) (call (prelude env) "FUNG_NO_SUCH_HOST")) (call (prelude print) (concat "http://" (global 0) "/")))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_interp_nil_run.fung
+-- stdout
 | == <main> ==
-| 0000  3:1   CONST        0    ; <fn print>
-| 0001  3:7   CONST        1    ; "p="
-| 0002  3:12  CONST        2    ; nil
-| 0003  3:7   CONCAT       2
-| 0004  3:6   CALL         1 0    ; 1 positional, 0 named
-| 0005  3:1   POP
-| 0006  3:1   CONST        2    ; nil
-| 0007  1:70  RETURN
+| 0000  2:1   CONST        0    ; <fn print>
+| 0001  2:7   CONST        1    ; "ran"
+| 0002  2:6   CALL         1 0    ; 1 positional, 0 named
+| 0003  2:1   POP
+| 0004  3:8   CONST        2    ; <fn env>
+| 0005  3:12  CONST        3    ; "FUNG_NO_SUCH_HOST"
+| 0006  3:11  CALL         1 0    ; 1 positional, 0 named
+| 0007  3:1   STOREGLOBAL  0    ; host
+| 0008  4:1   CONST        0    ; <fn print>
+| 0009  4:7   CONST        4    ; "http://"
+| 0010  4:17  LOADGLOBAL   0    ; host
+| 0011  4:7   CONST        5    ; "/"
+| 0012  4:7   CONCAT       3
+| 0013  4:6   CALL         1 0    ; 1 positional, 0 named
+| 0014  4:1   POP
+| 0015  4:1   CONST        6    ; nil
+| 0016  1:66  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_interp_result.fung
@@ -11917,12 +12687,12 @@
 -- exit: 2
 ==== dump ast tests/lang/err_local_never_read.fung
 -- stdout
-| (program (fn held() (block (call scope (fn (s) (block (assign (ptuple (pbind tx) (pbind rx)) (call channel)) (assign _held tx) (call spawn s (fn () (block (call send tx 1)))) (for (pbind x) rx (block x))))))) (call print (call held)))
+| (program (fn held() (block (call scope (fn (s) (block (assign (ptuple (pbind tx) (pbind rx)) (call channel)) (assign _held tx) (call spawn s (fn () (block (call send tx 1)))) (for (pbind x) rx (block (call print x))) (nil)))))) (call print (call held)))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_local_never_read.fung
 -- stdout
-| (do (let (global 0) (fn held() (do (call (prelude scope) (fn (s) (do (let (ptuple (pbind (local 1)) (pbind (local 2))) (call (prelude channel))) (let (local 3) (local 1)) (call (prelude spawn) (local 0) (fn () (do (call (prelude send) (captured 0) 1)))) (call (prelude map) (local 2) (fn (x) (do (local 0)))))))))) (call (prelude print) (call (global 0))))
+| (do (let (global 0) (fn held() (do (call (prelude scope) (fn (s) (do (let (ptuple (pbind (local 1)) (pbind (local 2))) (call (prelude channel))) (let (local 3) (local 1)) (call (prelude spawn) (local 0) (fn () (do (call (prelude send) (captured 0) 1)))) (call (prelude each) (local 2) (fn (x) (do (call (prelude print) (local 0))))) (nil))))))) (call (prelude print) (call (global 0))))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/err_local_never_read.fung
@@ -11930,12 +12700,12 @@
 | == <main> ==
 | 0000  3:1   CLOSURE      0    ; held
 | 0001  3:1   STOREGLOBAL  0    ; held
-| 0002  9:1   CONST        0    ; <fn print>
-| 0003  9:7   LOADGLOBAL   0    ; held
-| 0004  9:11  CALL         0 0    ; 0 positional, 0 named
-| 0005  9:6   CALL         1 0    ; 1 positional, 0 named
-| 0006  9:1   POP
-| 0007  9:1   CONST        1    ; nil
+| 0002  10:1  CONST        0    ; <fn print>
+| 0003  10:7  LOADGLOBAL   0    ; held
+| 0004  10:11 CALL         0 0    ; 0 positional, 0 named
+| 0005  10:6  CALL         1 0    ; 1 positional, 0 named
+| 0006  10:1  POP
+| 0007  10:1  CONST        1    ; nil
 | 0008  1:68  RETURN
 |
 | == held ==
@@ -11956,10 +12726,13 @@
 | 0008  6:12  CLEARLOCAL   1    ; tx
 | 0009  6:8   CALL         2 0    ; 2 positional, 0 named
 | 0010  6:3   POP
-| 0011  7:3   CONST        2    ; <fn map>
+| 0011  7:3   CONST        2    ; <fn each>
 | 0012  7:12  MOVELOCAL    2    ; rx
 | 0013  7:3   CLOSURE      1    ; <lambda>
-| 0014  7:3   TAILCALL     2 0    ; 2 positional, 0 named
+| 0014  7:3   CALL         2 0    ; 2 positional, 0 named
+| 0015  7:3   POP
+| 0016  8:3   CONST        3    ; nil
+| 0017  3:19  RETURN
 |
 | == <lambda> ==
 | captures: tx
@@ -11970,8 +12743,9 @@
 |
 | == <lambda> ==
 | params:   x
-| 0000  7:16  MOVELOCAL    0    ; x
-| 0001  7:3   RETURN
+| 0000  7:16  CONST        0    ; <fn print>
+| 0001  7:22  MOVELOCAL    0    ; x
+| 0002  7:21  TAILCALL     1 0    ; 1 positional, 0 named
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_map_pattern_dup_key.fung
@@ -12898,6 +13672,31 @@
 |   |
 |  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 -- exit: 2
+==== dump ast tests/lang/err_partial_literal.fung
+-- stdout
+| (program (call print "ran") (assign names (list)) (assign padded (call map names (call repeat (hole) "3"))) (call print padded))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_partial_literal.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `n` must be int, got str
+|   --> tests/lang/err_partial_literal.fung:5:31
+|   |
+| 5 | padded = map(names, repeat(_, "3"))
+|   |                               ^
+|   |
+-- exit: 2
+==== dump bytecode tests/lang/err_partial_literal.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `n` must be int, got str
+|   --> tests/lang/err_partial_literal.fung:5:31
+|   |
+| 5 | padded = map(names, repeat(_, "3"))
+|   |                               ^
+|   |
+-- exit: 2
 ==== dump ast tests/lang/err_pipe_bare_tag.fung
 -- stdout
 | (program (call print (pipe 1 (tag Ok))) (call print (pipe 1 Ok)))
@@ -13294,30 +14093,30 @@
 -- exit: 2
 ==== dump ast tests/lang/err_question_in_for.fung
 -- stdout
-| (program (fn f(xs) (block (for (pbind x) xs (block (unwrap ? x))))))
+| (program (fn f(xs) (block (for (pbind x) xs (block (unwrap ? x))) (nil))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_question_in_for.fung
 -- stdout
 -- stderr
 | error[E0237]: `?` inside a `for` body
-|   --> tests/lang/err_question_in_for.fung:2:26
+|   --> tests/lang/err_question_in_for.fung:3:17
 |   |
-| 2 | fn f(xs) = for x in xs: x? ;;
-|   |                          ^
+| 3 |   for x in xs: x? ;;
+|   |                 ^
 |   |
-|  help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+|  help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 -- exit: 2
 ==== dump bytecode tests/lang/err_question_in_for.fung
 -- stdout
 -- stderr
 | error[E0237]: `?` inside a `for` body
-|   --> tests/lang/err_question_in_for.fung:2:26
+|   --> tests/lang/err_question_in_for.fung:3:17
 |   |
-| 2 | fn f(xs) = for x in xs: x? ;;
-|   |                          ^
+| 3 |   for x in xs: x? ;;
+|   |                 ^
 |   |
-|  help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+|  help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 -- exit: 2
 ==== dump ast tests/lang/err_question_nil.fung
 -- stdout
@@ -13387,7 +14186,7 @@
 | 3 | print(1..2..3)
 |   |           ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== dump core tests/lang/err_range_chain.fung
 -- stdout
@@ -13398,7 +14197,7 @@
 | 3 | print(1..2..3)
 |   |           ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== dump bytecode tests/lang/err_range_chain.fung
 -- stdout
@@ -13409,7 +14208,7 @@
 | 3 | print(1..2..3)
 |   |           ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== dump ast tests/lang/err_range_index_negative.fung
 -- stdout
@@ -13853,6 +14652,39 @@
 |   |
 |  help: remove it, or move the `return` after it
 -- exit: 2
+==== dump ast tests/lang/err_return_every_branch.fung
+-- stdout
+-- stderr
+| error[E0132]: this `match` gives no value, and one is used here
+|   --> tests/lang/err_return_every_branch.fung:4:11
+|   |
+| 4 |   label = match n > 0:
+|   |           ^
+|   |
+|  help: every branch of it returns, so nothing comes out of it: write it as a statement or at the end of a branch, or choose the value with the branches and `return` that
+-- exit: 2
+==== dump core tests/lang/err_return_every_branch.fung
+-- stdout
+-- stderr
+| error[E0132]: this `match` gives no value, and one is used here
+|   --> tests/lang/err_return_every_branch.fung:4:11
+|   |
+| 4 |   label = match n > 0:
+|   |           ^
+|   |
+|  help: every branch of it returns, so nothing comes out of it: write it as a statement or at the end of a branch, or choose the value with the branches and `return` that
+-- exit: 2
+==== dump bytecode tests/lang/err_return_every_branch.fung
+-- stdout
+-- stderr
+| error[E0132]: this `match` gives no value, and one is used here
+|   --> tests/lang/err_return_every_branch.fung:4:11
+|   |
+| 4 |   label = match n > 0:
+|   |           ^
+|   |
+|  help: every branch of it returns, so nothing comes out of it: write it as a statement or at the end of a branch, or choose the value with the branches and `return` that
+-- exit: 2
 ==== dump ast tests/lang/err_return_in_default.fung
 -- stdout
 | (program (fn f(a=?) (return 5) (block a)) (call print (call f)))
@@ -13882,35 +14714,35 @@
 -- exit: 2
 ==== dump ast tests/lang/err_return_in_for.fung
 -- stdout
-| (program (fn f(xs) (block (for (pbind x) xs (block (return x))))))
+| (program (fn f(xs) (block (for (pbind x) xs (block (return x))) (nil))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_return_in_for.fung
 -- stdout
 -- stderr
 | error[E0237]: `return` inside a `for` body
-|   --> tests/lang/err_return_in_for.fung:1:25
+|   --> tests/lang/err_return_in_for.fung:2:16
 |   |
-| 1 | fn f(xs) = for x in xs: return x ;;
-|   |                         ^^^^^^
+| 2 |   for x in xs: return x ;;
+|   |                ^^^^^^
 |   |
-|  help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+|  help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 -- exit: 2
 ==== dump bytecode tests/lang/err_return_in_for.fung
 -- stdout
 -- stderr
 | error[E0237]: `return` inside a `for` body
-|   --> tests/lang/err_return_in_for.fung:1:25
+|   --> tests/lang/err_return_in_for.fung:2:16
 |   |
-| 1 | fn f(xs) = for x in xs: return x ;;
-|   |                         ^^^^^^
+| 2 |   for x in xs: return x ;;
+|   |                ^^^^^^
 |   |
-|  help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+|  help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 -- exit: 2
 ==== dump ast tests/lang/err_return_operand.fung
 -- stdout
 -- stderr
-| error[E0132]: `return` used as a value
+| error[E0132]: `return` gives no value, and one is used here
 |   --> tests/lang/err_return_operand.fung:5:11
 |   |
 | 5 |   x = 1 + return a
@@ -13921,7 +14753,7 @@
 ==== dump core tests/lang/err_return_operand.fung
 -- stdout
 -- stderr
-| error[E0132]: `return` used as a value
+| error[E0132]: `return` gives no value, and one is used here
 |   --> tests/lang/err_return_operand.fung:5:11
 |   |
 | 5 |   x = 1 + return a
@@ -13932,11 +14764,44 @@
 ==== dump bytecode tests/lang/err_return_operand.fung
 -- stdout
 -- stderr
-| error[E0132]: `return` used as a value
+| error[E0132]: `return` gives no value, and one is used here
 |   --> tests/lang/err_return_operand.fung:5:11
 |   |
 | 5 |   x = 1 + return a
 |   |           ^^^^^^
+|   |
+|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+-- exit: 2
+==== dump ast tests/lang/err_return_paren_operand.fung
+-- stdout
+-- stderr
+| error[E0132]: `return` gives no value, and one is used here
+|   --> tests/lang/err_return_paren_operand.fung:2:12
+|   |
+| 2 | fn f(a) = (return a) + 1
+|   |            ^^^^^^
+|   |
+|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+-- exit: 2
+==== dump core tests/lang/err_return_paren_operand.fung
+-- stdout
+-- stderr
+| error[E0132]: `return` gives no value, and one is used here
+|   --> tests/lang/err_return_paren_operand.fung:2:12
+|   |
+| 2 | fn f(a) = (return a) + 1
+|   |            ^^^^^^
+|   |
+|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+-- exit: 2
+==== dump bytecode tests/lang/err_return_paren_operand.fung
+-- stdout
+-- stderr
+| error[E0132]: `return` gives no value, and one is used here
+|   --> tests/lang/err_return_paren_operand.fung:2:12
+|   |
+| 2 | fn f(a) = (return a) + 1
+|   |            ^^^^^^
 |   |
 |  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
 -- exit: 2
@@ -14220,7 +15085,7 @@
 | 3 | print(xs[0..1..2])
 |   |              ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== dump core tests/lang/err_slice_range_chain.fung
 -- stdout
@@ -14231,7 +15096,7 @@
 | 3 | print(xs[0..1..2])
 |   |              ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== dump bytecode tests/lang/err_slice_range_chain.fung
 -- stdout
@@ -14242,7 +15107,7 @@
 | 3 | print(xs[0..1..2])
 |   |              ^
 |   |
-|  help: `..` does not chain: put the inner range in parentheses if you mean it
+|  help: `..` does not chain: a range has one start and one end
 -- exit: 2
 ==== dump ast tests/lang/err_slice_tuple.fung
 -- stdout
@@ -14717,6 +15582,33 @@
 | 0017  4:1   POP
 | 0018  4:1   CONST        6    ; nil
 | 0019  1:66  RETURN
+-- stderr
+-- exit: 0
+==== dump ast tests/lang/err_sym_invisible.fung
+-- stdout
+| (program (assign s (call sym "ok\u{200d}")) (call print (binary == s 'ok)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/err_sym_invisible.fung
+-- stdout
+| (do (let (global 0) (call (prelude sym) "ok\u{200d}")) (call (prelude print) (op == (global 0) 'ok)))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/err_sym_invisible.fung
+-- stdout
+| == <main> ==
+| 0000  3:5   CONST        0    ; <fn sym>
+| 0001  3:9   CONST        1    ; "ok\u{200d}"
+| 0002  3:8   CALL         1 0    ; 1 positional, 0 named
+| 0003  3:1   STOREGLOBAL  0    ; s
+| 0004  4:1   CONST        2    ; <fn print>
+| 0005  4:7   LOADGLOBAL   0    ; s
+| 0006  4:12  CONST        3    ; 'ok
+| 0007  4:9   EQ
+| 0008  4:6   CALL         1 0    ; 1 positional, 0 named
+| 0009  4:1   POP
+| 0010  4:1   CONST        4    ; nil
+| 0011  1:75  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_sym_name.fung
@@ -15705,9 +16597,8 @@
 |
 | == hex ==
 | params:   c: Red | Green
-| 0000  2:8   CHECKTYPE    0 0    ; c: Red | Green
-| 0001  2:20  MOVELOCAL    0    ; c
-| 0002  2:18  RETURN
+| 0000  2:20  MOVELOCAL    0    ; c
+| 0001  2:18  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/err_unclosed_block.fung
@@ -15956,17 +16847,17 @@
 -- exit: 2
 ==== dump ast tests/lang/err_unused_for_var.fung
 -- stdout
-| (program (call print (for (pbind x) (list 1 2) (block 0))))
+| (program (for (pbind x) (list 1 2) (block (call print 0))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/err_unused_for_var.fung
 -- stdout
 -- stderr
 | error[E0239]: unused variable `x`
-|   --> tests/lang/err_unused_for_var.fung:2:11
+|   --> tests/lang/err_unused_for_var.fung:2:5
 |   |
-| 2 | print(for x in [1, 2]: 0 ;;)
-|   |           ^
+| 2 | for x in [1, 2]: print(0) ;;
+|   |     ^
 |   |
 |  help: remove it, or start its name with `_` if it is kept on purpose
 -- exit: 2
@@ -15974,10 +16865,10 @@
 -- stdout
 -- stderr
 | error[E0239]: unused variable `x`
-|   --> tests/lang/err_unused_for_var.fung:2:11
+|   --> tests/lang/err_unused_for_var.fung:2:5
 |   |
-| 2 | print(for x in [1, 2]: 0 ;;)
-|   |           ^
+| 2 | for x in [1, 2]: print(0) ;;
+|   |     ^
 |   |
 |  help: remove it, or start its name with `_` if it is kept on purpose
 -- exit: 2
@@ -16130,6 +17021,7 @@
 | 1 | print(x)
 |   |       ^ not found in this scope
 |   |
+|  help: `x` is bound on line 2, below this line: a name exists from the line that binds it; read it after that line
 -- exit: 2
 ==== dump bytecode tests/lang/err_use_before_assign.fung
 -- stdout
@@ -16140,6 +17032,7 @@
 | 1 | print(x)
 |   |       ^ not found in this scope
 |   |
+|  help: `x` is bound on line 2, below this line: a name exists from the line that binds it; read it after that line
 -- exit: 2
 ==== dump ast tests/lang/err_value_empty_block.fung
 -- stdout
@@ -18075,11 +18968,10 @@
 |
 | == twice ==
 | params:   x: int | float
-| 0000  8:10  CHECKTYPE    0 0    ; x: int | float
-| 0001  8:23  MOVELOCAL    0    ; x
-| 0002  8:27  CONST        0    ; 2
-| 0003  8:25  MUL
-| 0004  8:21  RETURN
+| 0000  8:23  MOVELOCAL    0    ; x
+| 0001  8:27  CONST        0    ; 2
+| 0002  8:25  MUL
+| 0003  8:21  RETURN
 |
 | == <lambda> ==
 | params:   x
@@ -18130,7 +19022,7 @@
 -- exit: 0
 ==== dump ast tests/lang/lists.fung
 -- stdout
-| (program (assign xs (list 10 20 30)) (call print xs (index xs 0) (index xs 2) (slice xs 1 3) (slice xs (missing) 1) (slice xs 1 (missing)) (call len xs)) (call print (binary + (list 1) (list 2 3)) (binary == (list) (list)) (binary < (list 1 2) (list 1 3)) (binary in 2 xs) (binary in 20 xs)) (call print (pipe xs (call map (fn (x) (block (binary // x 10))))) (for (pbind x) xs (block (binary + x 1)))))
+| (program (assign xs (list 10 20 30)) (call print xs (index xs 0) (index xs 2) (slice xs 1 3) (slice xs (missing) 1) (slice xs 1 (missing)) (call len xs)) (call print (binary + (list 1) (list 2 3)) (binary == (list) (list)) (binary < (list 1 2) (list 1 3)) (binary in 2 xs) (binary in 20 xs)) (call print (pipe xs (call map (fn (x) (block (binary // x 10))))) (call map xs (fn (x) (block (binary + x 1))))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/lists.fung
@@ -18190,9 +19082,9 @@
 | 0046  6:17  CLOSURE      0    ; <lambda>
 | 0047  6:16  CALL         2 0    ; 2 positional, 0 named
 | 0048  6:32  CONST        13    ; <fn map>
-| 0049  6:41  LOADGLOBAL   0    ; xs
-| 0050  6:32  CLOSURE      1    ; <lambda>
-| 0051  6:32  CALL         2 0    ; 2 positional, 0 named
+| 0049  6:36  LOADGLOBAL   0    ; xs
+| 0050  6:40  CLOSURE      1    ; <lambda>
+| 0051  6:35  CALL         2 0    ; 2 positional, 0 named
 | 0052  6:6   CALL         2 0    ; 2 positional, 0 named
 | 0053  6:1   POP
 | 0054  6:1   CONST        14    ; nil
@@ -18210,7 +19102,7 @@
 | 0000  6:45  MOVELOCAL    0    ; x
 | 0001  6:49  CONST        0    ; 1
 | 0002  6:47  ADD
-| 0003  6:32  RETURN
+| 0003  6:42  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/literal_edges.fung
@@ -18344,24 +19236,26 @@
 | 0002  4:18  CONST        0    ; "empty"
 | 0003  3:13  RETURN
 | 0004  3:21  LOADLOCAL    0    ; m
-| 0005  5:3   MATCH        10 1    ; {a: $1}, else 10
-| 0006  5:18  CONST        1    ; "only a="
-| 0007  5:28  MOVELOCAL    1    ; x
-| 0008  5:18  CONCAT       2
-| 0009  3:13  RETURN
-| 0010  3:21  LOADLOCAL    0    ; m
-| 0011  6:3   MATCH        17 2    ; {a: $1, ...}, else 17
-| 0012  6:18  CONST        2    ; "a="
-| 0013  6:23  MOVELOCAL    1    ; x
-| 0014  6:18  CONST        3    ; " and more"
-| 0015  6:18  CONCAT       3
-| 0016  3:13  RETURN
-| 0017  3:21  LOADLOCAL    0    ; m
-| 0018  7:3   MATCH        21 3    ; {...}, else 21
-| 0019  7:18  CONST        4    ; "a map"
-| 0020  3:13  RETURN
-| 0021  8:18  CONST        5    ; "not a map"
+| 0005  5:3   MATCH        11 1    ; {a: $1}, else 11
+| 0006  5:15  CLEARLOCAL   0    ; m
+| 0007  5:18  CONST        1    ; "only a="
+| 0008  5:28  MOVELOCAL    1    ; x
+| 0009  5:18  CONCAT       2
+| 0010  3:13  RETURN
+| 0011  3:21  LOADLOCAL    0    ; m
+| 0012  6:3   MATCH        19 2    ; {a: $1, ...}, else 19
+| 0013  6:15  CLEARLOCAL   0    ; m
+| 0014  6:18  CONST        2    ; "a="
+| 0015  6:23  MOVELOCAL    1    ; x
+| 0016  6:18  CONST        3    ; " and more"
+| 0017  6:18  CONCAT       3
+| 0018  3:13  RETURN
+| 0019  3:21  LOADLOCAL    0    ; m
+| 0020  7:3   MATCH        23 3    ; {...}, else 23
+| 0021  7:18  CONST        4    ; "a map"
 | 0022  3:13  RETURN
+| 0023  8:18  CONST        5    ; "not a map"
+| 0024  3:13  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/map_pattern_string_keys.fung
@@ -18620,43 +19514,47 @@
 | 0014  5:21  CONST        3    ; "ok symbol"
 | 0015  1:16  RETURN
 | 0016  1:24  LOADLOCAL    0    ; v
-| 0017  6:3   MATCH        22 4    ; Ok($1), else 22
-| 0018  6:21  CONST        4    ; "ok "
-| 0019  6:27  MOVELOCAL    1    ; x
-| 0020  6:21  CONCAT       2
-| 0021  1:16  RETURN
-| 0022  1:24  LOADLOCAL    0    ; v
-| 0023  7:3   MATCH        28 5    ; ($1, 0), else 28
-| 0024  7:21  CONST        5    ; "x-axis "
-| 0025  7:31  MOVELOCAL    1    ; x
-| 0026  7:21  CONCAT       2
-| 0027  1:16  RETURN
-| 0028  1:24  LOADLOCAL    0    ; v
-| 0029  8:3   MATCH        32 6    ; [], else 32
-| 0030  8:21  CONST        6    ; "empty"
-| 0031  1:16  RETURN
-| 0032  1:24  LOADLOCAL    0    ; v
-| 0033  9:3   MATCH        38 7    ; [$1, ...], else 38
-| 0034  9:21  CONST        7    ; "list from "
-| 0035  9:34  MOVELOCAL    1    ; head
-| 0036  9:21  CONCAT       2
-| 0037  1:16  RETURN
-| 0038  1:24  LOADLOCAL    0    ; v
-| 0039  10:3  MATCH        44 8    ; {name: $1, ...}, else 44
-| 0040  10:21 CONST        8    ; "named "
-| 0041  10:30 MOVELOCAL    1    ; n
-| 0042  10:21 CONCAT       2
-| 0043  1:16  RETURN
-| 0044  1:24  LOADLOCAL    0    ; v
-| 0045  11:3  STORELOCAL   1    ; n
-| 0046  11:10 LOADLOCAL    1    ; n
-| 0047  11:14 CONST        9    ; 0
-| 0048  11:12 LT
-| 0049  11:12 JUMPIFFALSE  52
-| 0050  11:21 CONST        10    ; "negative"
-| 0051  1:16  RETURN
-| 0052  12:21 CONST        11    ; "other"
-| 0053  1:16  RETURN
+| 0017  6:3   MATCH        23 4    ; Ok($1), else 23
+| 0018  6:18  CLEARLOCAL   0    ; v
+| 0019  6:21  CONST        4    ; "ok "
+| 0020  6:27  MOVELOCAL    1    ; x
+| 0021  6:21  CONCAT       2
+| 0022  1:16  RETURN
+| 0023  1:24  LOADLOCAL    0    ; v
+| 0024  7:3   MATCH        30 5    ; ($1, 0), else 30
+| 0025  7:18  CLEARLOCAL   0    ; v
+| 0026  7:21  CONST        5    ; "x-axis "
+| 0027  7:31  MOVELOCAL    1    ; x
+| 0028  7:21  CONCAT       2
+| 0029  1:16  RETURN
+| 0030  1:24  LOADLOCAL    0    ; v
+| 0031  8:3   MATCH        34 6    ; [], else 34
+| 0032  8:21  CONST        6    ; "empty"
+| 0033  1:16  RETURN
+| 0034  1:24  LOADLOCAL    0    ; v
+| 0035  9:3   MATCH        41 7    ; [$1, ...], else 41
+| 0036  9:18  CLEARLOCAL   0    ; v
+| 0037  9:21  CONST        7    ; "list from "
+| 0038  9:34  MOVELOCAL    1    ; head
+| 0039  9:21  CONCAT       2
+| 0040  1:16  RETURN
+| 0041  1:24  LOADLOCAL    0    ; v
+| 0042  10:3  MATCH        48 8    ; {name: $1, ...}, else 48
+| 0043  10:18 CLEARLOCAL   0    ; v
+| 0044  10:21 CONST        8    ; "named "
+| 0045  10:30 MOVELOCAL    1    ; n
+| 0046  10:21 CONCAT       2
+| 0047  1:16  RETURN
+| 0048  1:24  LOADLOCAL    0    ; v
+| 0049  11:3  STORELOCAL   1    ; n
+| 0050  11:10 LOADLOCAL    1    ; n
+| 0051  11:14 CONST        9    ; 0
+| 0052  11:12 LT
+| 0053  11:12 JUMPIFFALSE  56
+| 0054  11:21 CONST        10    ; "negative"
+| 0055  1:16  RETURN
+| 0056  12:21 CONST        11    ; "other"
+| 0057  1:16  RETURN
 |
 | == len2 ==
 | params:   xs
@@ -20254,12 +21152,12 @@
 -- exit: 0
 ==== dump ast tests/lang/prelude_shadow.fung
 -- stdout
-| (program (import regex (split)) (fn words(text) (block (assign lines (call split text "\\n")) (call len lines))) (fn _label(xs, len=?) "n" (block (interp len "=" xs))) (call print (call words "a\nb") (call _label 2) (for (pbind max) (list 3) (block (binary + max 1))) (call split "a1b" "\\d")))
+| (program (import regex (split)) (fn words(text) (block (assign lines (call split text "\\n")) (call len lines))) (fn _label(xs, len=?) "n" (block (interp len "=" xs))) (call print (call words "a\nb") (call _label 2) (call split "a1b" "\\d")) (for (pbind max) (list 3) (block (call print (binary + max 1)))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/prelude_shadow.fung
 -- stdout
-| (do (import "regex" (nil) (member split (global 0))) (let (global 1) (fn words(text) (do (let (local 1) (call (global 0) (local 0) "\\n")) (call (prelude len) (local 1))))) (let (global 2) (fn _label(xs, len=?) "n" (do (concat (local 1) "=" (local 0))))) (call (prelude print) (call (global 1) "a\nb") (call (global 2) 2) (call (prelude map) (list 3) (fn (max) (do (op + (local 0) 1)))) (call (global 0) "a1b" "\\d")))
+| (do (import "regex" (nil) (member split (global 0))) (let (global 1) (fn words(text) (do (let (local 1) (call (global 0) (local 0) "\\n")) (call (prelude len) (local 1))))) (let (global 2) (fn _label(xs, len=?) "n" (do (concat (local 1) "=" (local 0))))) (call (prelude print) (call (global 1) "a\nb") (call (global 2) 2) (call (global 0) "a1b" "\\d")) (call (prelude each) (list 3) (fn (max) (do (call (prelude print) (op + (local 0) 1))))))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/prelude_shadow.fung
@@ -20279,18 +21177,19 @@
 | 0011  11:22 LOADGLOBAL   2    ; _label
 | 0012  11:29 CONST        4    ; 2
 | 0013  11:28 CALL         1 0    ; 1 positional, 0 named
-| 0014  11:33 CONST        5    ; <fn map>
-| 0015  11:44 CONST        6    ; [3]
-| 0016  11:33 CLOSURE      2    ; <lambda>
-| 0017  11:33 CALL         2 0    ; 2 positional, 0 named
-| 0018  11:61 LOADGLOBAL   0    ; split
-| 0019  11:67 CONST        7    ; "a1b"
-| 0020  11:74 CONST        8    ; "\\d"
-| 0021  11:66 CALL         2 0    ; 2 positional, 0 named
-| 0022  11:6  CALL         4 0    ; 4 positional, 0 named
-| 0023  11:1  POP
-| 0024  11:1  CONST        9    ; nil
-| 0025  1:71  RETURN
+| 0014  11:33 LOADGLOBAL   0    ; split
+| 0015  11:39 CONST        5    ; "a1b"
+| 0016  11:46 CONST        6    ; "\\d"
+| 0017  11:38 CALL         2 0    ; 2 positional, 0 named
+| 0018  11:6  CALL         3 0    ; 3 positional, 0 named
+| 0019  11:1  POP
+| 0020  13:1  CONST        7    ; <fn each>
+| 0021  13:12 CONST        8    ; [3]
+| 0022  13:1  CLOSURE      2    ; <lambda>
+| 0023  13:1  CALL         2 0    ; 2 positional, 0 named
+| 0024  13:1  POP
+| 0025  13:1  CONST        9    ; nil
+| 0026  1:71  RETURN
 |
 | == words ==
 | params:   text
@@ -20316,10 +21215,11 @@
 |
 | == <lambda> ==
 | params:   max
-| 0000  11:49 MOVELOCAL    0    ; max
-| 0001  11:55 CONST        0    ; 1
-| 0002  11:53 ADD
-| 0003  11:33 RETURN
+| 0000  13:17 CONST        0    ; <fn print>
+| 0001  13:23 MOVELOCAL    0    ; max
+| 0002  13:29 CONST        1    ; 1
+| 0003  13:27 ADD
+| 0004  13:22 TAILCALL     1 0    ; 1 positional, 0 named
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/process.fung
@@ -20416,7 +21316,7 @@
 -- exit: 0
 ==== dump ast tests/lang/ranges.fung
 -- stdout
-| (program (call print (range .. 0 3) (range ..= 0 3) (call len (range .. 0 10)) (binary in 5 (range .. 0 10)) (binary in 10 (range .. 0 10)) (binary in 10 (range ..= 0 10))) (call print (for (pbind i) (range ..= 1 3) (block (binary * i i))) (call map (range .. 0 2) (fn (x) (block x)))) (call print (binary in 2.0 (range .. 0 5)) (binary in 2.5 (range .. 0 5)) (binary in 2.0 (list 0 1 2))) (assign w (range ..= -9223372036854775808 9223372036854775807)) (call print (binary == w (range .. 0 0)) (call last w) (call take w 2) (call drop (range ..= 0 9223372036854775807) 9223372036854775807)) (call print (range .. 5 5) (binary == (call len (range .. 5 5)) 0) (binary == (call len (range ..= 5 4)) 0) (call len (range ..= 0 (unary - 1))) (call map (range .. 3 3) (fn (x) (block x)))) (call print (binary == (range .. 0 5) (range ..= 0 4)) (binary == (range .. 0 0) (range .. 3 3)) (binary == (range .. 0 0) (range ..= 5 4)) (binary == (range .. 0 3) (range .. 0 4)) (binary == (list (range ..= 0 4)) (list (range .. 0 5)))) (call print (call unique (list (range .. 0 5) (range ..= 0 4) (range .. 1 1) (range ..= 2 1)))) (assign xs (list 1 2 3)) (assign r (range .. 0 2)) (call print (index xs r) (index xs (range .. 0 2)) (index xs (range .. 1 2)) (index "héllo" (range ..= 1 2)) (index xs (range .. 3 3))))
+| (program (call print (range .. 0 3) (range ..= 0 3) (call len (range .. 0 10)) (binary in 5 (range .. 0 10)) (binary in 10 (range .. 0 10)) (binary in 10 (range ..= 0 10))) (call print (call map (range ..= 1 3) (fn (i) (block (binary * i i)))) (call map (range .. 0 2) (fn (x) (block x)))) (call print (binary in 2.0 (range .. 0 5)) (binary in 2.5 (range .. 0 5)) (binary in 2.0 (list 0 1 2))) (assign w (range ..= -9223372036854775808 9223372036854775807)) (call print (binary == w (range .. 0 0)) (call last w) (call take w 2) (call drop (range ..= 0 9223372036854775807) 9223372036854775807)) (call print (range .. 5 5) (binary == (call len (range .. 5 5)) 0) (binary == (call len (range ..= 5 4)) 0) (call len (range ..= 0 (unary - 1))) (call map (range .. 3 3) (fn (x) (block x)))) (call print (binary == (range .. 0 5) (range ..= 0 4)) (binary == (range .. 0 0) (range .. 3 3)) (binary == (range .. 0 0) (range ..= 5 4)) (binary == (range .. 0 3) (range .. 0 4)) (binary == (list (range ..= 0 4)) (list (range .. 0 5)))) (call print (call unique (list (range .. 0 5) (range ..= 0 4) (range .. 1 1) (range ..= 2 1)))) (assign xs (list 1 2 3)) (assign r (range .. 0 2)) (call print (index xs r) (index xs (range .. 0 2)) (index xs (range .. 1 2)) (index "héllo" (range ..= 1 2)) (index xs (range .. 3 3))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/ranges.fung
@@ -20446,13 +21346,13 @@
 | 0016  1:1   POP
 | 0017  3:1   CONST        0    ; <fn print>
 | 0018  3:7   CONST        8    ; <fn map>
-| 0019  3:17  CONST        9    ; 1..=3
-| 0020  3:7   CLOSURE      0    ; <lambda>
-| 0021  3:7   CALL         2 0    ; 2 positional, 0 named
-| 0022  3:33  CONST        8    ; <fn map>
-| 0023  3:38  CONST        10    ; 0..2
-| 0024  3:43  CLOSURE      1    ; <lambda>
-| 0025  3:36  CALL         2 0    ; 2 positional, 0 named
+| 0019  3:12  CONST        9    ; 1..=3
+| 0020  3:18  CLOSURE      0    ; <lambda>
+| 0021  3:10  CALL         2 0    ; 2 positional, 0 named
+| 0022  3:31  CONST        8    ; <fn map>
+| 0023  3:36  CONST        10    ; 0..2
+| 0024  3:41  CLOSURE      1    ; <lambda>
+| 0025  3:34  CALL         2 0    ; 2 positional, 0 named
 | 0026  3:6   CALL         2 0    ; 2 positional, 0 named
 | 0027  3:1   POP
 | 0028  5:1   CONST        0    ; <fn print>
@@ -20561,12 +21461,12 @@
 | 0000  3:23  LOADLOCAL    0    ; i
 | 0001  3:27  MOVELOCAL    0    ; i
 | 0002  3:25  MUL
-| 0003  3:7   RETURN
+| 0003  3:20  RETURN
 |
 | == <lambda> ==
 | params:   x
-| 0000  3:48  MOVELOCAL    0    ; x
-| 0001  3:45  RETURN
+| 0000  3:46  MOVELOCAL    0    ; x
+| 0001  3:43  RETURN
 |
 | == <lambda> ==
 | params:   x
@@ -20985,9 +21885,9 @@
 |
 | == area ==
 | params:   s: Circle | Rect
-| 0000  6:9   CHECKTYPE    0 0    ; s: Circle | Rect
-| 0001  6:27  LOADLOCAL    0    ; s
-| 0002  6:30  MATCH        9 0    ; Circle($1), else 9
+| 0000  6:27  LOADLOCAL    0    ; s
+| 0001  6:30  MATCH        9 0    ; Circle($1), else 9
+| 0002  6:40  CLEARLOCAL   0    ; s
 | 0003  6:43  LOADLOCAL    1    ; r
 | 0004  6:47  MOVELOCAL    1    ; r
 | 0005  6:45  MUL
@@ -20995,14 +21895,15 @@
 | 0007  6:49  MUL
 | 0008  6:19  RETURN
 | 0009  6:27  LOADLOCAL    0    ; s
-| 0010  6:54  MATCH        15 1    ; Rect($1, $2), else 15
-| 0011  6:68  MOVELOCAL    1    ; w
-| 0012  6:72  MOVELOCAL    2    ; h
-| 0013  6:70  MUL
-| 0014  6:19  RETURN
-| 0015  6:27  LOADLOCAL    0    ; s
-| 0016  6:21  NOMATCH
-| 0017  6:19  RETURN
+| 0010  6:54  MATCH        16 1    ; Rect($1, $2), else 16
+| 0011  6:65  CLEARLOCAL   0    ; s
+| 0012  6:68  MOVELOCAL    1    ; w
+| 0013  6:72  MOVELOCAL    2    ; h
+| 0014  6:70  MUL
+| 0015  6:19  RETURN
+| 0016  6:27  LOADLOCAL    0    ; s
+| 0017  6:21  NOMATCH
+| 0018  6:19  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/rest_wildcard.fung
@@ -21116,10 +22017,9 @@
 | == load ==
 | params:   r: Ok | Err
 | returns:  Ok | Err
-| 0000  9:9   CHECKTYPE    0 0    ; r: Ok | Err
-| 0001  9:36  MOVELOCAL    0    ; r
-| 0002  9:34  CHECKRETURN  1    ; -> Ok | Err
-| 0003  9:34  RETURN
+| 0000  9:36  MOVELOCAL    0    ; r
+| 0001  9:34  CHECKRETURN  1    ; -> Ok | Err
+| 0002  9:34  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/result_symbols.fung
@@ -21191,13 +22091,14 @@
 | 0002  8:12  CONST        0    ; "the symbol"
 | 0003  7:12  RETURN
 | 0004  7:20  LOADLOCAL    0    ; r
-| 0005  9:3   MATCH        10 1    ; Ok($1), else 10
-| 0006  9:12  CONST        1    ; "a result holding "
-| 0007  9:32  MOVELOCAL    1    ; v
-| 0008  9:12  CONCAT       2
-| 0009  7:12  RETURN
-| 0010  10:12 CONST        2    ; "something else"
-| 0011  7:12  RETURN
+| 0005  9:3   MATCH        11 1    ; Ok($1), else 11
+| 0006  9:9   CLEARLOCAL   0    ; r
+| 0007  9:12  CONST        1    ; "a result holding "
+| 0008  9:32  MOVELOCAL    1    ; v
+| 0009  9:12  CONCAT       2
+| 0010  7:12  RETURN
+| 0011  10:12 CONST        2    ; "something else"
+| 0012  7:12  RETURN
 |
 | == load ==
 | params:   p
@@ -21627,6 +22528,163 @@
 | 0016  13:17 RETURN
 -- stderr
 -- exit: 0
+==== dump ast tests/lang/return_places.fung
+-- stdout
+| (program (fn port(cfg, strict) (block (coalesce (call get cfg "port") (then strict (return (tag Err "no port")) (return (tag Ok 80)))))) (call print (call port (map (entry port 8080)) true) (call port (map) true) (call port (map) false)) (fn sign(n) (block (match (binary > n 0) (arm (plit true) (nil) (block (return "positive"))) (arm (plit false) (nil) (block (return "not positive")))))) (call print (call sign 1) (call sign (unary - 1))) (fn first_word(s) (block (then (binary == s "") (return (nil)) (index (call split s " ") 0)))) (call print (call first_word "") (call first_word "a b")) (fn ready(a, b) (block (binary and a (then b (return "both") (return "only a"))))) (call print (call ready false true) (call ready true true) (call ready true false)) (fn pick(c) (block (return (then c 1 2)))) (call print (call pick true) (call pick false)))
+-- stderr
+-- exit: 0
+==== dump core tests/lang/return_places.fung
+-- stdout
+| (do (let (global 0) (fn port(cfg, strict) (do (coalesce (call (prelude get) (local 0) "port") (then (local 1) (return (tag Err "no port")) (return (tag Ok 80))))))) (let (global 1) (fn sign(n) (do (do (let (local 1) (op > (local 0) 0)) (match (local 1) (arm (plit true) (nil) (do (return "positive"))) (arm (plit false) (nil) (do (return "not positive")))))))) (let (global 2) (fn first_word(s) (do (then (op == (local 0) "") (return (nil)) (index (call (prelude split) (local 0) " ") 0))))) (let (global 3) (fn ready(a, b) (do (if (local 0) (op bool (then (local 1) (return "both") (return "only a"))) false)))) (let (global 4) (fn pick(c) (do (return (then (local 0) 1 2))))) (call (prelude print) (call (global 0) (map (entry port 8080)) true) (call (global 0) (map) true) (call (global 0) (map) false)) (call (prelude print) (call (global 1) 1) (call (global 1) (op - 1))) (call (prelude print) (call (global 2) "") (call (global 2) "a b")) (call (prelude print) (call (global 3) false true) (call (global 3) true true) (call (global 3) true false)) (call (prelude print) (call (global 4) true) (call (global 4) false)))
+-- stderr
+-- exit: 0
+==== dump bytecode tests/lang/return_places.fung
+-- stdout
+| == <main> ==
+| 0000  3:1   CLOSURE      0    ; port
+| 0001  3:1   STOREGLOBAL  0    ; port
+| 0002  7:1   CLOSURE      1    ; sign
+| 0003  7:1   STOREGLOBAL  1    ; sign
+| 0004  16:1  CLOSURE      2    ; first_word
+| 0005  16:1  STOREGLOBAL  2    ; first_word
+| 0006  20:1  CLOSURE      3    ; ready
+| 0007  20:1  STOREGLOBAL  3    ; ready
+| 0008  24:1  CLOSURE      4    ; pick
+| 0009  24:1  STOREGLOBAL  4    ; pick
+| 0010  4:1   CONST        0    ; <fn print>
+| 0011  4:7   LOADGLOBAL   0    ; port
+| 0012  4:12  CONST        1    ; {port: 8080}
+| 0013  4:26  CONST        2    ; true
+| 0014  4:11  CALL         2 0    ; 2 positional, 0 named
+| 0015  4:33  LOADGLOBAL   0    ; port
+| 0016  4:38  CONST        3    ; {}
+| 0017  4:42  CONST        2    ; true
+| 0018  4:37  CALL         2 0    ; 2 positional, 0 named
+| 0019  4:49  LOADGLOBAL   0    ; port
+| 0020  4:54  CONST        3    ; {}
+| 0021  4:58  CONST        4    ; false
+| 0022  4:53  CALL         2 0    ; 2 positional, 0 named
+| 0023  4:6   CALL         3 0    ; 3 positional, 0 named
+| 0024  4:1   POP
+| 0025  13:1  CONST        0    ; <fn print>
+| 0026  13:7  LOADGLOBAL   1    ; sign
+| 0027  13:12 CONST        5    ; 1
+| 0028  13:11 CALL         1 0    ; 1 positional, 0 named
+| 0029  13:16 LOADGLOBAL   1    ; sign
+| 0030  13:21 CONST        6    ; -1
+| 0031  13:20 CALL         1 0    ; 1 positional, 0 named
+| 0032  13:6  CALL         2 0    ; 2 positional, 0 named
+| 0033  13:1  POP
+| 0034  17:1  CONST        0    ; <fn print>
+| 0035  17:7  LOADGLOBAL   2    ; first_word
+| 0036  17:18 CONST        7    ; ""
+| 0037  17:17 CALL         1 0    ; 1 positional, 0 named
+| 0038  17:23 LOADGLOBAL   2    ; first_word
+| 0039  17:34 CONST        8    ; "a b"
+| 0040  17:33 CALL         1 0    ; 1 positional, 0 named
+| 0041  17:6  CALL         2 0    ; 2 positional, 0 named
+| 0042  17:1  POP
+| 0043  21:1  CONST        0    ; <fn print>
+| 0044  21:7  LOADGLOBAL   3    ; ready
+| 0045  21:13 CONST        4    ; false
+| 0046  21:20 CONST        2    ; true
+| 0047  21:12 CALL         2 0    ; 2 positional, 0 named
+| 0048  21:27 LOADGLOBAL   3    ; ready
+| 0049  21:33 CONST        2    ; true
+| 0050  21:39 CONST        2    ; true
+| 0051  21:32 CALL         2 0    ; 2 positional, 0 named
+| 0052  21:46 LOADGLOBAL   3    ; ready
+| 0053  21:52 CONST        2    ; true
+| 0054  21:58 CONST        4    ; false
+| 0055  21:51 CALL         2 0    ; 2 positional, 0 named
+| 0056  21:6  CALL         3 0    ; 3 positional, 0 named
+| 0057  21:1  POP
+| 0058  27:1  CONST        0    ; <fn print>
+| 0059  27:7  LOADGLOBAL   4    ; pick
+| 0060  27:12 CONST        2    ; true
+| 0061  27:11 CALL         1 0    ; 1 positional, 0 named
+| 0062  27:19 LOADGLOBAL   4    ; pick
+| 0063  27:24 CONST        4    ; false
+| 0064  27:23 CALL         1 0    ; 1 positional, 0 named
+| 0065  27:6  CALL         2 0    ; 2 positional, 0 named
+| 0066  27:1  POP
+| 0067  27:1  CONST        9    ; nil
+| 0068  1:63  RETURN
+|
+| == port ==
+| params:   cfg, strict
+| 0000  3:24  CONST        0    ; <fn get>
+| 0001  3:28  MOVELOCAL    0    ; cfg
+| 0002  3:33  CONST        1    ; "port"
+| 0003  3:27  CALL         2 0    ; 2 positional, 0 named
+| 0004  3:41  COALESCE     11
+| 0005  3:45  MOVELOCAL    1    ; strict
+| 0006  3:45  JUMPIFFALSE  9
+| 0007  3:64  CONST        2    ; Err("no port")
+| 0008  3:57  RETURN
+| 0009  3:91  CONST        3    ; Ok(80)
+| 0010  3:84  RETURN
+| 0011  3:22  RETURN
+|
+| == sign ==
+| params:   n
+| 0000  8:9   MOVELOCAL    0    ; n
+| 0001  8:13  CONST        0    ; 0
+| 0002  8:11  GT
+| 0003  8:3   STORELOCAL   1    ; $m0
+| 0004  8:3   LOADLOCAL    1    ; $m0
+| 0005  9:5   MATCH        8 0    ; true, else 8
+| 0006  9:21  CONST        1    ; "positive"
+| 0007  9:14  RETURN
+| 0008  8:3   LOADLOCAL    1    ; $m0
+| 0009  10:5  MATCH        12 1    ; false, else 12
+| 0010  10:21 CONST        2    ; "not positive"
+| 0011  10:14 RETURN
+| 0012  8:3   LOADLOCAL    1    ; $m0
+| 0013  8:3   NOMATCH
+| 0014  7:1   RETURN
+|
+| == first_word ==
+| params:   s
+| 0000  16:20 LOADLOCAL    0    ; s
+| 0001  16:25 CONST        0    ; ""
+| 0002  16:22 EQ
+| 0003  16:22 JUMPIFFALSE  6
+| 0004  16:41 CONST        1    ; nil
+| 0005  16:34 RETURN
+| 0006  16:51 CONST        2    ; <fn split>
+| 0007  16:57 MOVELOCAL    0    ; s
+| 0008  16:60 CONST        3    ; " "
+| 0009  16:56 CALL         2 0    ; 2 positional, 0 named
+| 0010  16:65 CONST        4    ; 0
+| 0011  16:64 INDEX
+| 0012  16:18 RETURN
+|
+| == ready ==
+| params:   a, b
+| 0000  20:18 MOVELOCAL    0    ; a
+| 0001  20:18 JUMPIFFALSE  10
+| 0002  20:25 MOVELOCAL    1    ; b
+| 0003  20:25 JUMPIFFALSE  6
+| 0004  20:39 CONST        0    ; "both"
+| 0005  20:32 RETURN
+| 0006  20:58 CONST        1    ; "only a"
+| 0007  20:51 RETURN
+| 0008  20:27 CHECKBOOL
+| 0009  20:16 RETURN
+| 0010  20:20 CONST        2    ; false
+| 0011  20:16 RETURN
+|
+| == pick ==
+| params:   c
+| 0000  25:11 MOVELOCAL    0    ; c
+| 0001  25:11 JUMPIFFALSE  4
+| 0002  25:18 CONST        0    ; 1
+| 0003  25:4  RETURN
+| 0004  25:25 CONST        1    ; 2
+| 0005  25:4  RETURN
+-- stderr
+-- exit: 0
 ==== dump ast tests/lang/rules_w4a.fung
 -- stdout
 | (program (import json) (call print (coalesce (pipe "x" env) "d") (pipe "x" (coalesce env print))) (call print (pipe (coalesce (tag Err "none") "{}") (field parse json))) (fn half(n) (block (binary // n 2))) (assign xs (list 1 2 3 4)) (assign a (nil)) (call print (slice xs (coalesce a 0) 3) (slice xs (pipe 4 half) (missing))) (fn g(ys) (block (call find ys (fn (y) (block (if (binary > y 1) (block (return true)) (nil)) false))))) (call print (call g (list 1 2))) (fn pos(n) (block (then (binary > n 0) (return n) 0))) (call print (call pos 2) (call pos (unary - 1))) (fn count(ys:list, ...rest:list)->int (block (binary + (call len ys) (call len rest)))) (call print (call count (list 1) 2)))
@@ -21756,17 +22814,15 @@
 | == count ==
 | params:   ys: list, ...rest: list
 | returns:  int
-| 0000  31:10 CHECKTYPE    0 0    ; ys: list
-| 0001  31:23 CHECKTYPE    1 1    ; rest: list
-| 0002  31:44 CONST        0    ; <fn len>
-| 0003  31:48 MOVELOCAL    0    ; ys
-| 0004  31:47 CALL         1 0    ; 1 positional, 0 named
-| 0005  31:54 CONST        0    ; <fn len>
-| 0006  31:58 MOVELOCAL    1    ; rest
-| 0007  31:57 CALL         1 0    ; 1 positional, 0 named
-| 0008  31:52 ADD
-| 0009  31:42 CHECKRETURN  2    ; -> int
-| 0010  31:42 RETURN
+| 0000  31:44 CONST        0    ; <fn len>
+| 0001  31:48 MOVELOCAL    0    ; ys
+| 0002  31:47 CALL         1 0    ; 1 positional, 0 named
+| 0003  31:54 CONST        0    ; <fn len>
+| 0004  31:58 MOVELOCAL    1    ; rest
+| 0005  31:57 CALL         1 0    ; 1 positional, 0 named
+| 0006  31:52 ADD
+| 0007  31:42 CHECKRETURN  2    ; -> int
+| 0008  31:42 RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/scopes.fung
@@ -22678,15 +23734,14 @@
 |
 | == paint ==
 | params:   c: Red | Green
-| 0000  4:10  CHECKTYPE    0 0    ; c: Red | Green
-| 0001  4:22  MOVELOCAL    0    ; c
-| 0002  4:27  CONST        0    ; Red
-| 0003  4:24  EQ
-| 0004  4:24  JUMPIFFALSE  7
-| 0005  4:36  CONST        1    ; "warm"
-| 0006  4:20  RETURN
-| 0007  4:48  CONST        2    ; "cool"
-| 0008  4:20  RETURN
+| 0000  4:22  MOVELOCAL    0    ; c
+| 0001  4:27  CONST        0    ; Red
+| 0002  4:24  EQ
+| 0003  4:24  JUMPIFFALSE  6
+| 0004  4:36  CONST        1    ; "warm"
+| 0005  4:20  RETURN
+| 0006  4:48  CONST        2    ; "cool"
+| 0007  4:20  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/sym_upper_shown.fung
@@ -23081,7 +24136,7 @@
 -- exit: 0
 ==== dump ast tests/lang/tasks.fung
 -- stdout
-| (program (call supervise (fn (s) (block (assign ts (for (pbind i) (range ..= 1 3) (block (call spawn s (fn () (block (binary * i 2))))))) (call print (pipe ts (call map (fn (t) (block (unwrap ! (call await t)))))) (call await (call spawn s (fn () (block (tag Err 'e))))) (pipe (call await (call spawn s (fn () (block (binary / 1 0))))) is_err)))) (fn ((pwild)) (block (nil)))))
+| (program (call supervise (fn (s) (block (assign ts (call map (range ..= 1 3) (fn (i) (block (call spawn s (fn () (block (binary * i 2)))))))) (call print (pipe ts (call map (fn (t) (block (unwrap ! (call await t)))))) (call await (call spawn s (fn () (block (tag Err 'e))))) (pipe (call await (call spawn s (fn () (block (binary / 1 0))))) is_err)))) (fn ((pwild)) (block (nil)))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/tasks.fung
@@ -23103,9 +24158,9 @@
 | == <lambda> ==
 | params:   s
 | 0000  2:8   CONST        0    ; <fn map>
-| 0001  2:18  CONST        1    ; 1..=3
-| 0002  2:8   CLOSURE      0    ; <lambda>
-| 0003  2:8   CALL         2 0    ; 2 positional, 0 named
+| 0001  2:13  CONST        1    ; 1..=3
+| 0002  2:19  CLOSURE      0    ; <lambda>
+| 0003  2:11  CALL         2 0    ; 2 positional, 0 named
 | 0004  2:3   STORELOCAL   1    ; ts
 | 0005  3:3   CONST        2    ; <fn print>
 | 0006  3:15  CONST        0    ; <fn map>
@@ -24296,32 +25351,28 @@
 | == f ==
 | params:   _n: int, s: str = ?
 | returns:  str
-| 0000  1:1   JUMPIFSET    3 1    ; s
+| 0000  1:1   JUMPIFSET    4 1    ; s
 | 0001  1:24  CONST        0    ; "x"
 | 0002  1:1   STORELOCAL   1    ; s
-| 0003  1:6   CHECKTYPE    0 0    ; _n: int
-| 0004  1:15  CHECKTYPE    1 1    ; s: str
-| 0005  1:38  MOVELOCAL    1    ; s
-| 0006  1:36  CHECKRETURN  2    ; -> str
-| 0007  1:36  RETURN
+| 0003  1:15  CHECKTYPE    1 1    ; s: str
+| 0004  1:38  MOVELOCAL    1    ; s
+| 0005  1:36  CHECKRETURN  2    ; -> str
+| 0006  1:36  RETURN
 |
 | == g ==
 | params:   n: num
-| 0000  2:6   CHECKTYPE    0 0    ; n: num
-| 0001  2:16  MOVELOCAL    0    ; n
-| 0002  2:14  RETURN
+| 0000  2:16  MOVELOCAL    0    ; n
+| 0001  2:14  RETURN
 |
 | == h ==
 | params:   v: str | nil
-| 0000  3:6   CHECKTYPE    0 0    ; v: str | nil
-| 0001  3:22  MOVELOCAL    0    ; v
-| 0002  3:20  RETURN
+| 0000  3:22  MOVELOCAL    0    ; v
+| 0001  3:20  RETURN
 |
 | == k ==
 | params:   v: any
-| 0000  4:6   CHECKTYPE    0 0    ; v: any
-| 0001  4:16  MOVELOCAL    0    ; v
-| 0002  4:14  RETURN
+| 0000  4:16  MOVELOCAL    0    ; v
+| 0001  4:14  RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/types_enum.fung
@@ -24373,33 +25424,32 @@
 | == hex ==
 | params:   c: Red | Green | Blue
 | returns:  str
-| 0000  3:8   CHECKTYPE    0 0    ; c: Red | Green | Blue
-| 0001  3:33  LOADLOCAL    0    ; c
-| 0002  4:3   MATCH        6 0    ; Red, else 6
-| 0003  4:12  CONST        0    ; "#f00"
-| 0004  3:25  CHECKRETURN  1    ; -> str
-| 0005  3:25  RETURN
-| 0006  3:33  LOADLOCAL    0    ; c
-| 0007  5:3   MATCH        11 1    ; Green, else 11
-| 0008  5:12  CONST        1    ; "#0f0"
-| 0009  3:25  CHECKRETURN  1    ; -> str
-| 0010  3:25  RETURN
-| 0011  3:33  LOADLOCAL    0    ; c
-| 0012  6:3   MATCH        16 2    ; Blue, else 16
-| 0013  6:12  CONST        2    ; "#00f"
-| 0014  3:25  CHECKRETURN  1    ; -> str
-| 0015  3:25  RETURN
-| 0016  3:33  LOADLOCAL    0    ; c
-| 0017  3:27  NOMATCH
-| 0018  3:25  CHECKRETURN  1    ; -> str
-| 0019  3:25  RETURN
+| 0000  3:33  LOADLOCAL    0    ; c
+| 0001  4:3   MATCH        5 0    ; Red, else 5
+| 0002  4:12  CONST        0    ; "#f00"
+| 0003  3:25  CHECKRETURN  1    ; -> str
+| 0004  3:25  RETURN
+| 0005  3:33  LOADLOCAL    0    ; c
+| 0006  5:3   MATCH        10 1    ; Green, else 10
+| 0007  5:12  CONST        1    ; "#0f0"
+| 0008  3:25  CHECKRETURN  1    ; -> str
+| 0009  3:25  RETURN
+| 0010  3:33  LOADLOCAL    0    ; c
+| 0011  6:3   MATCH        15 2    ; Blue, else 15
+| 0012  6:12  CONST        2    ; "#00f"
+| 0013  3:25  CHECKRETURN  1    ; -> str
+| 0014  3:25  RETURN
+| 0015  3:33  LOADLOCAL    0    ; c
+| 0016  3:27  NOMATCH
+| 0017  3:25  CHECKRETURN  1    ; -> str
+| 0018  3:25  RETURN
 |
 | == area ==
 | params:   s: Circle | Square
 | returns:  num
-| 0000  10:9  CHECKTYPE    0 0    ; s: Circle | Square
-| 0001  10:44 LOADLOCAL    0    ; s
-| 0002  11:3  MATCH        10 0    ; Circle($1), else 10
+| 0000  10:44 LOADLOCAL    0    ; s
+| 0001  11:3  MATCH        10 0    ; Circle($1), else 10
+| 0002  11:13 CLEARLOCAL   0    ; s
 | 0003  11:16 CONST        0    ; 3
 | 0004  11:20 LOADLOCAL    1    ; r
 | 0005  11:18 MUL
@@ -24408,16 +25458,17 @@
 | 0008  10:36 CHECKRETURN  1    ; -> num
 | 0009  10:36 RETURN
 | 0010  10:44 LOADLOCAL    0    ; s
-| 0011  12:3  MATCH        17 1    ; Square($1), else 17
-| 0012  12:16 LOADLOCAL    1    ; a
-| 0013  12:20 MOVELOCAL    1    ; a
-| 0014  12:18 MUL
-| 0015  10:36 CHECKRETURN  1    ; -> num
-| 0016  10:36 RETURN
-| 0017  10:44 LOADLOCAL    0    ; s
-| 0018  10:38 NOMATCH
-| 0019  10:36 CHECKRETURN  1    ; -> num
-| 0020  10:36 RETURN
+| 0011  12:3  MATCH        18 1    ; Square($1), else 18
+| 0012  12:13 CLEARLOCAL   0    ; s
+| 0013  12:16 LOADLOCAL    1    ; a
+| 0014  12:20 MOVELOCAL    1    ; a
+| 0015  12:18 MUL
+| 0016  10:36 CHECKRETURN  1    ; -> num
+| 0017  10:36 RETURN
+| 0018  10:44 LOADLOCAL    0    ; s
+| 0019  10:38 NOMATCH
+| 0020  10:36 CHECKRETURN  1    ; -> num
+| 0021  10:36 RETURN
 -- stderr
 -- exit: 0
 ==== dump ast tests/lang/types_more.fung
@@ -24469,19 +25520,17 @@
 |
 | == kind ==
 | params:   f: file
-| 0000  4:9   CHECKTYPE    0 0    ; f: file
-| 0001  4:20  CONST        0    ; <fn type_of>
-| 0002  4:28  MOVELOCAL    0    ; f
-| 0003  4:27  TAILCALL     1 0    ; 1 positional, 0 named
+| 0000  4:20  CONST        0    ; <fn type_of>
+| 0001  4:28  MOVELOCAL    0    ; f
+| 0002  4:27  TAILCALL     1 0    ; 1 positional, 0 named
 |
 | == count ==
 | params:   ...xs: list
 | returns:  int
-| 0000  9:13  CHECKTYPE    0 0    ; xs: list
-| 0001  9:32  CONST        0    ; <fn len>
-| 0002  9:36  MOVELOCAL    0    ; xs
-| 0003  9:30  TAILCHECK    1    ; -> int
-| 0004  9:35  TAILCALL     1 0    ; 1 positional, 0 named
+| 0000  9:32  CONST        0    ; <fn len>
+| 0001  9:36  MOVELOCAL    0    ; xs
+| 0002  9:30  TAILCHECK    1    ; -> int
+| 0003  9:35  TAILCALL     1 0    ; 1 positional, 0 named
 |
 | == deep ==
 | params:   n, acc
@@ -24550,12 +25599,12 @@
 -- exit: 0
 ==== dump ast tests/lang/unused_exempt.fung
 -- stdout
-| (program (import "./_lib/greet" (greet)) (assign _kept 1) (fn helper() (block 1)) (fn f(a, b=?) a (block b)) (fn g(_x) (block 2)) (assign (ptuple (pbind left) (pbind _right)) (tuple 1 2)) (call print (call f 1) (call g 3) left (call greet "x")) (call print (for (pbind _i) (list 1 2) (block 0))) (call print (call map (list 1) (fn ((pwild)) (block 0)))))
+| (program (import "./_lib/greet" (greet)) (assign _kept 1) (fn helper() (block 1)) (fn f(a, b=?) a (block b)) (fn g(_x) (block 2)) (assign (ptuple (pbind left) (pbind _right)) (tuple 1 2)) (call print (call f 1) (call g 3) left (call greet "x")) (for (pbind _i) (list 1 2) (block (call print 0))) (call print (call map (list 1) (fn ((pwild)) (block 0)))))
 -- stderr
 -- exit: 0
 ==== dump core tests/lang/unused_exempt.fung
 -- stdout
-| (do (import "$REPO/tests/lang/_lib/greet.fung" (nil) (member greet (global 0))) (let (global 1) (fn helper() (do 1))) (let (global 2) (fn f(a, b=?) (local 0) (do (local 1)))) (let (global 3) (fn g(_x) (do 2))) (let (global 4) 1) (let (ptuple (pbind (global 5)) (pbind (global 6))) (tuple 1 2)) (call (prelude print) (call (global 2) 1) (call (global 3) 3) (global 5) (call (global 0) "x")) (call (prelude print) (call (prelude map) (list 1 2) (fn (_i) (do 0)))) (call (prelude print) (call (prelude map) (list 1) (fn ($a0) (do (let (pwild) (local 0)) 0)))))
+| (do (import "$REPO/tests/lang/_lib/greet.fung" (nil) (member greet (global 0))) (let (global 1) (fn helper() (do 1))) (let (global 2) (fn f(a, b=?) (local 0) (do (local 1)))) (let (global 3) (fn g(_x) (do 2))) (let (global 4) 1) (let (ptuple (pbind (global 5)) (pbind (global 6))) (tuple 1 2)) (call (prelude print) (call (global 2) 1) (call (global 3) 3) (global 5) (call (global 0) "x")) (call (prelude each) (list 1 2) (fn (_i) (do (call (prelude print) 0)))) (call (prelude print) (call (prelude map) (list 1) (fn ($a0) (do (let (pwild) (local 0)) 0)))))
 -- stderr
 -- exit: 0
 ==== dump bytecode tests/lang/unused_exempt.fung
@@ -24587,22 +25636,20 @@
 | 0023  11:30 CALL         1 0    ; 1 positional, 0 named
 | 0024  11:6  CALL         4 0    ; 4 positional, 0 named
 | 0025  11:1  POP
-| 0026  12:1  CONST        4    ; <fn print>
-| 0027  12:7  CONST        7    ; <fn map>
-| 0028  12:17 CONST        8    ; [1, 2]
-| 0029  12:7  CLOSURE      3    ; <lambda>
-| 0030  12:7  CALL         2 0    ; 2 positional, 0 named
-| 0031  12:6  CALL         1 0    ; 1 positional, 0 named
-| 0032  12:1  POP
-| 0033  13:1  CONST        4    ; <fn print>
-| 0034  13:7  CONST        7    ; <fn map>
-| 0035  13:11 CONST        9    ; [1]
-| 0036  13:16 CLOSURE      4    ; <lambda>
-| 0037  13:10 CALL         2 0    ; 2 positional, 0 named
-| 0038  13:6  CALL         1 0    ; 1 positional, 0 named
-| 0039  13:1  POP
-| 0040  13:1  CONST        10    ; nil
-| 0041  1:64  RETURN
+| 0026  12:1  CONST        7    ; <fn each>
+| 0027  12:11 CONST        8    ; [1, 2]
+| 0028  12:1  CLOSURE      3    ; <lambda>
+| 0029  12:1  CALL         2 0    ; 2 positional, 0 named
+| 0030  12:1  POP
+| 0031  13:1  CONST        4    ; <fn print>
+| 0032  13:7  CONST        9    ; <fn map>
+| 0033  13:11 CONST        10    ; [1]
+| 0034  13:16 CLOSURE      4    ; <lambda>
+| 0035  13:10 CALL         2 0    ; 2 positional, 0 named
+| 0036  13:6  CALL         1 0    ; 1 positional, 0 named
+| 0037  13:1  POP
+| 0038  13:1  CONST        11    ; nil
+| 0039  1:64  RETURN
 |
 | == helper ==
 | 0000  7:15  CONST        0    ; 1
@@ -24624,8 +25671,9 @@
 |
 | == <lambda> ==
 | params:   _i
-| 0000  12:25 CONST        0    ; 0
-| 0001  12:7  RETURN
+| 0000  12:19 CONST        0    ; <fn print>
+| 0001  12:25 CONST        1    ; 0
+| 0002  12:24 TAILCALL     1 0    ; 1 positional, 0 named
 |
 | == <lambda> ==
 | params:   $a0
@@ -25765,9 +26813,9 @@
 |    0  int
 | functions:
 |    0  <lambda>
-| body: 0003
+| body: 0004
 | code:
-| 0000  1:1   JUMPIFSET    3 1    ; by
+| 0000  1:1   JUMPIFSET    4 1    ; by
 | 0001  1:23  CONST        0    ; 2
 | 0002  1:1   STORELOCAL   1    ; by
 | 0003  1:13  CHECKTYPE    1 0    ; by: int
@@ -25842,15 +26890,16 @@
 |    0  ($1, $2)
 | code:
 | 0000  2:9   LOADLOCAL    0    ; p
-| 0001  3:5   MATCH        7 0    ; ($1, $2), else 7
-| 0002  3:15  MOVELOCAL    1    ; a
-| 0003  3:19  MOVELOCAL    2    ; b
-| 0004  3:17  ADD
-| 0005  1:1   CHECKRETURN  0    ; -> int
-| 0006  1:1   RETURN
-| 0007  4:10  CONST        0    ; 0
-| 0008  1:1   CHECKRETURN  0    ; -> int
-| 0009  1:1   RETURN
+| 0001  3:5   MATCH        8 0    ; ($1, $2), else 8
+| 0002  3:12  CLEARLOCAL   0    ; p
+| 0003  3:15  MOVELOCAL    1    ; a
+| 0004  3:19  MOVELOCAL    2    ; b
+| 0005  3:17  ADD
+| 0006  1:1   CHECKRETURN  0    ; -> int
+| 0007  1:1   RETURN
+| 0008  4:10  CONST        0    ; 0
+| 0009  1:1   CHECKRETURN  0    ; -> int
+| 0010  1:1   RETURN
 -- stderr
 -- exit: 0
 ==== dump proto -e x = )

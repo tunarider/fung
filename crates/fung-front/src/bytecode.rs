@@ -84,6 +84,9 @@ pub struct Proto {
     pub held: Vec<usize>,
     pub global_names: Vec<String>,
     pub params: Vec<Param>,
+    /// Where each of `params` is declared: an argument refused at a call
+    /// says whose parameter it was (VM61).
+    pub param_pos: Vec<Pos>,
     /// Child functions, referenced by CLOSURE.
     pub protos: Vec<Proto>,
     /// What CLOSURE copies from the creating frame.
@@ -190,6 +193,7 @@ impl Default for Proto {
             held: Vec::new(),
             global_names: Vec::new(),
             params: Vec::new(),
+            param_pos: Vec::new(),
             protos: Vec::new(),
             captures: Vec::new(),
             capture_names: Vec::new(),

@@ -15,7 +15,7 @@ fn core_of(src: &str) -> Node {
     let mut sm = SourceMap::new();
     let f = sm.add("t.fung", src);
     let (toks, _) = lex(f, src).unwrap();
-    desugar(&parse(&toks).unwrap(), true).unwrap()
+    desugar(&parse(&toks).unwrap()).unwrap()
 }
 
 fn names(xs: &[&str]) -> Vec<String> {
@@ -44,7 +44,7 @@ fn res_discard(src: &str) -> (Option<Resolved>, Vec<Diag>) {
     let mut sm = SourceMap::new();
     let f = sm.add("t.fung", src);
     let (toks, _) = lex(f, src).unwrap();
-    let core = desugar(&parse(&toks).unwrap(), false).unwrap();
+    let core = desugar(&parse(&toks).unwrap()).unwrap();
     match resolve(&core, &names(&["print", "fail"]), &Options::default()) {
         Ok(r) => (Some(r), Vec::new()),
         Err(es) => (None, es),
@@ -107,7 +107,7 @@ fn core(src: &str) -> Result<String, Vec<String>> {
     let mut sm = SourceMap::new();
     let f = sm.add("-e", src);
     let (toks, _) = lex(f, src).unwrap();
-    let d = desugar(&parse(&toks).unwrap(), true).unwrap();
+    let d = desugar(&parse(&toks).unwrap()).unwrap();
     resolve(&d, &prelude(), &Options::default())
         .map(|r| r.core.to_string())
         .map_err(|es| es.iter().map(|e| e.code.clone()).collect())
@@ -659,19 +659,19 @@ fn names_read_after_their_block_say_how_they_were_bound() {
         ),
         (
             "for i in [1]: print(i) ;;\nprint(i)",
-            "`i` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`",
+            "`i` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`",
         ),
         (
             "for (a, b) in [(1, 2)]: print(a, b) ;;\nprint(a)",
-            "`a` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`",
+            "`a` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`",
         ),
         (
             "for x in [1]: y = x; print(y) ;;\nprint(y)",
-            "`y` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`",
+            "`y` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`",
         ),
         (
             "fn f():\n  for i in [1]: print(i) ;;\n  i\n;;",
-            "`i` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`",
+            "`i` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`",
         ),
     ] {
         assert_eq!(
@@ -768,7 +768,7 @@ fn an_arm_binds_its_names_once() {
     // variable; like every name they are bound once (D88).
     let (_, errs) = res("_x = match 1: v => v = v + 1; v ;;");
     assert_eq!(codes(&errs), vec!["E0238"]);
-    let (_, errs) = res("for v in [1]: v = v * 10; v ;;");
+    let (_, errs) = res("for v in [1]: v = v * 10; print(v) ;;");
     assert_eq!(codes(&errs), vec!["E0238"]);
     // An outer name is still E0238, and arm names do not leak.
     let (_, errs) = res("y = 1\nmatch 1: v => y = 2; print(v) ;;");
@@ -791,17 +791,21 @@ fn nested_match_uses_separate_hidden_slots() {
 #[test]
 fn for_body_return_and_question_outside_fn() {
     // D143: a `for` body cannot return early (E0237): it is the body of
-    // the function `map`/`each` is given. D142: a lambda `=>` is an
+    // the function `each` is given (D174). D142: a lambda `=>` is an
     // anonymous `fn` of one expression, so it can, as `fn f() = e` can.
     let cases = [
         ("for x in xs: return x ;;", "E0237"),
         ("for x in xs: if x: return 1 ;; ;;", "E0237"),
-        ("for x in xs: (fn(): return x ;;)() ;;", ""), // a nested fn may return
-        ("for _x in xs: (() => 1)() ;;", ""),
-        ("fn f(xs) = for x in xs: return x ;;", "E0237"),
-        ("fn f(xs) = for x in xs: x? ;;", "E0237"),
-        ("fn f(xs) = for x in xs: g(x?) ;;", "E0237"),
-        ("fn f(xs) = for x in xs: (fn(): x? ;;)() ;;", ""), // a nested fn may return
+        ("for x in xs: print((fn(): return x ;;)()) ;;", ""), // a nested fn may return
+        ("for _x in xs: print((() => 1)()) ;;", ""),
+        ("fn f(xs): for x in xs: return x ;;; nil ;;", "E0237"),
+        ("fn f(xs): for x in xs: x? ;;; nil ;;", "E0237"),
+        ("fn f(xs): for x in xs: g(x?) ;;; nil ;;", "E0237"),
+        // a nested fn may return
+        (
+            "fn f(xs): for x in xs: print((fn(): x? ;;)()) ;;; nil ;;",
+            "",
+        ),
         ("fn f(xs) = map(xs, x => x?)", ""),
         ("fn f(xs) = xs |> map(x => g(x?))", ""),
         ("fn f(xs) = map(xs, fn(x): x? ;;)", ""), // anonymous fn: may return
@@ -815,7 +819,7 @@ fn for_body_return_and_question_outside_fn() {
         ),
         ("fn f(xs) = filter(xs, x => return x)", ""),
         ("fn f(xs) = map(xs, x => (fn(): x? ;;)())", ""), // a nested fn may return
-        ("for x in xs: (y => y?)(x) ;;", ""),             // a lambda in a for body may
+        ("for x in xs: print((y => y?)(x)) ;;", ""),      // a lambda in a for body may
         ("fn f(xs) = map(xs, x => (y => y?)(x))", ""),
         ("fn h(x) = x?\nfn f(xs) = map(xs, h)", ""), // a named fn may
         ("fn f(xs) = map(xs, g(_, xs?))", ""),       // a partial's arguments are outside
@@ -826,8 +830,6 @@ fn for_body_return_and_question_outside_fn() {
         ("x = _", "E0215"),
     ];
     for (src, want) in cases {
-        // `core_of` keeps the last value, as the REPL does: a `for` there
-        // is a `map`, not a discarded one.
         let opts = Options {
             keep_value: true,
             ..Options::default()
@@ -1020,7 +1022,7 @@ fn import_errors() {
         ("import fs\nfs = 1", "E0238"),
         ("import fs\nfn fs() = 1", "E0238"),
         ("import fs\nfn f(fs) = fs", "E0238"),
-        ("import fs\nxs = for fs in [1]: fs ;;\nprint(xs)", "E0238"),
+        ("import fs\nfor fs in [1]: print(fs) ;;", "E0238"),
         ("import fs\nmatch 1: fs => fs ;;", "E0238"),
         ("fn f():\n  import fs\n  1\n;;", "E0311"),
         ("import \"./lib/x\" (a)\na = 2", "E0238"), // listed names are constants (plan decision 4)
@@ -1184,7 +1186,7 @@ fn unused_and_hiding_names() {
         ("fn f(_a) = 1", &[]),
         ("fn f(a, b = a) = b", &[]), // read by a later default
         ("f = x => 1\nprint(f)", &["E0239:x"]),
-        ("print(for x in [1]: 2 ;;)", &["E0239:x"]),
+        ("for x in [1]: print(2) ;;", &["E0239:x"]),
         ("x = 1", &[]), // a public top-level name is the file's interface (D86)
         ("if true:\n  y = 1\n;;", &["E0239:y"]), // a block's name at the top level is a local
         ("_x = 1", &[]),
@@ -1199,7 +1201,7 @@ fn unused_and_hiding_names() {
         ("fn f(v) = match v: map => map ;;", &[]),
         ("fn f(v) = match v: v => v ;;", &["E0238:v"]),
         ("fn f(v) = map([1], v => v)", &["E0238:v"]),
-        ("fn f(v) = for v in [1]: v ;;", &["E0238:v"]),
+        ("fn f(v): for v in [1]: print(v) ;;; nil ;;", &["E0238:v"]),
         ("fn g() = 1\nfn f(g) = g", &["E0238:g"]),
         ("fn g() = 1\nfn f():\n  g = 2\n  g\n;;", &["E0238:g"]),
         ("c = 1\nfn f():\n  c = 2\n  c\n;;\nprint(c)", &["E0238:c"]),
@@ -1214,7 +1216,10 @@ fn unused_and_hiding_names() {
         ("fn f():\n  x = 1\n  h = () => x\n  h()\n;;", &[]), // a lambda's read counts
         ("x = 1\ntest \"t\":\n  assert x == 1\n;;", &[]),
         ("x = 1\nfn f() = x", &[]), // read by a top-level fn
-        ("fn f(xs) = for (a, b) in xs: a ;;", &["E0239:b"]),
+        (
+            "fn f(xs): for (a, b) in xs: print(a) ;;; nil ;;",
+            &["E0239:b"],
+        ),
         ("fn f(v):\n  {a, b} = v\n  a\n;;", &["E0239:b"]),
         ("fn f(v) = match v: Ok(x) | Err(x) => 1 ;;", &["E0239:x"]),
         ("fn f(v) = match v: Ok(x) | Err(x) => x ;;", &[]),
@@ -1296,8 +1301,18 @@ fn values_used_must_not_be_nil() {
         ("fn f(a = if true: 1 ;;) = a", &["E0223"]),
         ("fn f() = if true: 1 ;;", &["E0223"]),
         ("f = x => if x: 1 ;;", &["E0223"]),
-        ("ys = for x in [1]: if x: 1 ;; ;;", &["E0223"]),
-        ("print(for x in [1]: if x: 1 ;; ;;)", &["E0223"]),
+        // a `for` body's value is used by nobody (D174)
+        ("for x in [1]: if x: print(1) ;; ;;", &[]),
+        // a `for` is a statement: a block that is a value cannot end with it
+        ("fn f(xs): for x in xs: print(x) ;; ;;", &["E0224"]),
+        ("f = fn(xs): for x in xs: print(x) ;; ;;", &["E0224"]),
+        (
+            "x = if true: for y in [1]: print(y) ;; else: 2 ;;",
+            &["E0224"],
+        ),
+        ("x = match 1: _ => for y in [1]: print(y) ;; ;;", &["E0224"]),
+        ("fn f(xs):\n  for x in xs: print(x) ;;\n  nil\n;;", &[]),
+        ("if true: for y in [1]: print(y) ;; ;;", &[]),
         // A block-bodied function's last item is its value.
         ("fn f():\n  if true: 1 ;;\n;;", &["E0223"]),
         ("f = fn(x): if x: 1 ;; ;;", &["E0223"]),
@@ -1308,7 +1323,8 @@ fn values_used_must_not_be_nil() {
         // Nobody uses the value.
         ("if true: print(1) ;;\n1", &[]),
         ("for x in [1]: if x: print(1) ;; ;;\n1", &[]),
-        ("for x in [1]: if x: 1 ;; ;;", &[]), // the REPL's last value
+        // the REPL's last item: a `for` body's value is discarded there too
+        ("for x in [1]: if x: 1 ;; ;;", &["E0234"]),
         (
             "x = if true:\n  if false: print(1) ;;\n  2\nelse:\n  3\n;;",
             &[],
@@ -1372,10 +1388,10 @@ fn values_used_must_not_be_nil() {
             1,
         ),
         (
-            "x = [for i in [1]: _ = i ;;]",
-            "ends with an assignment to `_`",
-            20,
-            1,
+            "fn f(): for i in [1]: print(i) ;; ;;",
+            "ends with a `for`",
+            9,
+            3,
         ),
         ("x = if false: 1 else: ;;", "is empty", 17, 1),
         // an empty arm is an empty block (D121)
@@ -1517,9 +1533,8 @@ fn binding_a_visible_name_again_is_one_error() {
     ];
     for (src, note, help) in cases {
         let (_, errs) = resolve_with(src, &["print"], &m5_opts(false));
-        // (`core_of` keeps the file's last item, so a `for` that ends
-        // the file is a `map` whose value is dropped here: E0234, and
-        // E0224 for a body that ends in an assignment)
+        // (a body that only computes is E0234, one that ends in an
+        // assignment E0224)
         let errs: Vec<Diag> = errs
             .into_iter()
             .filter(|e| e.code != "E0234" && e.code != "E0224")
@@ -1702,7 +1717,7 @@ fn question_in_a_lambda_given_to_pmap() {
         let (_, errs) = resolve_with(src, M4_PRELUDE, &opts);
         assert_eq!(first_code(&not_hiding(&errs)), want, "{src:?}: {errs:?}");
     }
-    let (_, errs) = resolve_with("fn h(ys) = for x in ys: x? ;;", M4_PRELUDE, &opts);
+    let (_, errs) = resolve_with("fn h(ys): for x in ys: x? ;;; nil ;;", M4_PRELUDE, &opts);
     assert_eq!(
         crate::diag::message(&errs[0].code, &errs[0].args),
         "`?` inside a `for` body"
@@ -1715,7 +1730,11 @@ fn question_in_a_lambda_given_to_pmap() {
             .contains("lambda"),
         "{errs:?}"
     );
-    let (_, errs) = resolve_with("fn h(ys) = for x in ys: return x ;;", M4_PRELUDE, &opts);
+    let (_, errs) = resolve_with(
+        "fn h(ys): for x in ys: return x ;;; nil ;;",
+        M4_PRELUDE,
+        &opts,
+    );
     assert_eq!(
         crate::diag::message(&errs[0].code, &errs[0].args),
         "`return` inside a `for` body"
@@ -1857,7 +1876,7 @@ fn pure_calls_inside_discarded_values() {
         let mut sm = SourceMap::new();
         let f = sm.add("t.fung", src);
         let (toks, _) = lex(f, src).unwrap();
-        let core = desugar(&parse(&toks).unwrap(), false).unwrap();
+        let core = desugar(&parse(&toks).unwrap()).unwrap();
         match resolve(&core, &prelude(), &Options::default()) {
             Ok(_) => Vec::new(),
             Err(es) => es,
@@ -2452,8 +2471,6 @@ fn names_bound_to_a_function_are_checked() {
         // a top-level fn calls a constant bound to a function
         ("fn h() = f(1, 2)\nf = x => x\nprint(h)", "E0402"),
         ("f = x => x\ng = () => f(1, 2)\nprint(g)", "E0402"),
-        // destructured from a literal
-        ("(f, g) = (x => x, len)\nprint(f(1, 2), g)", "E0402"),
         // the purity of what it names (E0234)
         ("s = len\ns([1])\nprint(1)", "E0234"),
         ("fn h():\n  s = len\n  s([1])\n  1\n;;\nprint(h)", "E0234"),
@@ -2471,6 +2488,18 @@ fn names_bound_to_a_function_are_checked() {
         ),
         ("fn pick() = x => x\nf = pick()\nprint(f(1, 2))", ""),
         ("fn h(f) = f(1, 2)\nprint(h)", ""),
+        // only a direct binding `name = function` is followed (D178): a
+        // name a pattern takes out of a value is checked when called,
+        // whatever the pattern (a tuple, a list, a map, a tag)
+        ("(f, g) = (x => x, len)\nprint(f(1, 2), g)", ""),
+        ("[f, g] = [x => x, len]\nprint(f(1, 2), g)", ""),
+        ("{f} = {f: x => x}\nprint(f(1, 2))", ""),
+        ("Ok(f) = Ok(x => x)\nprint(f(1, 2))", ""),
+        ("(s, n) = (len, 2)\ns([1])\nprint(n)", ""),
+        (
+            "fn h():\n  (f, g) = (x => x, len)\n  f(1, 2) + g\n;;\nprint(h)",
+            "",
+        ),
     ];
     for (src, want) in cases {
         let (_, errs) = resolve_with(src, &["print", "len"], &Options::default());
@@ -2605,6 +2634,178 @@ fn literals_against_annotations_are_checked() {
     );
 }
 
+/// D176: a literal at the end of a branch is a literal written where
+/// the expression stands. What a literal's type settles is checked
+/// through the ends of `if`, `match`, `then … else`, and the right side
+/// of `??`, `and`, `or`: where a value is returned, passed or given as a
+/// default, as an operand and as a piece of interpolated text. Only what
+/// is an error whenever that branch runs; a name is not followed (D164).
+#[test]
+fn literals_at_branch_ends_are_checked() {
+    let cases: &[(&str, &[&str])] = &[
+        // returned
+        ("fn f(a) -> int = a ?? \"x\"\nprint(f)", &["E0404"]),
+        ("fn f(a) -> int = a and true\nprint(f)", &["E0404"]),
+        ("fn f(a) -> int = a or false\nprint(f)", &["E0404"]),
+        (
+            "fn f(a, c) -> int = a ?? (c then 1 else \"x\")\nprint(f)",
+            &["E0404"],
+        ),
+        (
+            "fn f(a, c) -> int:\n  return a ?? (c then nil else \"x\")\n;;\nprint(f)",
+            &["E0404", "E0404"],
+        ),
+        // passed
+        (
+            "fn g(a: int) = a\nfn h(c) = g(c then 1 else \"x\")\nprint(h)",
+            &["E0403"],
+        ),
+        (
+            "fn g(a: int) = a\nfn h(c) = g(c ?? \"x\")\nprint(h)",
+            &["E0403"],
+        ),
+        (
+            "fn g(a: int) = a\nfn h(c) = g(a: c ?? \"x\")\nprint(h)",
+            &["E0403"],
+        ),
+        (
+            "fn g(a: int) = a\nfn h(c) = g(if c: 1 else: \"x\" ;;)\nprint(h)",
+            &["E0403"],
+        ),
+        (
+            "fn g(a: int) = a\nfn h(c) = g(match c: 1 => 2; _ => nil ;;)\nprint(h)",
+            &["E0403"],
+        ),
+        (
+            "fn g(a: bool) = a\nfn h(c) = g(c and 1)\nprint(h)",
+            &["E0505"],
+        ),
+        // a default
+        ("fn f(a: int = nil ?? \"x\") = a\nprint(f)", &["E0403"]),
+        // a partial application keeps what is written there (SP109)
+        (
+            "fn add(a: int, b: int) = a + b\ninc = add(\"1\", _)\nprint(inc)",
+            &["E0403"],
+        ),
+        (
+            "fn add(a: int, b: int) = a + b\ninc = add(_, b: \"1\")\nprint(inc)",
+            &["E0403"],
+        ),
+        (
+            "fn add(a: int, b: int) = a + b\nfn h(c) = add(_, c ?? \"1\")\nprint(h)",
+            &["E0403"],
+        ),
+        // an operand
+        ("fn f(c) = (c then 1 else \"a\") + 2\nprint(f)", &["E0501"]),
+        ("fn f(c) = 2 - (c ?? \"a\")\nprint(f)", &["E0501"]),
+        ("fn f(c) = -(c ?? \"a\")\nprint(f)", &["E0506"]),
+        ("fn f(c) = not (c then 1 else true)\nprint(f)", &["E0505"]),
+        ("fn f(c) = if c ?? 1: 2 else: 3 ;;\nprint(f)", &["E0505"]),
+        ("fn f(c) = (c ?? 1) then 2 else 3\nprint(f)", &["E0505"]),
+        (
+            "fn f(a, c) = a and (c then 1 else true)\nprint(f)",
+            &["E0505"],
+        ),
+        (
+            "fn f(a, c) = (c then 1 else true) or a\nprint(f)",
+            &["E0505"],
+        ),
+        (
+            "fn f(c):\n  assert c then 1 else true\n  nil\n;;\nprint(f)",
+            &["E0505"],
+        ),
+        ("fn f(c) = (c then 1 else [2])[0]\nprint(f)", &["E0509"]),
+        ("fn f(c) = [1, 2][c ?? \"a\"]\nprint(f)", &["E0509"]),
+        ("fn f(c) = (c then 1 else {a: 2}).a\nprint(f)", &["E0509"]),
+        ("fn f(c) = [1, 2][(c ?? \"a\")..]\nprint(f)", &["E0509"]),
+        ("fn f(c) = 1..(c ?? \"a\")\nprint(f)", &["E0501"]),
+        ("fn f(c) = 1 in (c ?? 2)\nprint(f)", &["E0512"]),
+        ("fn f(c) = (c then 1 else Ok(2))!\nprint(f)", &["E0605"]),
+        ("fn f(c) = (c then 1 else print)(2)\nprint(f)", &["E0401"]),
+        ("fn f(c) = print(...(c ?? 1))\nprint(f)", &["E0506"]),
+        // a piece of interpolated text (E0519, as the run words it)
+        ("x = \"p=${nil}\"\nprint(x)", &["E0519"]),
+        ("x = \"p=${Ok(1)}\"\nprint(x)", &["E0519"]),
+        ("x = \"p=${Err(1)}\"\nprint(x)", &["E0519"]),
+        ("x = \"p=${y => y}\"\nprint(x)", &["E0519"]),
+        ("fn f(c) = \"v=${c then 1 else nil}\"\nprint(f)", &["E0519"]),
+        ("fn f(c) = \"v=${c ?? nil}\"\nprint(f)", &["E0519"]),
+        // `??` after what is never nil: every end is a literal that is
+        // not nil or a result
+        ("fn f(c) = (c then 1 else 2) ?? 0\nprint(f)", &["E0243"]),
+        (
+            "fn f(c) = (match c: 1 => \"a\"; _ => 2 ;;) ?? 0\nprint(f)",
+            &["E0243"],
+        ),
+        // what stays right: one end is no literal, or may be nil
+        ("fn f(c, x) = (c then 1 else x) ?? 0\nprint(f)", &[]),
+        ("fn f(c) = (c then 1 else nil) ?? 0\nprint(f)", &[]),
+        ("fn f(c) = (c then 1 else Ok(2)) ?? 0\nprint(f)", &[]),
+        ("fn f(c, x) = ((x ?? 1) ?? 2) + c\nprint(f)", &[]),
+        // both operands branch: the wrong pair may never meet
+        (
+            "fn f(c) = (c then 1 else \"a\") + (c then 2 else \"b\")\nprint(f)",
+            &[],
+        ),
+        // a name is not followed (D164)
+        (
+            "fn f(c) = c then 1 else \"a\"\nfn g(c) = f(c) + 2\nprint(g)",
+            &[],
+        ),
+        (
+            "fn g(a: int) = a\nfn h(c):\n  v = c ?? \"x\"\n  g(v)\n;;\nprint(h)",
+            &[],
+        ),
+        // what the type takes
+        ("fn f(a) -> int = a ?? 10\nprint(f)", &[]),
+        ("fn f(a) -> bool = a and true\nprint(f)", &[]),
+        (
+            "fn f(c) = \"v=${c then 1 else 2.5} ${[1, nil]}\"\nprint(f)",
+            &[],
+        ),
+        ("fn f(c) = (c then 1 else 2.5) + 2\nprint(f)", &[]),
+        (
+            "fn g(a: int | nil) = a\nfn h(c) = g(c then 1 else nil)\nprint(h)",
+            &[],
+        ),
+        // the left of `??` is never nil: one error, not one more for
+        // the right side nothing reaches
+        ("fn f() -> int = 1 ?? \"x\"\nprint(f)", &["E0243"]),
+        ("fn g(a: int) = a\nprint(g(1 ?? \"x\"))", &["E0243"]),
+    ];
+    for (src, want) in cases {
+        let (_, errs) = resolve_with(src, &["print", "map"], &Options::default());
+        assert_eq!(codes(&errs), *want, "{src}: {errs:?}");
+    }
+    // where each error points, and the run's wording
+    let (_, errs) = resolve_with(
+        "fn g(a: int) = a\nfn h(c) = g(c then 1 else \"x\")\nx = \"p=${h(1) ?? nil}\"\nprint(x)",
+        &["print"],
+        &Options::default(),
+    );
+    let got: Vec<(u32, u32, String)> = errs
+        .iter()
+        .map(|e| {
+            (
+                e.pos.line,
+                e.pos.col,
+                crate::diag::message(&e.code, &e.args),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (2, 27, "argument `a` must be int, got str".to_string()),
+            (
+                3,
+                18,
+                "`nil` in string interpolation: it is not put into text silently".to_string()
+            ),
+        ]
+    );
+}
+
 /// D112: an arm (or an alternative) that an earlier arm without a guard
 /// covers never runs: E0235 for the arm, E0241 for one alternative.
 /// A pattern covers another when every value the other matches it
@@ -2688,7 +2889,7 @@ fn prelude_names_can_be_shadowed_for_the_whole_block() {
         "fn f(s):\n  lines = split(s, \"\\n\")\n  lines\n;;",
         "fn _g(s, len = 1) = [s, len]",
         "fn f(v) = match v: map => map ;;",
-        "fn f(xs) = for len in xs: len ;;",
+        "fn f(xs): for len in xs: print(len) ;;; nil ;;",
         "fn f():\n  fn lines(s) = s\n  lines(1)\n;;",
         "fn _lines(s) = s\nfn map(xs) = xs",
         "fn f(v) = map([1], len => len + v)",
@@ -2812,7 +3013,6 @@ fn effect_free_functions_are_known_from_their_bodies() {
         // a parameter called inside a lambda or a `for` body counts as
         // one called in the body itself (D169)
         "fn each_of(xs, f) = map(xs, x => f(x))\neach_of([1], x => x)\nprint(1)",
-        "fn total(xs, f) = sum(for x in xs: f(x) ;;)\ntotal([1], x => x)\nprint(1)",
         "fn deep(xs, f) = map(xs, x => map([x], y => f(y)))\ndeep([1], x => x)\nprint(1)",
         "fn twice(f, g) = map([1], x => f(g(x)))\ntwice(x => x, x => x)\nprint(1)",
         "fn via(xs, f):\n  fn step(x) = f(x)\n  map(xs, step)\n;;\nvia([1], x => x)\nprint(1)",
@@ -2829,7 +3029,6 @@ fn effect_free_functions_are_known_from_their_bodies() {
         "fn num(s) = parse_int(s)!\nnum(\"1\")",
         "iterate(1, x => print(x), 3)",
         "fn each_of(xs, f) = map(xs, x => f(x))\neach_of([1], print)",
-        "fn total(xs, f) = sum(for x in xs: f(x) ;;)\ntotal([1], print)",
         "fn deep(xs, f) = map(xs, x => map([x], y => f(y)))\ndeep([1], print)",
         "fn twice(f, g) = map([1], x => f(g(x)))\ntwice(x => x, print)",
         // the lambda's own parameter is called with values not known
@@ -2840,6 +3039,90 @@ fn effect_free_functions_are_known_from_their_bodies() {
     ] {
         assert_eq!(code(src), [] as [&str; 0], "{src}");
     }
+}
+
+/// D175: the builtins that run a function they are given for what it
+/// does (`each`, `scope`, `timeout`, `with`, `supervise`) follow the rule
+/// `map` follows: given functions with no effect, the call has none, and
+/// as a statement it is E0234. A `for` is a statement `each` (D174), so
+/// one whose body has no effect is E0234 too. The parameters a builtin
+/// calls are those typed `fn`, whatever their names.
+#[test]
+fn passes_for_an_effect_need_a_function_with_one() {
+    let pre = prelude();
+    let pre: Vec<&str> = pre.iter().map(String::as_str).collect();
+    let run = |src: &str| {
+        let (_, errs) = resolve_with(src, &pre, &Options::default());
+        errs
+    };
+    for src in [
+        "each([1], x => x * 2)\nprint(1)",
+        "each([\" a\"], trim)\nprint(1)",
+        "scope(_s => 1)\nprint(1)",
+        "timeout(() => 1 + 1, 1s)\nprint(1)",
+        "with(() => 1, x => x, _x => 2)\nprint(1)",
+        "supervise(_s => 1, _e => 2)\nprint(1)",
+        "fn work(i) = i * 2\nfor i in 0..3: _ = work(i) ;;\nprint(1)",
+        "(_tx, rx) = channel()\nfor _ in rx: ;;\nprint(1)",
+        // a function that only passes over a list with what it is given
+        "fn total(xs, f):\n  for x in xs: f(x) ;;\n  nil\n;;\ntotal([1], x => x)\nprint(1)",
+    ] {
+        assert_eq!(codes(&run(src)), ["E0234"], "{src}");
+    }
+    for src in [
+        "each([1], x => print(x))",
+        "each([1], print)",
+        "for x in [1]: print(x) ;;",
+        "scope(s => spawn(s, () => 1))",
+        "timeout(() => print(1), 1s)",
+        // any of the functions given may be the one with the effect
+        "with(() => print(1), x => x, _x => 2)",
+        "with(() => 1, x => x, _x => print(2))",
+        "supervise(_s => 1, e => print(e))",
+        "fn total(xs, f):\n  for x in xs: f(x) ;;\n  nil\n;;\ntotal([1], print)",
+        // used, the value is what the call is for
+        "_ = each([1], x => x * 2)",
+        "print(timeout(() => 1 + 1, 1s))",
+    ] {
+        assert_eq!(codes(&run(src)), [] as [&str; 0], "{src}");
+    }
+    // one mistake is one error: a body that is an error already is not
+    // also a `for` with no effect
+    for (src, want) in [
+        ("for x in [1]: x * 2 ;;\nprint(1)", "E0234"),
+        ("fn f(xs):\n  for x in xs: return x ;;\n  nil\n;;", "E0237"),
+        ("for x in [1]: nope ;;\nprint(1)", "E0204"),
+        ("each([1], x => nope)\nprint(1)", "E0204"),
+    ] {
+        let errs = run(src);
+        let errs: Vec<_> = errs.iter().filter(|e| e.code != "E0239").collect();
+        assert_eq!(errs.len(), 1, "{src}: {errs:?}");
+        assert_eq!(errs[0].code, want, "{src}");
+    }
+    // the error says what is wrong where it is
+    let errs = run("for i in 0..3: _ = i * 2 ;;\nprint(1)");
+    assert_eq!(
+        crate::diag::message(&errs[0].code, &errs[0].args),
+        "what this `for` computes is computed and discarded"
+    );
+    assert_eq!((errs[0].pos.line, errs[0].pos.col, errs[0].len), (1, 1, 3));
+    assert_eq!(
+        errs[0].help.as_deref(),
+        Some(
+            "the body of this `for` has no effect, so the `for` does nothing: a body does something (it prints, sends, writes); build a list with `map`"
+        )
+    );
+    let errs = run("each([1], x => x * 2)\nprint(1)");
+    assert_eq!(
+        crate::diag::message(&errs[0].code, &errs[0].args),
+        "the result of `each(…)` is computed and discarded"
+    );
+    assert_eq!(
+        errs[0].help.as_deref(),
+        Some(
+            "the function given to `each` has no effect, so this call has none: use its result, or give it a function that does something"
+        )
+    );
 }
 
 /// FE85: a call whose arguments are wrong is that error alone, also
@@ -2866,11 +3149,11 @@ fn a_discarded_pure_call_reports_one_thing() {
     );
 }
 
-/// E0234's help for a function that calls a function it is given points
-/// at `each` or a `for` statement, for a function of the same file as for
-/// `map` (its summary is worked out from its body, D141).
+/// E0234's help for a function that calls a function it is given says
+/// that the function given has no effect, for a function of the same file
+/// as for `map` (its summary is worked out from its body, D141).
 #[test]
-fn a_higher_order_function_of_the_file_gets_the_each_help() {
+fn a_higher_order_function_of_the_file_gets_the_help_of_map() {
     let pre = prelude();
     let pre: Vec<&str> = pre.iter().map(String::as_str).collect();
     let (_, errs) = resolve_with(
@@ -2879,13 +3162,16 @@ fn a_higher_order_function_of_the_file_gets_the_each_help() {
         &Options::default(),
     );
     assert_eq!(codes(&errs), ["E0234"]);
-    assert!(help(&errs[0]).contains("`each`"), "{errs:?}");
+    assert!(
+        help(&errs[0]).contains("the function given to `apply`"),
+        "{errs:?}"
+    );
     let (_, errs) = resolve_with(
         "fn double(n) = n * 2\ndouble(1)\nprint(1)",
         &pre,
         &Options::default(),
     );
-    assert!(!help(&errs[0]).contains("`each`"), "{errs:?}");
+    assert!(!help(&errs[0]).contains("the function given"), "{errs:?}");
 }
 
 /// D163: a prelude name a block binds is the prelude function outside
@@ -2984,5 +3270,208 @@ fn a_negative_literal_is_a_literal() {
         } else {
             assert_eq!(got, [want], "{src}: {errs:?}");
         }
+    }
+}
+
+/// The first earlier pattern that covers a pattern is found by its
+/// literal parts (FE88), and is the one that asking every earlier
+/// pattern finds: over every pair of a few hundred patterns built from
+/// literals, names, alternatives and each shape, nested once.
+#[test]
+fn the_first_cover_is_found_as_by_asking_each() {
+    let atoms = [
+        "1", "2", "1.0", "\"a\"", "nil", "'k", "_", "x", "1 | 2", "1 | 1",
+    ];
+    // `_` and a name cover everything: they come last
+    let mut pats: Vec<String> = Vec::new();
+    for a in atoms {
+        pats.extend([
+            format!("[{a}]"),
+            format!("[{a}, ...r]"),
+            format!("{{k: {a}}}"),
+            format!("{{k: {a}, ...}}"),
+            format!("T({a})"),
+            format!("U({a})"),
+            format!("(({a}, 1), y)"),
+            format!("(y, [{a}, 2])"),
+            format!("(y, {{j: ({a}, _)}})"),
+        ]);
+        for b in atoms {
+            pats.extend([
+                format!("({a}, {b})"),
+                format!("[{a}, {b}]"),
+                format!("[{a}, {b}, ...r]"),
+                format!("{{k: {a}, j: {b}}}"),
+                format!("T({a}, {b})"),
+            ]);
+        }
+    }
+    pats.extend(
+        [
+            "[]",
+            "[...r]",
+            "{}",
+            "{...}",
+            "(1, x) | (2, x)",
+            "(1, 2) | (1, 3)",
+            "((1, 1), y) | ((2, 1), y)",
+            "[1] | [1, 2]",
+            "T(1) | U(1)",
+            "(x, y)",
+            "(_, _, _)",
+        ]
+        .map(String::from),
+    );
+    pats.extend(
+        atoms
+            .iter()
+            .filter(|a| !matches!(**a, "_" | "x"))
+            .map(|a| a.to_string()),
+    );
+    pats.extend(["x", "_"].map(String::from));
+    let arms: Vec<String> = pats.iter().map(|p| format!("  {p} => 0")).collect();
+    let core = core_of(&format!("v = match 0:\n{}\n;;", arms.join("\n")));
+    fn find(n: &Node) -> Option<&Node> {
+        if n.head == Head::Match {
+            return Some(n);
+        }
+        n.kids.iter().find_map(find)
+    }
+    let m = find(&core).unwrap();
+    let mut nodes: Vec<&Node> = m.kids[1..].iter().map(|arm| &arm.kids[0]).collect();
+    assert_eq!(nodes.len(), pats.len());
+    // in the order written, and backwards (the general ones first)
+    let mut covered = 0;
+    for _ in 0..2 {
+        let (found, asked) = pattern::first_covers(&nodes);
+        for (i, p) in nodes.iter().enumerate() {
+            assert_eq!(
+                found[i].map(|j| nodes[j].to_string()),
+                asked[i].map(|j| nodes[j].to_string()),
+                "the first cover of `{p}`"
+            );
+        }
+        covered += asked.iter().flatten().count();
+        nodes.pop();
+        nodes.pop();
+        nodes.reverse();
+    }
+    // the shapes cover each other: the cases are not all `None`
+    assert!(covered > 300, "{covered}");
+}
+
+/// A name read above the line that binds it is E0204 with that line
+/// (FE89): in the block that binds it, in a block inside it, and in a
+/// function made before it. The statement that binds a name does not
+/// bind it "later" for its own right side.
+#[test]
+fn a_name_read_above_its_binding_says_where_it_is_bound() {
+    let below = |name: &str, line: u32| {
+        format!(
+            "`{name}` is bound on line {line}, below this line: a name exists from the line that binds it; read it after that line"
+        )
+    };
+    let made_before = |name: &str, line: u32| {
+        format!(
+            "`{name}` is bound on line {line}, after this function is made: a lambda or a function made in a block copies only the names that exist when it is made; bind `{name}` first, or pass it as an argument"
+        )
+    };
+    for (src, want) in [
+        ("print(total)\ntotal = 1\nprint(total)", below("total", 2)),
+        (
+            "fn outer():\n  print(later)\n  later = 1\n  later\n;;\nprint(outer())",
+            below("later", 3),
+        ),
+        (
+            "fn outer(c):\n  if c:\n    print(later)\n  ;;\n  later = 1\n  later\n;;\nprint(outer(true))",
+            below("later", 5),
+        ),
+        (
+            "fn outer():\n  f = () => later\n  later = 1\n  f() + later\n;;\nprint(outer())",
+            made_before("later", 3),
+        ),
+        (
+            "fn outer():\n  (a, later) = (1, 2)\n  a + later\n;;\nfn other():\n  print(later2)\n  (_a, later2) = (1, 2)\n  later2\n;;\nprint(outer(), other())",
+            below("later2", 7),
+        ),
+    ] {
+        let (_, errs) = res(src);
+        assert_eq!(codes(&errs), ["E0204"], "{src}");
+        assert_eq!(help(&errs[0]), want, "{src}");
+    }
+    // its own right side: not "below this line"
+    let (_, errs) = res("fn f():\n  total = total + 1\n  total\n;;\nprint(f())");
+    assert_eq!(codes(&errs), ["E0204"]);
+    assert!(
+        !help(&errs[0]).contains("is bound on line"),
+        "{:?}",
+        errs[0]
+    );
+    // a lambda that calls itself keeps its own help
+    let (_, errs) = res("fn f():\n  g = n => g(n)\n  g\n;;\nprint(f())");
+    assert!(
+        help(&errs[0]).contains("cannot call itself"),
+        "{:?}",
+        errs[0]
+    );
+}
+
+/// E0118's help does not advise parentheses, which are an error too
+/// (`(a..b)..c` is E0501), and E0235's says to move the arm up when the
+/// arm before it is the wider one (FE89).
+#[test]
+fn helps_that_lead_somewhere() {
+    assert_eq!(
+        crate::diag::catalog::entry("E0118").unwrap().help,
+        "`..` does not chain: a range has one start and one end"
+    );
+    let (_, errs) = res(
+        "fn route(m, p) = match (m, p):\n  (method, path) => \"${method} ${path}\"\n  (\"GET\", \"/health\") => \"ok\"\n;;\nprint(route(\"GET\", \"/\"))",
+    );
+    assert_eq!(codes(&errs), ["E0235"]);
+    assert_eq!(
+        help(&errs[0]),
+        "move this arm above line 2: the arm there matches everything this one does and more, so the narrower one goes first"
+    );
+    for src in [
+        "x = match 1: 1 => 1; 1 => 2; _ => 3 ;;",
+        "x = match (1, 2): (a, _) => a; (b, _) => b ;;",
+    ] {
+        let (_, errs) = res(src);
+        assert_eq!(codes(&errs), ["E0235"], "{src}");
+        assert_eq!(
+            help(&errs[0]),
+            "remove one of the two arms, or join their bodies in one",
+            "{src}"
+        );
+    }
+}
+
+/// The right side of `??` is a branch only when the left can be nil or
+/// an `Err`: after a left side that every end shows is neither, nothing
+/// reaches the right, so a literal there is not checked (D176). One
+/// mistake is one error: the E0243 of the `??`.
+#[test]
+fn the_right_of_a_coalesce_nothing_reaches_is_not_checked() {
+    for body in [
+        "fi((c then 1 else 2) ?? \"x\")",
+        "1 + ((c then 1 else 2) ?? \"x\")",
+        "\"v${(c then 1 else 2) ?? nil}\"",
+        "fi(1 ?? \"x\")",
+    ] {
+        let src = format!("fn fi(a: int) = a\nfn g(c) = {body}\nprint(g(true), fi(1))");
+        let (_, errs) = res(&src);
+        assert_eq!(codes(&errs), ["E0243"], "{src}");
+    }
+    let (_, errs) = res("fn g(c) -> int = (c then 1 else 2) ?? \"x\"\nprint(g(true))");
+    assert_eq!(codes(&errs), ["E0243"]);
+    // an `Ok` is never nil either: the right side is never used
+    let (_, errs) = res("fn fi(a: int) = a\nprint(fi(Ok(1) ?? \"x\"))");
+    assert_eq!(codes(&errs), [] as [&str; 0]);
+    // a left side that can be nil or an `Err` leaves the right a branch
+    for left in ["(c then 1 else nil)", "(c then Ok(1) else Err('no))", "nil"] {
+        let src = format!("fn fi(a: int) = a\nfn g(c) = fi({left} ?? \"x\")\nprint(g(true))");
+        let (_, errs) = res(&src);
+        assert_eq!(codes(&errs), ["E0403"], "{src}");
     }
 }

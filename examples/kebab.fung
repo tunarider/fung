@@ -4,7 +4,7 @@ import path
 # Lowercase, keep letters and digits, turn everything else into "-",
 # squeeze repeats, trim the ends.
 fn kebab(name):
-  kept = for c in chars(lower(name)): c in "abcdefghijklmnopqrstuvwxyz0123456789" then c else "-" ;;
+  kept = map(chars(lower(name)), c => c in "abcdefghijklmnopqrstuvwxyz0123456789" then c else "-")
   join(kept) |> split("-") |> filter(p => p != "") |> join("-")
 ;;
 

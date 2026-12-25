@@ -1,0 +1,10 @@
+# An argument that is not of its parameter's type stops at the call that
+# gave it, also a tail call (VM61).
+fn area(w: num, h: num) = w * h
+
+fn report(shape) = area(shape.w, shape.h)
+
+print(report({w: 2, h: 3}))
+# expect: 6
+print(report({w: 2, h: "3"}))
+# expect-error: E0403

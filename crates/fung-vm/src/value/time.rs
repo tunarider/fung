@@ -259,5 +259,5 @@ pub(super) fn sub_time_dur(t: &Time, d: i64) -> Result<Value, Diag> {
 
 /// `time - time` → dur: an overflow when the difference does not fit.
 pub(super) fn sub_times(a: &Time, b: &Time) -> Result<Value, Diag> {
-    Ok(Value::Dur(a.sub(b).ok_or_else(overflow)?))
+    super::dur::fit(a.sub(b))
 }

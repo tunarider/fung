@@ -166,7 +166,7 @@ impl Task<'_> {
         }
         st.loading = true;
         let proto = st.proto.clone().ok_or_else(not_registered)?;
-        let globals = self.world.new_globals(proto.global_names.len());
+        let globals = self.world.new_globals(&proto.global_names);
         let base = self.fiber.stack.len();
         self.fiber.stack.resize(base + proto.num_locals, None);
         self.fiber

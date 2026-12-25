@@ -53,6 +53,8 @@ impl<'a> Parser<'a> {
             Kind::KwType => return self.type_alias(),
             Kind::KwImport => return self.import_stmt(),
             Kind::KwTest => return self.test_block(),
+            // `for` is a statement and has no value (D174)
+            Kind::KwFor => return self.for_stmt(),
             Kind::KwAssert => {
                 self.next();
                 if self.at(Kind::Eof)
@@ -378,11 +380,12 @@ impl<'a> Parser<'a> {
 
 /// Whether running statement `n` never goes on to the next one (D111): a
 /// `return`, or an `if` with `else`, a `match` or a `then … else` whose
-/// every branch ends in such a statement. A call never counts, whatever it
-/// calls (`fail`, `exit` are functions like any other).
+/// every branch ends in such a statement, in parentheses or not (D177). A
+/// call never counts, whatever it calls (`fail`, `exit` are functions like
+/// any other).
 pub(super) fn never_completes(n: &Node) -> bool {
     match n.head {
-        Head::Return => !n.paren,
+        Head::Return => true,
         Head::Block => n.kids.last().is_some_and(never_completes),
         Head::If => {
             n.kids.len() == 3

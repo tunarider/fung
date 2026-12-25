@@ -105,6 +105,7 @@ print(check_port(70000))
 
 - `use`나 `release`의 런타임 에러는 그대로 난다(둘 다면 `use`의 에러에 `release`의 것이 붙는다).
 - `release`가 `Err`를 돌려주면 E0606.
+- 효과 없는 함수만 넘긴 호출은 결과를 계산할 뿐이라, 문장으로 쓰면 컴파일 에러 E0234다([블록](../language/blocks.html)).
 
 #### 예제
 

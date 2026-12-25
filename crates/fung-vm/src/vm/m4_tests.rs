@@ -91,13 +91,10 @@ fn collections_run() {
             "3 [2, 4, 6] 3\n",
         ),
         (
-            "print(for x in [1, 2]: x * 10 ;;, for i in 0..3: i ;;)",
-            "[10, 20] [0, 1, 2]\n",
+            "for x in [1, 2]: print(x * 10) ;;\nfor i in 0..2: print(i) ;;",
+            "10\n20\n0\n1\n",
         ),
-        (
-            "print(for (k, v) in [(1, 2), (3, 4)]: k + v ;;)",
-            "[3, 7]\n",
-        ),
+        ("for (k, v) in [(1, 2), (3, 4)]: print(k + v) ;;", "3\n7\n"),
         (
             "fn count(...xs) = len(xs)\nprint(count(), count(1, 2, 3))",
             "0 3\n",
@@ -154,10 +151,7 @@ fn review_fixes() {
             "xs = [1, 2, 3]\ni = nil\nprint(xs[i ?? 0], xs[true then 1 else 2])",
             "1 2\n",
         ),
-        (
-            "a = 1\nprint(for (p, q) in [(2, 3)]: p + q ;;, a)",
-            "[5] 1\n",
-        ),
+        ("a = 1\nfor (p, q) in [(2, 3)]: print(p + q, a) ;;", "5 1\n"),
     ]);
     check_code(&[
         ("[1, 2, 3][1..=3]", "E0507"),
@@ -491,4 +485,63 @@ fn hidden_parameters_are_called_by_place() {
         first_error("f = fn(a, b): [a, b] ;;\nf(1)"),
         "error[E0407]: missing argument `b`"
     );
+}
+
+/// An argument that is not of its parameter's type stops at the call,
+/// as a builtin's does (VM61): the place is the call, also when that
+/// call is a tail call whose frame the callee took over, and a note says
+/// whose parameter it is. A default that is computed is checked where
+/// the parameter stands, since no call wrote it.
+#[test]
+fn a_wrong_argument_points_at_the_call() {
+    let src = "fn area(w: num, h: num) = w * h\nfn report(shape) = area(shape.w, shape.h)\nfn main():\n  print(report({w: 2, h: 3}))\n  print(report({w: 2, h: \"3\"}))\n  nil\n;;\nmain()";
+    let o = exec(src, Opts::default());
+    assert_eq!(o.out, "6\n");
+    assert_eq!(
+        o.err,
+        "error[E0403]: argument `h` must be num, got str\n  --> -e:2:24\n  |\n2 | fn report(shape) = area(shape.w, shape.h)\n  |                        ^\n  |\n  note: `h` is a parameter of `area`, declared at -e:1\n call path (innermost first):\n   -e:2       report\n   -e:5       main\n   -e:8       <entry>\n"
+    );
+    // not a tail call, a named argument, a callback
+    for (src, at, note) in [
+        (
+            "fn f(x: int) = x\ny = \"a\"\nprint(f(y) + 1)",
+            "-e:3:8",
+            "note: `x` is a parameter of `f`, declared at -e:1",
+        ),
+        (
+            "fn f(a, b: str = \"x\") = \"${a}${b}\"\nn = 1\nprint(f(0, b: n))",
+            "-e:3:8",
+            "note: `b` is a parameter of `f`, declared at -e:1",
+        ),
+        (
+            "fn double(x: int) = x * 2\nprint(map([1, \"a\"], double))",
+            "-e:2:10",
+            "note: `x` is a parameter of `double`, declared at -e:1",
+        ),
+        // a function without a name
+        (
+            "xs = [1, \"a\"]\nprint(map(xs, fn(x: int): x * 2 ;;))",
+            "-e:2:10",
+            "note: `x` is a parameter of the function, declared at -e:2",
+        ),
+    ] {
+        let o = exec(src, Opts::default());
+        assert_eq!(o.code, "E0403", "{src}");
+        assert!(o.err.contains(&format!("--> {at}\n")), "{src}\n{}", o.err);
+        assert!(o.err.contains(note), "{src}\n{}", o.err);
+    }
+    // a computed default: where the parameter stands
+    let o = exec(
+        "fn one() = 1\nfn f(a, b: str = one()) = \"${a}${b}\"\nprint(f(0))",
+        Opts::default(),
+    );
+    assert_eq!(o.code, "E0403");
+    assert!(o.err.contains("--> -e:2:9\n"), "{}", o.err);
+    assert!(!o.err.contains("note:"), "{}", o.err);
+    // given arguments are checked whether or not defaults are filled
+    let o = exec(
+        "fn f(a: int, b = 2) = a + b\nx = \"a\"\nprint(f(x))",
+        Opts::default(),
+    );
+    assert!(o.err.contains("--> -e:3:8\n"), "{}", o.err);
 }

@@ -419,7 +419,8 @@ pub fn neg(a: &Value) -> Result<Value, Diag> {
     match a {
         Value::Int(x) => x.checked_neg().map(Value::Int).ok_or_else(overflow),
         Value::Float(x) => Ok(Value::Float(-x)),
-        Value::Dur(x) => x.checked_neg().map(Value::Dur).ok_or_else(overflow),
+        // every duration has its negation (D179)
+        Value::Dur(x) => super::dur::fit(x.checked_neg()),
         _ => Err(error(
             "E0506",
             no_pos(),

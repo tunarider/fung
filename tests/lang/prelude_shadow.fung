@@ -8,5 +8,7 @@ fn words(text):
   len(lines)
 ;;
 fn _label(xs, len = "n") = "${len}=${xs}"
-print(words("a\nb"), _label(2), for max in [3]: max + 1 ;;, split("a1b", `\d`))
-# expect: 2 n=2 [4] ["a", "b"]
+print(words("a\nb"), _label(2), split("a1b", `\d`))
+# expect: 2 n=2 ["a", "b"]
+for max in [3]: print(max + 1) ;;
+# expect: 4

@@ -4,7 +4,9 @@ fn held() = scope(fn(s):
   (tx, rx) = channel()
   _held = tx
   spawn(s, () => send(tx, 1))
-  for x in rx: x ;;
+  for x in rx: print(x) ;;
+  nil
 ;;)
 print(held())
+# expect: 1
 # expect-error: E0702

@@ -937,6 +937,19 @@ fn contains_cases() {
         (e.code.as_str(), msg(&e)),
         ("E0501", "cannot search str and int".into())
     );
+    // An empty text to find (D118): the operator has no argument names,
+    // so the help says which side `x` is (VA81).
+    let e = index::contains(&s("a"), &s("")).unwrap_err();
+    assert_eq!(
+        (e.code.as_str(), msg(&e), e.help.as_deref()),
+        (
+            "E0403",
+            "argument `x` must be a non-empty str, got \"\"".into(),
+            Some(
+                "`x in s` looks for the text `x` in the string `s`, and an empty text is in every string"
+            )
+        )
+    );
     let e = index::contains(&m, &Value::Int(1)).unwrap_err();
     assert_eq!(e.code, "E0514");
     let e = index::contains(&Value::Int(1), &Value::Int(1)).unwrap_err();

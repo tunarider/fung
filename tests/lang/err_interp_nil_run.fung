@@ -1,0 +1,6 @@
+# A name that holds nil is not followed (D164): the run finds it.
+print("ran")
+host = env("FUNG_NO_SUCH_HOST")
+print("http://${host}/")
+# expect: ran
+# expect-error: E0519

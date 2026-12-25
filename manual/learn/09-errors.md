@@ -132,14 +132,12 @@ _ = fs.remove("tmp-work.txt")
 print("cleaned up")
 ```
 
-버려지는 값이 리스트면 그 안도 본다. 아래 `remove_each`는 `for`로 끝나므로 파일마다의 결과를 모은 리스트를 돌려준다. 없는 파일이 있으면 그 리스트에 `Err`가 들어 있고, 호출을 문장으로 쓰면 리스트 안의 `Err`가 버려져 멈춘다.
+버려지는 값이 리스트면 그 안도 본다. 아래 `remove_each`는 `map`으로 파일마다의 결과를 모은 리스트를 돌려준다. 없는 파일이 있으면 그 리스트에 `Err`가 들어 있고, 호출을 문장으로 쓰면 리스트 안의 `Err`가 버려져 멈춘다.
 
 ```fung run exit=1 error=E0606
 import fs
 
-fn remove_each(paths):
-  for p in paths: fs.remove(p) ;;
-;;
+fn remove_each(paths) = map(paths, p => fs.remove(p))
 
 remove_each(["tmp-a.txt", "tmp-b.txt"])
 print("not reached")
@@ -261,12 +259,12 @@ print(try_map(["1", "b", "c"], parse_int))
 `for`의 본문은 함수가 아니라서 돌아갈 곳이 없다. 그래서 `for` 본문 안의 `?`와 `return`은 컴파일 에러 E0237이다. 여기서도 `try_map`을 쓴다.
 
 ```fung run exit=2 error=E0237
-fn total(texts):
-  nums = for t in texts: parse_int(t)? ;;
-  Ok(sum(nums))
+fn show_all(texts):
+  for t in texts: print(parse_int(t)?) ;;
+  Ok(nil)
 ;;
 
-print(total(["1", "x"]))
+print(show_all(["1", "x"]))
 ```
 
 :::
@@ -276,9 +274,9 @@ print(total(["1", "x"]))
 :::
 
 :::box learn 값을 쓰는 자리와 버리는 자리
-블록에서 마지막이 아닌 식, 문장으로 쓴 함수 호출, 값을 버리는 `for`의 본문이 "버리는 자리"다. 함수의 마지막 식은 반환값이므로 버려지지 않는다. 그래서 `fn f() = parse_int("x")`는 괜찮고, `f()`를 부른 쪽이 그 `Err`를 다뤄야 한다.
+블록에서 마지막이 아닌 식, 문장으로 쓴 함수 호출, `for`의 본문이 "버리는 자리"다. 함수의 마지막 식은 반환값이므로 버려지지 않는다. 그래서 `fn f() = parse_int("x")`는 괜찮고, `f()`를 부른 쪽이 그 `Err`를 다뤄야 한다.
 
-버려지는 값이 리스트면 fung은 그 원소도 본다. `for`로 끝나는 함수는 리스트를 돌려주는데, 그 함수를 문장으로 불러도 안의 `Err`가 사라지지 않는다.
+버려지는 값이 리스트면 fung은 그 원소도 본다. `map`으로 끝나는 함수는 리스트를 돌려주는데, 그 함수를 문장으로 불러도 안의 `Err`가 사라지지 않는다.
 :::
 
 :::box other 다른 언어는

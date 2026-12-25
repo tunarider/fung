@@ -275,14 +275,9 @@ impl Task<'_> {
         for f in &self.fiber.frames {
             let g = f.globals().borrow();
             if let Some(i) = g.iter().position(|v| v.as_ref().is_some_and(held)) {
-                // A function's proto has no names of its module's globals;
-                // the entry's do, when these are the entry's (a test block).
-                let entry = self.world.main.as_ref().map(|m| &m.global_names);
-                let names = Some(&f.proto().global_names)
-                    .filter(|n| !n.is_empty())
-                    .or(entry.filter(|n| n.len() == g.len()));
-                return Some(match names.and_then(|n| n.get(i)) {
-                    Some(name) => (format!("the global `{name}`"), Some(name.clone())),
+                // The names are kept with the table (VM62).
+                return Some(match self.world.global_name(f.globals(), i) {
+                    Some(name) => (format!("the global `{name}`"), Some(name.to_string())),
                     None => ("a global".to_string(), None),
                 });
             }

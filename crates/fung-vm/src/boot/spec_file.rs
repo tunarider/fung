@@ -90,8 +90,8 @@ fn spec_of(lines: &[String]) -> &'static Builtins {
 /// a name of the file: the parameters calls are checked against, D43),
 /// marked `pure` when resolve found its body has no effect (D141; another
 /// name for a native carries the native's mark). A pure one calls only
-/// the functions given at its parameters `f` and `pred`, the names the
-/// front end reads the mark by (`effect::spec_calls`).
+/// the functions given at its parameters typed `fn`, what the front end
+/// reads the mark by (`effect::spec_calls`, D175).
 fn export_lines(prefix: &str, proto: &Proto, sigs: &BTreeMap<String, Sig>) -> Vec<String> {
     proto
         .exports
@@ -99,16 +99,10 @@ fn export_lines(prefix: &str, proto: &Proto, sigs: &BTreeMap<String, Sig>) -> Ve
         .map(|name| match sigs.get(name) {
             Some(sig) => {
                 if sig.pure {
-                    let named: Vec<usize> = sig
-                        .params
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, p)| p.name == "f" || p.name == "pred")
-                        .map(|(i, _)| i)
-                        .collect();
                     assert_eq!(
-                        sig.calls, named,
-                        "`{name}` calls the functions given at other parameters than `f` and `pred`"
+                        sig.calls,
+                        sig.fn_params(),
+                        "`{name}` calls the functions given at other parameters than those typed `fn`"
                     );
                 }
                 format!("{prefix} {name}({}){}", sig.list(), pure_mark(sig.pure))

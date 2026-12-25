@@ -6,7 +6,7 @@
 use fung_front::diag::Arg;
 use fung_front::lexer::{Kind, Token, lex};
 use fung_front::source::FileId;
-use fung_front::unicode::{is_name_continue, is_name_start, nfc};
+use fung_front::unicode::{is_word, nfc};
 
 use crate::native::nat::{self, def, fail, param};
 use crate::value::{Args, Value, intern};
@@ -168,20 +168,12 @@ fn str_fn(_: &mut Task<'_>, mut a: Args) -> Result<Value, Stop> {
     }
 }
 
-/// What a symbol literal takes after `'` (01, SP4): `_` or a name-start
-/// character, then name-continue characters (UAX #31). A tag-shaped name
-/// is one too, so `sym("Red")` is the tag `Red` an enum type names.
-fn is_name(s: &str) -> bool {
-    let mut cs = s.chars();
-    let Some(first) = cs.next() else {
-        return false;
-    };
-    (first == '_' || is_name_start(first)) && cs.all(is_name_continue)
-}
-
 fn sym_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
     match &a[0] {
-        Value::Str(s) if s.as_str().is_some_and(|s| is_name(&nfc(s))) => {
+        // What a symbol literal takes after `'` (01, SP4): one word, as the
+        // lexer reads one (`is_word`, VA77). A tag-shaped name is one too,
+        // so `sym("Red")` is the tag `Red` an enum type names.
+        Value::Str(s) if s.as_str().is_some_and(|s| is_word(&nfc(s))) => {
             Ok(Value::Sym(intern(&nfc(s.as_str().expect("checked")))))
         }
         Value::Sym(x) => Ok(Value::Sym(*x)),

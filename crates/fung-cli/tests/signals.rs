@@ -412,7 +412,7 @@ fn a_command_can_read_the_terminal() {
 #[test]
 fn a_second_signal_does_not_wait_for_the_run_token() {
     let mut l = run_e(
-        "xs = map(0..2000000, i => (i * 7919) % 1000003)\nprint(\"ready\")\neach(0..20, _ => sort(xs))",
+        "xs = map(0..2000000, i => (i * 7919) % 1000003)\nprint(\"ready\")\n_ = each(0..20, _ => sort(xs))",
     );
     l.wait_for("ready");
     l.signal("INT");

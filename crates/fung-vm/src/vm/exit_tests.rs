@@ -158,7 +158,7 @@ fn an_exit_inside_a_native_callback_ends_the_program() {
 #[test]
 fn printed_lines_stay_whole() {
     let (out, err, code) = run(
-        "scope(fn(s):\n  ts = for _ in 0..50: spawn(s, () => print(join(for _ in 0..100: \"x\" ;;, \"\"))) ;;\n  each(ts, await)\n;;)",
+        "scope(fn(s):\n  ts = map(0..50, _ => spawn(s, () => print(repeat(\"x\", 100))))\n  each(ts, await)\n;;)",
     );
     assert_eq!((err.as_str(), code), ("", 0));
     let lines: Vec<&str> = out.lines().collect();
@@ -193,7 +193,7 @@ fn concurrent_readers_get_every_line_once() {
     let input: String = (0..2000).map(|i| format!("line-{i}\n")).collect();
     let input: &'static str = Box::leak(input.into_boxed_str());
     let o = crate::testutil::exec(
-        "scope(fn(s):\n  ts = for _ in 0..4: spawn(s, () => read_lines()!) ;;\n  each(ts, t => each(await(t)!, print))\n;;)",
+        "scope(fn(s):\n  ts = map(0..4, _ => spawn(s, () => read_lines()!))\n  each(ts, t => each(await(t)!, print))\n;;)",
         Opts {
             stdin: input,
             ..Opts::default()

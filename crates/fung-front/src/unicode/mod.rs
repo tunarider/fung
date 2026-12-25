@@ -86,6 +86,25 @@ pub fn is_invisible(c: char) -> bool {
     )
 }
 
+/// Whether `c` starts a word of the language (01): `_` or a name-start
+/// character, one that shows (D102). The lexer, `sym` and the loader's
+/// names from file names all ask here (VA77).
+pub fn starts_word(c: char) -> bool {
+    c == '_' || (is_name_start(c) && !is_invisible(c))
+}
+
+/// Whether `c` goes on a word: a name-continue character that shows.
+pub fn continues_word(c: char) -> bool {
+    is_name_continue(c) && !is_invisible(c)
+}
+
+/// Whether `s` (NFC) is one word as the lexer reads one: what a name, a
+/// tag, a reserved word or the text of a symbol after `'` is made of.
+pub fn is_word(s: &str) -> bool {
+    let mut cs = s.chars();
+    cs.next().is_some_and(starts_word) && cs.all(continues_word)
+}
+
 /// May continue a name: `XID_Continue` (UAX #31), which holds the
 /// combining marks, digits and `_`.
 pub fn is_name_continue(c: char) -> bool {

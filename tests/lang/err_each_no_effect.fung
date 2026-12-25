@@ -1,0 +1,5 @@
+# `each` runs a function for what it does: given one with no effect,
+# the call does nothing, as a `map` statement does (D175).
+names = [" a", "b "]
+# expect-error: E0234
+each(names, trim)

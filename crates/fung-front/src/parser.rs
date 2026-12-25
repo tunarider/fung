@@ -64,7 +64,62 @@ struct Parser<'a> {
 /// Returns the program as `(program stmt...)`. Only the first syntax error
 /// is reported (08). `toks` must end with an `Eof` token, as `lex` returns.
 pub fn parse(toks: &[Token]) -> Result<Node, Diag> {
-    Parser::new(toks, 0).program().map_err(|d| *d)
+    let n = Parser::new(toks, 0).program().map_err(|d| *d)?;
+    match used_as_a_value(&n, true) {
+        Some(d) => Err(d),
+        None => Ok(n),
+    }
+}
+
+/// E0132 for the first expression in `n` that cannot complete
+/// (`stmt::never_completes`: a `return`, or an `if`, a `match`, a
+/// `then … else` whose every branch ends in one) where a value is used
+/// (D177). Such an expression stands as a statement or ends a branch;
+/// `place` says `n` stands so. Parentheses do not change the place.
+///
+/// The parser refuses a bare `return` as it reads (`return_ok`); this
+/// walk finds the ones in parentheses and the expressions whose branches
+/// all return.
+fn used_as_a_value(n: &Node, place: bool) -> Option<Diag> {
+    let mut todo = vec![(n, place)];
+    let mut first: Option<&Node> = None;
+    while let Some((n, place)) = todo.pop() {
+        if !place && stmt::never_completes(n) {
+            // the first in the source, as the parser reports
+            let at = |n: &Node| {
+                let p = n.start_pos();
+                (p.line, p.col)
+            };
+            if first.is_none_or(|f| at(n) < at(f)) {
+                first = Some(n);
+            }
+            continue;
+        }
+        let ends = |i: usize| match n.head {
+            // statements, a function's defaults and body
+            Head::Program | Head::Block | Head::Test | Head::Fn => true,
+            // branches
+            Head::If | Head::Then | Head::Coalesce | Head::Match => i > 0,
+            Head::Binary => i > 0 && matches!(&n.lit, Lit::Str(op) if op == "and" || op == "or"),
+            // a body
+            Head::Arm | Head::For => i == 2,
+            _ => false,
+        };
+        todo.extend(n.kids.iter().enumerate().map(|(i, k)| (k, ends(i))));
+    }
+    let n = first?;
+    let what = match n.head {
+        Head::Return => {
+            return Some(error("E0132", n.pos, vec![s("`return`")]).span(6));
+        }
+        Head::If => "this `if`",
+        Head::Match => "this `match`",
+        _ => "this `then … else`",
+    };
+    Some(error("E0132", n.start_pos(), vec![s(what)]).with_help(
+        "every branch of it returns, so nothing comes out of it: write it as a statement \
+         or at the end of a branch, or choose the value with the branches and `return` that",
+    ))
 }
 
 fn err(code: &str, pos: Pos, args: Vec<Arg>) -> Box<Diag> {

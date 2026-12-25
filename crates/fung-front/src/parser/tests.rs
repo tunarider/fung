@@ -670,13 +670,11 @@ fn a_slice_is_a_range_directly_inside_the_brackets() {
 
 #[test]
 fn only_a_dot_dot_directly_inside_the_brackets_is_the_slice() {
-    // An `if` condition, a `match` subject, a `for` iterable and the
-    // branch between `then` and `else` are nested expressions: their
-    // ranges stay ranges.
+    // An `if` condition, a `match` subject and the branch between
+    // `then` and `else` are nested expressions: their ranges stay ranges.
     for src in [
         "xs[if i in 0..3: 0 else: 1 ;;]",
         "xs[match 0..2: _ => 1 ;;]",
-        "xs[for x in 0..2: x ;; |> len]",
         "xs[c then 0..1 else 2]",
     ] {
         let n = parse(&toks_of(src)).unwrap_or_else(|d| panic!("{src}: {}", d.code));
@@ -1822,16 +1820,52 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
         ("fn f(a) = g(return a)", "E0132"),
         ("fn f(): [return] ;;", "E0132"),
         ("fn f(): {a: return} ;;", "E0132"),
-        ("fn f(): (return) ;;", "E0132"),
         ("fn f(): f(return, 1) ;;", "E0132"),
         ("fn f(a):\n  x = return a\n  x\n;;", "E0132"),
-        ("fn f(a) = a ?? (return 1)", "E0132"),
         ("fn f(a) = (return 1) ?? a", "E0132"),
         ("fn f(a) = a |> return", "E0132"),
         ("fn f(a) = a + return 1", "E0132"),
         ("fn f(a) = a == return 1", "E0132"),
         ("fn f(a) = return return a", "E0132"),
         ("fn f(a) = not return a", "E0132"),
+    ]);
+    // An expression that cannot complete is one too (D177): an `if`, a
+    // `match` or a `then … else` whose every branch ends in a `return`
+    // gives no value either.
+    check_errs(&[
+        (
+            "fn f(c):\n  x = c then return 1 else return 2\n  x\n;;",
+            "E0132",
+        ),
+        ("fn f(c) = len(c then return 1 else return 2)", "E0132"),
+        (
+            "fn f(c):\n  x = match c:\n    1 => return 2\n    _ => return 3\n  ;;\n  x\n;;",
+            "E0132",
+        ),
+        (
+            "fn f(c):\n  x = if c: return 1 else: return 2 ;;\n  x\n;;",
+            "E0132",
+        ),
+        ("fn f(c) = 1 + (c then return 1 else return 2)", "E0132"),
+        ("fn f(c) = [c then return 1 else return 2]", "E0132"),
+        ("fn f(c) = \"v=${c then return 1 else return 2}\"", "E0132"),
+        ("fn f(c) = return c then return 1 else return 2", "E0132"),
+        (
+            "fn f(c) = (c then return 1 else return 2) then 3 else 4",
+            "E0132",
+        ),
+        ("fn f(c) = (c then return 1 else return 2) ?? 3", "E0132"),
+        (
+            "fn f(c, d) = (if c: return 1 else: d then return 2 else return 3 ;;) + 1",
+            "E0132",
+        ),
+        // parentheses do not change the place: a value is still used
+        ("fn f(a) = (return 1) + a", "E0132"),
+        ("fn f(a) = [(return a)]", "E0132"),
+        ("fn f(a) = g((return a))", "E0132"),
+        ("fn f(a):\n  x = (return a)\n  x\n;;", "E0132"),
+        ("fn f(a) = (return a, 1)", "E0132"),
+        ("fn f(a):\n  (return a)\n  1\n;;", "E0131"),
     ]);
     // A `return` without a value ends its statement: a continuation token
     // on the next line does not make it an operand (FE64). The line is a
@@ -1888,6 +1922,42 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
         (
             "fn f(a) = match a:\n  1 => return 2\n  _ => 3\n;;",
             "(program (fn f(a) (block (match a (arm (plit 1) (nil) (block (return 2))) (arm (pwild) (nil) (block 3))))))",
+        ),
+        // parentheses do not change the place (D177): where the
+        // parenthesized expression stands, a `return` stands
+        (
+            "fn f(): (return) ;;",
+            "(program (fn f() (block (return (nil)))))",
+        ),
+        (
+            "fn f(a) = a ?? (return 1)",
+            "(program (fn f(a) (block (coalesce a (return 1)))))",
+        ),
+        (
+            "fn f(a, c) = a ?? (c then return 1 else return 2)",
+            "(program (fn f(a, c) (block (coalesce a (then c (return 1) (return 2))))))",
+        ),
+        (
+            "fn f(a, c) = c then (a then return 1 else return 2) else 3",
+            "(program (fn f(a, c) (block (then c (then a (return 1) (return 2)) 3))))",
+        ),
+        (
+            "fn f(a, c) = c and (a then return 1 else return 2)",
+            "(program (fn f(a, c) (block (binary and c (then a (return 1) (return 2))))))",
+        ),
+        // every branch returns where the expression is a statement or
+        // ends a branch
+        (
+            "fn f(c):\n  c then return 1 else return 2\n;;",
+            "(program (fn f(c) (block (then c (return 1) (return 2)))))",
+        ),
+        (
+            "fn f(c) = c then return 1 else return 2",
+            "(program (fn f(c) (block (then c (return 1) (return 2)))))",
+        ),
+        (
+            "f = c => c then return 1 else return 2",
+            "(program (assign f (fn (c) (block (then c (return 1) (return 2))))))",
         ),
     ]);
 }
@@ -2282,7 +2352,7 @@ fn brackets_keep_newlines_inside_an_item() {
         ("x = xs[1\n..]", "E0112"),
         ("x = xs[0\n..=\n1]", "E0112"),
         ("x = [if true\n: 1 else: 2 ;;]", "E0112"),
-        ("x = [for x\nin [1]: x ;;]", "E0112"),
+        ("f(\n  fn():\n    for x\n    in [1]: x ;;\n  ;;\n)", "E0112"),
         ("x = [fn(x)\n: x ;;]", "E0110"),
         ("x = [fn(a\n: int): a ;;]", "E0112"),
         ("x = [fn(a\n= 1): a ;;]", "E0112"),

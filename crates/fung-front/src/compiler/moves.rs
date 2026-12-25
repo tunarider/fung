@@ -36,11 +36,14 @@
 //! `if` statement without `else`) and those a failed arm's pattern or
 //! guard left bound (VM14). The next place that lets go takes them too.
 //! A store takes its slots out: a value stored and never read is kept
-//! until the frame returns (03), and one read later is live again. Only a
-//! call can see a value go (a callee changing it in place, a wait on a
-//! channel it holds), so a branch that calls nothing and ends the frame
-//! (in tail position, or a `return`) lets go of nothing, nor does a
-//! function value that is returned at once: the return does.
+//! until the frame returns (03), and one read later is live again. A
+//! branch that ends the frame (in tail position, or a `return`) and only
+//! reads names and builds values lets go of nothing, nor does a function
+//! value that is returned at once: the return does, and nothing in
+//! between could see the values go (`sees`, D182). Anything else may: a
+//! call (a callee changing a value in place, a wait on a channel it
+//! holds), and an operator, which changes in place a string or a list it
+//! alone holds (VM60).
 //!
 //! Where unsure the analysis keeps a value rather than let it go: a
 //! slot is let go only where no path reads it before writing it again.
@@ -72,12 +75,10 @@ pub(super) struct Lives {
     /// The always-matching `name =>` arms that move the subject, a local
     /// nothing reads after, into the name.
     pub subject_moves: HashSet<u32>,
-    /// The slots a function lets go as its body starts, once its
-    /// parameters' types are checked: what a default read last on a path
-    /// that skipped later defaults, and a typed parameter whose last read
-    /// was in a default (its type check reads it after the defaults).
-    /// Both a call that ran the defaults and one that gave every argument
-    /// pass there (VM39, VM48).
+    /// The slots a function lets go as its body starts: what a default
+    /// read last on a path that skipped later defaults. Both a call that
+    /// ran the defaults and one that gave every argument pass there
+    /// (VM39, VM48).
     pub at_body: Vec<usize>,
 }
 
@@ -92,21 +93,17 @@ pub(super) fn lives(body: &Node, tail: bool) -> Lives {
 }
 
 /// The lifetimes in a function: its `defaults` (`(parameter, default)`,
-/// in order), each run only when its parameter was not given, then the
-/// type checks of the `typed` parameters, then its `body`. A default is
+/// in order), each run only when its parameter was not given, then its
+/// `body`. A parameter's type is checked where it gets its value (at the
+/// call, or right after its default's store, VM61), so no check reads a
+/// slot later. A default is
 /// a branch like an `if` without `else`: its names and its last reads
 /// are let go as in the body (VM48), and what it read last is let go on
 /// the path that skipped it at the next place that lets go, at the
 /// latest as the body starts (`Lives::at_body`).
-pub(super) fn fn_lives(defaults: &[(usize, &Node)], typed: &[usize], body: &Node) -> Lives {
+pub(super) fn fn_lives(defaults: &[(usize, &Node)], body: &Node) -> Lives {
     let mut back = Back::new();
     back.walk(body);
-    let live_body: BTreeSet<usize> = (0..back.live.len()).filter(|&s| back.live[s]).collect();
-    // The type checks read their parameters after the defaults: a
-    // default's read of one is not its last.
-    for &s in typed {
-        back.set(s, true);
-    }
     let mut skips = Vec::new();
     for &(slot, d) in defaults.iter().rev() {
         let mark = back.log.len();
@@ -147,17 +144,7 @@ pub(super) fn fn_lives(defaults: &[(usize, &Node)], typed: &[usize], body: &Node
         fwd.pending.extend(skipped);
         fwd.meet(ran);
     }
-    let mut at_body = std::mem::take(&mut fwd.pending);
-    let mut read = BTreeSet::new();
-    for &(_, d) in defaults {
-        local_reads(d, &mut read);
-    }
-    at_body.extend(
-        typed
-            .iter()
-            .filter(|s| read.contains(s) && !live_body.contains(s)),
-    );
-    fwd.out.at_body = at_body.into_iter().collect();
+    fwd.out.at_body = std::mem::take(&mut fwd.pending).into_iter().collect();
     fwd.expr(body, true);
     fwd.out
 }
@@ -201,8 +188,8 @@ struct Back {
     deaths: HashMap<u32, Vec<usize>>,
     /// For each `fn` node, the slots whose last read is its capture.
     captures: HashMap<u32, Vec<usize>>,
-    /// Whether each node's code may call a function (`calls`).
-    calls: HashMap<u32, bool>,
+    /// Whether each node's code may see a value go (`sees`).
+    sees: HashMap<u32, bool>,
 }
 
 /// One change to the live set.
@@ -239,8 +226,8 @@ struct Branch {
     id: u32,
     at: Delta,
     start: Delta,
-    /// A branch that returns and calls nothing lets go of nothing as it
-    /// starts (`Fwd::quiet`): what is dead there is not listed, save what
+    /// A branch that returns and only reads and builds values lets go
+    /// of nothing as it starts (`Fwd::quiet`): what is dead there is not listed, save what
     /// the choice itself asks about (`join`'s `reads`).
     quiet: bool,
     /// Slots read on the way into the branch, after the choice (a match
@@ -256,7 +243,7 @@ impl Back {
             moves: HashSet::new(),
             deaths: HashMap::new(),
             captures: HashMap::new(),
-            calls: HashMap::new(),
+            sees: HashMap::new(),
         }
     }
 
@@ -458,10 +445,10 @@ impl Back {
         }
     }
 
-    /// Whether branch `n` returns and calls nothing: `Fwd::quiet` is true
-    /// of it wherever it stands.
+    /// Whether branch `n` returns and nothing in it could see a value
+    /// go: `Fwd::quiet` is true of it wherever it stands.
     fn quiet(&mut self, n: &Node) -> bool {
-        returns(n) && !calls(n, &mut self.calls)
+        returns(n) && !sees(n, &mut self.sees)
     }
 
     /// The branches of an `if`: each walked back from the same point.
@@ -599,17 +586,43 @@ fn returns(n: &Node) -> bool {
     }
 }
 
-/// Whether running `n` may call a function: only a call can see a value
-/// let go early (a callee changing it in place, a wait on a channel it
-/// holds). A function value's body runs elsewhere.
-fn calls(n: &Node, memo: &mut HashMap<u32, bool>) -> bool {
+/// Whether running `n` may see a value let go early, by an allow-list
+/// of what cannot (D182): a read of a name, a literal, a function value
+/// (its body runs elsewhere), and a tuple, a list, a map or a tag value
+/// built of such, in a block, an `if`, a `then … else` or a `return`.
+/// Everything else may: a call (a callee changing a value in place, a
+/// wait on a channel it holds), and an operator, an interpolation or a
+/// slice, which extend or cut in place what they alone hold (VM60). What
+/// is not listed is on the safe side, so a new operation that changes in
+/// place needs no thought here.
+fn sees(n: &Node, memo: &mut HashMap<u32, bool>) -> bool {
     if let Some(&c) = memo.get(&n.id) {
         return c;
     }
     let c = match n.head {
-        Head::Call | Head::Import => true,
-        Head::Fn => false,
-        _ => n.kids.iter().any(|k| calls(k, memo)),
+        Head::Fn
+        | Head::Local
+        | Head::Global
+        | Head::Captured
+        | Head::Prelude
+        | Head::SelfFn
+        | Head::Int
+        | Head::Float
+        | Head::String
+        | Head::Bool
+        | Head::Nil
+        | Head::Symbol
+        | Head::Duration => false,
+        Head::Tuple
+        | Head::List
+        | Head::Map
+        | Head::Entry
+        | Head::Tag
+        | Head::Do
+        | Head::Return
+        | Head::If
+        | Head::Then => n.kids.iter().any(|k| sees(k, memo)),
+        _ => true,
     };
     if n.id != 0 {
         memo.insert(n.id, c);
@@ -625,8 +638,8 @@ struct Fwd<'a> {
     captures: &'a HashMap<u32, Vec<usize>>,
     pending: BTreeSet<usize>,
     out: Lives,
-    /// Whether each node's code may call a function (`calls`).
-    calls: HashMap<u32, bool>,
+    /// Whether each node's code may see a value go (`sees`).
+    sees: HashMap<u32, bool>,
 }
 
 impl<'a> Fwd<'a> {
@@ -639,7 +652,7 @@ impl<'a> Fwd<'a> {
             },
             deaths: &back.deaths,
             captures: &back.captures,
-            calls: HashMap::new(),
+            sees: HashMap::new(),
         }
     }
 
@@ -648,10 +661,11 @@ impl<'a> Fwd<'a> {
     }
 
     /// Whether branch `n` lets go of nothing as it starts: nothing in it
-    /// calls a function, and the frame ends with it (in tail position, or
-    /// a `return`), so no one could see the values go any sooner.
+    /// could see a value go (`sees`), and the frame ends with it (in tail
+    /// position, or a `return`), so no one could see the values go any
+    /// sooner.
     fn quiet(&mut self, n: &Node, tail: bool) -> bool {
-        (tail || returns(n)) && !calls(n, &mut self.calls)
+        (tail || returns(n)) && !sees(n, &mut self.sees)
     }
 
     /// A branch with code of its own starts: it lets go of what is dead

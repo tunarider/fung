@@ -1,2 +1,5 @@
-fn f(xs) = for x in xs: return x ;;
+fn f(xs):
+  for x in xs: return x ;;
+  nil
+;;
 # expect-error: E0237

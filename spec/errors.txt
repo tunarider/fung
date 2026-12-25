@@ -14,7 +14,7 @@ E0114	test must be at the top level
 E0115	expression nesting too deep (limit %d)		
 E0116	argument `%s` given twice		
 E0117	`%s()` has no arguments		a tag without arguments is a symbol: write it without the parentheses
-E0118	a range cannot be an operand of another range		`..` does not chain: put the inner range in parentheses if you mean it
+E0118	a range cannot be an operand of another range		`..` does not chain: a range has one start and one end
 E0119	parameter `%s` is bound twice		
 E0120	a required parameter cannot follow an optional one		move the parameters with a default to the end, or give this one a default too
 E0121	a tag takes its values by position, not by name		write `Tag(a, b)`; for named fields put a map in it: `Tag({a: 1})`
@@ -28,7 +28,7 @@ E0128	a symbol is not written with an uppercase letter: `'%s`		an uppercase symb
 E0129	`$` in a string must start `${…}` or be written `\$`		write `\$` for the character, or `${…}` to put a value in
 E0130	a type annotation has no element type		write `list` or `map` alone: the elements are not checked, so they are not written
 E0131	this statement comes after `return`, so it never runs	never runs	remove it, or move the `return` after it
-E0132	`return` used as a value		`return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+E0132	%s gives no value, and one is used here		`return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
 E0133	a spread `...` cannot stand %s		`...xs` spreads a list or a range into a call's last positional argument: `f(a, ...xs, k: v)`; to join lists, use `+`
 E0134	`%s` is not a keyword in fung		
 E0135	number %q is out of range		
@@ -65,7 +65,7 @@ E0233	the test name %q %s		give each test in a file its own name: the report nam
 E0234	%s is computed and discarded		use the value, or write `_ = …` to discard it on purpose
 E0235	this arm %s		move it last, or give it a guard: `n when n > 0 =>`
 E0236	`%s` takes exactly one value, found %d		put several values in a tuple: `Ok((a, b))` or `Err((a, b))`
-E0237	`%s` inside %s		a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
+E0237	`%s` inside %s		a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from
 E0238	cannot bind `%s` again: a name is bound once		give the new value a name of its own, or compute it in one expression (a pipe, `x = if … ;;`, `fold`)
 E0239	unused %s `%s`		remove it, or start its name with `_` if it is kept on purpose
 E0240	`%s` hides %s		a visible name means one thing: give the new one a name of its own

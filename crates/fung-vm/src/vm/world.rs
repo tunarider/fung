@@ -59,10 +59,13 @@ pub(crate) struct World {
     exit_after_deadlock: Option<i64>,
     /// The script arguments (the prelude's `args`).
     pub(crate) args: Vec<Vec<u8>>,
-    /// Every global table the runtime made. A closure stored in a global
+    /// Every global table the runtime made, with the names of its slots
+    /// (those of the file body it is for). A closure stored in a global
     /// holds its table, an `Rc` cycle; dropping the runtime empties the
-    /// tables to break it.
-    pub(super) globals: Vec<Globals>,
+    /// tables to break it. The names are kept here, with the table: an
+    /// error names a constant whichever task reads it, also one that has
+    /// no frame of the file's body (VM62).
+    pub(super) globals: Vec<(Globals, Vec<String>)>,
     /// The test blocks the body registered (TEST).
     pub(super) tests: Vec<TestCase>,
     /// The importable modules by key (IMPORT).
@@ -245,11 +248,25 @@ impl World {
         }
     }
 
-    /// A fresh global table for a file body.
-    pub(super) fn new_globals(&mut self, n: usize) -> Globals {
-        let g = Rc::new(RefCell::new(vec![None; n]));
-        self.globals.push(g.clone());
+    /// A fresh global table for a file body whose globals are `names`.
+    pub(super) fn new_globals(&mut self, names: &[String]) -> Globals {
+        let g = Rc::new(RefCell::new(vec![None; names.len()]));
+        self.globals.push((g.clone(), names.to_vec()));
         g
+    }
+
+    /// The slots of table `g` are now `names` (the REPL's table gets the
+    /// names of each input, which go on from the last one's).
+    pub(super) fn name_globals(&mut self, g: &Globals, names: &[String]) {
+        if let Some((_, old)) = self.globals.iter_mut().find(|(t, _)| Rc::ptr_eq(t, g)) {
+            *old = names.to_vec();
+        }
+    }
+
+    /// The name of slot `i` of table `g`.
+    pub(super) fn global_name(&self, g: &Globals, i: usize) -> Option<&str> {
+        let (_, names) = self.globals.iter().find(|(t, _)| Rc::ptr_eq(t, g))?;
+        names.get(i).map(String::as_str)
     }
 
     /// A task's exit(n): the first request wins (05). One that comes
@@ -310,7 +327,7 @@ impl World {
     /// breaks the closure ↔ globals cycles.
     pub(super) fn release_values(&mut self) {
         let globals = std::mem::take(&mut self.globals);
-        for g in &globals {
+        for (g, _) in &globals {
             let old = std::mem::take(&mut *g.borrow_mut());
             drop(old);
         }

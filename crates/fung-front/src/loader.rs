@@ -238,7 +238,7 @@ impl State<'_> {
             }
         }
         let keep_value = self.l.keep_value && key == self.entry_key;
-        let core = match desugar(&surface, keep_value) {
+        let core = match desugar(&surface) {
             Ok(c) => c,
             Err(e) => return (b, vec![e]),
         };
@@ -1220,6 +1220,39 @@ mod tests {
         assert_eq!(exports, crate::builtins::builtins().prelude_fung);
     }
 
+    /// E0234 for a call through a module member shows the member as it is
+    /// written, whatever the function is called where it was made (a
+    /// lambda has no name, an alias has another's), and underlines just
+    /// that (FE87).
+    #[test]
+    fn a_discarded_member_call_shows_the_member_as_written() {
+        set_files(&[(
+            "/p/lib/fx.fung",
+            "quiet = x => x\nfn pure_one(s) = lower(s)\nsh = pure_one",
+        )]);
+        for (call, shown, width) in [
+            ("fx.quiet(1)", "fx.quiet", 8),
+            ("fx.sh(\"a\")", "fx.sh", 5),
+            ("fx.pure_one(\"a\")", "fx.pure_one", 11),
+        ] {
+            let src = format!("import \"./lib/fx\"\n{call}\nprint(1)");
+            let (b, errs) = mem_loader().compile("/p/main.fung", &src, Stage::All);
+            assert_eq!(codes(&errs), ["E0234"], "{call}");
+            let text = first_msg(&b, &errs);
+            assert!(
+                text.contains(&format!(
+                    "the result of `{shown}(…)` is computed and discarded"
+                )),
+                "{text}"
+            );
+            assert!(text.contains(&format!("`{shown}` has no effect")), "{text}");
+            assert!(
+                text.contains(&format!("  | {}\n", "^".repeat(width))),
+                "{text}"
+            );
+        }
+    }
+
     /// `extras/conc.fung` (stage 6a) is the module `conc`: it exports
     /// exactly the names the spec lists for it.
     #[test]
@@ -1259,6 +1292,8 @@ mod tests {
         assert!(is_name("_") && !is_name("if") && !is_name("true") && is_name("iff"));
         // UAX #31: So and No are not name characters, Ll and Nd are.
         assert!(!is_name("mⓐ") && !is_name("x²") && is_name("ß1") && is_name("x٣"));
+        // a character that does not show is in no name (D102, VA77)
+        assert!(!is_name("ok\u{200d}") && !is_name("o\u{34f}k") && !is_name("\u{3164}x"));
     }
 
     #[test]

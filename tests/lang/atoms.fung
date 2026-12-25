@@ -5,7 +5,7 @@ print(swap(a, x => x + 1), deref(a), reset(a, 10), deref(a), a, type_of(a))
 
 # Many tasks swap one atom: every update lands once.
 counter = atom(0)
-scope(s => each(for _ in 0..8: spawn(s, () => each(0..50, _ => swap(counter, n => n + 1))) ;;, await))
+scope(s => each(map(0..8, _ => spawn(s, () => each(0..50, _ => swap(counter, n => n + 1)))), await))
 print(deref(counter))
 # expect: 400
 

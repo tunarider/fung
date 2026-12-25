@@ -129,7 +129,13 @@ struct Session {
 fn is_statement(h: Head) -> bool {
     matches!(
         h,
-        Head::Assign | Head::Fn | Head::Import | Head::Typealias | Head::Test | Head::Assert
+        Head::Assign
+            | Head::Fn
+            | Head::Import
+            | Head::Typealias
+            | Head::Test
+            | Head::Assert
+            | Head::For
     )
 }
 

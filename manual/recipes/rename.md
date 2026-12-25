@@ -45,9 +45,7 @@ import cli
 
 # Lowercase, letters and digits kept, every other run of characters one "-".
 fn kebab(name):
-  kept = for c in chars(lower(name)):
-    c in "abcdefghijklmnopqrstuvwxyz0123456789" then c else "-"
-  ;;
+  kept = map(chars(lower(name)), c => c in "abcdefghijklmnopqrstuvwxyz0123456789" then c else "-")
   join(kept) |> split("-") |> filter(p => p != "") |> join("-")
 ;;
 
@@ -83,7 +81,7 @@ print("${done} renamed, ${skipped} skipped${note}")
 
 ## 줄별 설명 {#how}
 
-- `kebab`: `chars(lower(name))`로 글자 리스트를 만들고, `for`로 글자마다 "영문 소문자·숫자면 그대로, 아니면 `-`"를 고른다. `for`는 리스트를 돌려주는 식이라 결과를 바로 `kept`에 담는다. 그다음 `-`로 쪼개 빈 조각을 버리고 다시 `-`로 이으면, 연달아 나온 `-`가 하나로 줄고 앞뒤의 `-`도 사라진다.
+- `kebab`: `chars(lower(name))`로 글자 리스트를 만들고, `map`으로 글자마다 "영문 소문자·숫자면 그대로, 아니면 `-`"를 골라 새 리스트 `kept`를 만든다. 그다음 `-`로 쪼개 빈 조각을 버리고 다시 `-`로 이으면, 연달아 나온 `-`가 하나로 줄고 앞뒤의 `-`도 사라진다.
 - `target`: 이름을 몸통(`path.stem`)과 확장자(`path.ext`, 점 포함)로 나눠 몸통만 `kebab`으로 바꾸고 확장자는 소문자로 만든다. 몸통이 빈 문자열이 되면(한글만 있는 이름) 원래 이름을 지킨다.
 - `rename`: 파일 하나를 맡아 무슨 일이 있었는지를 심볼 `'same`·`'skipped`·`'renamed`로 돌려준다. `fs.move`는 대상이 있으면 덮어쓰지 않고 `Err({kind: 'exists})`로 멈추지만, `--dry-run`에서도 건너뛸 파일을 미리 보이려고 먼저 `fs.exists`로 확인하고, 있으면 표준 에러에 이유를 찍고 건너뛴다.
 - `fs.move(…)!`: 옮기기가 실패하면(권한 등) `!`가 그 자리에서 스크립트를 멈춘다. 반쯤 바꾼 상태로 조용히 넘어가지 않는다.

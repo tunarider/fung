@@ -58,7 +58,7 @@
 <li>비교 연산자와 <code>and</code>·<code>or</code>·<code>not</code>, <code>in</code></li>
 <li><code>if</code>·<code>else if</code>·<code>else</code>, 그리고 <code>if</code>가 값을 낸다는 것</li>
 <li>한 줄 조건 <code>c then a else b</code></li>
-<li><code>for</code>로 목록과 범위를 도는 법, <code>for</code>가 리스트를 만든다는 것</li>
+<li><code>for</code>로 목록과 범위를 도는 법</li>
 <li><code>map</code>·<code>filter</code>·<code>fold</code>로 목록을 바꾸고 고르고 모으는 법</li>
 <li>람다 <code>x =&gt; …</code>를 <code>map</code>·<code>filter</code>·<code>fold</code>에 넘기는 법</li>
 <li><code>while</code>이 없는 이유와, 대신 쓰는 <code>until</code>·<code>iterate</code></li>
@@ -136,17 +136,12 @@ attempt 1
 attempt 2
 attempt 3</code></pre></div>
 <p>반복 변수를 본문에서 쓰지 않으면 E0239다(쓰지 않는 이름은 대개 실수다). 값은 필요 없고 횟수만 필요하면 이름 자리에 <code>_</code>를 쓴다: <code>for _ in 1..=3: print(&quot;retry&quot;) ;;</code>.</p>
-<p>fung의 <code>for</code>도 식이다. 블록이 낸 값을 원소마다 모아 <strong>새 리스트</strong>를 만든다. 그 리스트를 이름에 대입하면 "목록의 각 원소를 바꾼 목록"이 된다.</p>
-<div class="run"><pre><code>usages = [45, 91, 78, 99]
-levels = for u in usages:
-  u &gt;= 90 then &quot;critical&quot; else &quot;ok&quot;
-;;
-print(levels)</code></pre><pre class="out plain"><code>[&quot;ok&quot;, &quot;critical&quot;, &quot;ok&quot;, &quot;critical&quot;]</code></pre></div>
-<p>위의 첫 예제처럼 결과를 아무도 쓰지 않는 자리의 <code>for</code>는 리스트를 만들지 않고 돌기만 한다. 문자열의 글자나 맵(7장)을 돌 때는 <code>chars(s)</code>, <code>pairs(m)</code>으로 리스트로 바꿔서 돈다.</p>
+<p><code>for</code>는 <strong>문장</strong>이다. 원소마다 일을 할 뿐 값을 내지 않는다. 그래서 <code>xs = for …</code>처럼 값 자리에는 쓸 수 없고(E0110), 본문이 계산만 하고 아무 일도 하지 않으면 컴파일 에러다(E0234). "목록의 각 원소를 바꾼 새 목록"이 필요하면 다음 절의 <code>map</code>을 쓴다.</p>
+<p>문자열의 글자나 맵(7장)을 돌 때는 <code>chars(s)</code>, <code>pairs(m)</code>으로 리스트로 바꿔서 돈다.</p>
 <h2 id="map-filter-fold">map, filter, fold</h2>
 <p>목록을 다루는 일은 거의 세 가지로 나뉜다. fung은 세 가지 각각에 함수를 둔다.</p>
 <ul>
-<li><strong>바꾸기</strong> <code>map(xs, f)</code>: 원소마다 <code>f</code>를 적용한 새 리스트. <code>for</code>와 같다.</li>
+<li><strong>바꾸기</strong> <code>map(xs, f)</code>: 원소마다 <code>f</code>를 적용한 새 리스트.</li>
 <li><strong>고르기</strong> <code>filter(xs, f)</code>: <code>f</code>가 참인 원소만 남긴 새 리스트.</li>
 <li><strong>모으기</strong> <code>fold(xs, init, f)</code>: 처음 값 <code>init</code>에서 시작해, 원소마다 "지금까지 모은 값"과 그 원소로 다음 값을 만든다. 합계, 개수, 가장 큰 값 같은 것.</li>
 </ul>
@@ -174,7 +169,7 @@ print(iterate(1s, d =&gt; d * 2, 4))</code></pre><pre class="out plain"><code>12
 <p>이 둘로 안 되는 반복은 <strong>재귀</strong>(함수가 자기 자신을 부르는 것)로 쓴다. 함수를 알아야 하므로 5장에서 본다.</p>
 <h2 id="notes">짚고 넘어가기</h2>
 <div class="box mistake"><b>값으로 쓰는 if에 else가 없음 (E0223)</b>
-<p><code>label = if ok: &quot;up&quot; ;;</code>은 컴파일 에러다. 조건이 거짓이면 <code>label</code>이 <code>nil</code>이 되는데, 대개 <code>else</code>를 빠뜨린 실수이기 때문이다. 결과를 쓰는 <code>for</code>(<code>xs = for …</code>) 안의 <code>if</code>도 값을 내는 자리라 같다. <code>else</code>를 쓰거나, 원소를 고르는 것이 목적이면 <code>filter</code>를 쓴다. 결과를 쓰지 않는 <code>for</code> 문장 안이나 <code>if</code>를 문장으로 쓸 때는 <code>else</code> 없이 써도 된다. 함수의 마지막 <code>if</code>는 반환값이라 문장이 아니다.</p>
+<p><code>label = if ok: &quot;up&quot; ;;</code>은 컴파일 에러다. 조건이 거짓이면 <code>label</code>이 <code>nil</code>이 되는데, 대개 <code>else</code>를 빠뜨린 실수이기 때문이다. <code>map</code>에 준 람다 안의 <code>if</code>도 값을 내는 자리라 같다. <code>else</code>를 쓰거나, 원소를 고르는 것이 목적이면 <code>filter</code>를 쓴다. <code>for</code>의 본문 안이나 <code>if</code>를 문장으로 쓸 때는 <code>else</code> 없이 써도 된다. 함수의 마지막 <code>if</code>는 반환값이라 문장이 아니다.</p>
 <div class="run"><pre><code>ok = false
 label = if ok: &quot;up&quot; ;;
 print(label)</code></pre><pre class="out err plain" data-code="2"><code>error[E0223]: `if` without `else` used as a value: it is nil when the condition is false
@@ -192,16 +187,14 @@ print(label)</code></pre><pre class="out err plain" data-code="2"><code>error[E0
 <p><code>for</code> 안에서 <code>total = total + x</code>는 E0238이다(3장). 합계는 <code>sum</code>, 개수는 <code>len</code>이나 <code>filter</code> 뒤의 <code>len</code>, 그 밖의 누적은 <code>fold</code>로 쓴다.</p>
 </div>
 <div class="box other"><b>다른 언어는</b>
-<p>Python의 <code>x if c else y</code>, JavaScript의 <code>c ? x : y</code>가 fung의 <code>c then x else y</code>다. Python의 리스트 내포 <code>[f(x) for x in xs]</code>가 fung의 <code>for x in xs: f(x) ;;</code>와 같다. 쉘의 <code>while read line</code>처럼 줄을 읽는 반복은 fung에서 줄 목록을 받아 <code>for</code>로 돈다(11장). 재귀로 쓰는 반복은 5장에서 본다.</p>
+<p>Python의 <code>x if c else y</code>, JavaScript의 <code>c ? x : y</code>가 fung의 <code>c then x else y</code>다. Python의 리스트 내포 <code>[f(x) for x in xs]</code>가 fung의 <code>map(xs, f)</code>다. fung의 <code>for</code>는 Python의 <code>for</code> 문장처럼 값이 없다. 쉘의 <code>while read line</code>처럼 줄을 읽는 반복은 fung에서 줄 목록을 받아 <code>for</code>로 돈다(11장). 재귀로 쓰는 반복은 5장에서 본다.</p>
 </div>
 <h2 id="exercises">해 보기</h2>
 <div class="exercise"><b>디스크 경보</b>
 <p>서버들의 디스크 사용률이 <code>[45, 91, 78, 99, 82]</code>다. 각 사용률을 <code>90</code> 이상은 <code>&quot;critical&quot;</code>, <code>75</code> 이상은 <code>&quot;warning&quot;</code>, 나머지는 <code>&quot;ok&quot;</code>로 바꾼 리스트를 찍고, <code>&quot;critical&quot;</code>이 몇 개인지 찍어 보자.</p>
 <details><summary>풀이 보기</summary>
 <div class="run"><pre><code>usages = [45, 91, 78, 99, 82]
-levels = for u in usages:
-  u &gt;= 90 then &quot;critical&quot; else u &gt;= 75 then &quot;warning&quot; else &quot;ok&quot;
-;;
+levels = map(usages, u =&gt; u &gt;= 90 then &quot;critical&quot; else u &gt;= 75 then &quot;warning&quot; else &quot;ok&quot;)
 print(levels)
 print(levels |&gt; filter(l =&gt; l == &quot;critical&quot;) |&gt; len)</code></pre><pre class="out plain"><code>[&quot;ok&quot;, &quot;critical&quot;, &quot;warning&quot;, &quot;critical&quot;, &quot;warning&quot;]
 2</code></pre></div>
@@ -222,7 +215,7 @@ print(max(usages))</code></pre><pre class="out plain"><code>99
 <li>비교는 bool을 낸다. 비교는 이어 쓰지 않고 <code>and</code>로 엮는다. <code>and</code>·<code>or</code>는 필요할 때만 오른쪽을 계산한다.</li>
 <li><code>if</code>·<code>else if</code>·<code>else</code>는 블록이고 식이다. 값으로 쓸 때는 <code>else</code>가 꼭 있어야 한다(E0223).</li>
 <li>짧은 조건은 <code>c then a else b</code>.</li>
-<li><code>for x in xs: … ;;</code>는 원소마다 블록을 돌고, 그 값들로 새 리스트를 만든다.</li>
+<li><code>for x in xs: … ;;</code>는 원소마다 블록을 도는 문장이다. 값은 없다.</li>
 <li>바꾸기는 <code>map</code>, 고르기는 <code>filter</code>, 모으기는 <code>fold</code>.</li>
 <li><code>f</code> 자리의 <code>x =&gt; …</code>는 이름 없는 작은 함수(람다)다.</li>
 <li><code>while</code>은 없다. 목록이 없는 반복은 <code>until</code>·<code>iterate</code>로 쓰고, 그것으로 안 되면 재귀로 쓴다(5장).</li>

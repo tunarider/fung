@@ -544,7 +544,9 @@ print(evens)
 
 #### 설명
 
-`map`과 같은 순서로 `f`를 부르지만 결과를 모으지 않고 `nil`을 돌려준다. `for` 문장도 같은 일을 하지만 `for`는 식이라 결과 리스트를 만든다. 값을 모을 필요가 없는 일(찍기, 채널에 보내기, 파일에 쓰기)에 `each`를 쓴다.
+`map`과 같은 순서로 `f`를 부르지만 결과를 모으지 않고 `nil`을 돌려준다. `for` 문장은 `each`를 문장으로 쓴 것이다: `for x in xs: 본문 ;;`은 `each(xs, x => 본문)`과 같은 일을 한다. 값을 모을 필요가 없는 일(찍기, 채널에 보내기, 파일에 쓰기)에 쓰고, 리스트가 필요하면 `map`을 쓴다.
+
+`f`가 효과 없는 함수면 그 `each`는 아무 일도 하지 않는다. 그런 호출을 문장으로 쓰면 `map`과 마찬가지로 컴파일 에러 E0234다(`each(names, trim)`). 받는 끝을 비우기만 하려면 일부러 버린다: `_ = each(rx, x => x)`.
 
 `f`의 결과를 버리므로, `f`가 `Err`를 돌려주면 그 자리에서 E0606(버려지는 `Err`)으로 멈춘다. 실패를 조용히 넘기지 않기 위해서다. 실패해도 상관없으면 블록 함수 안에서 일부러 버리고 `nil`로 맺는다: `fn(x): _ = 식; nil ;;`(람다 `x => …`의 몸에는 대입을 쓸 수 없다)([버려지는 `Err`](../language/results.html)).
 
@@ -559,7 +561,7 @@ print(evens)
 
 #### 에러
 
-`f`가 `Err`를 돌려주면 런타임 에러 E0606. 나머지는 `map`과 같다.
+`f`가 `Err`를 돌려주면 런타임 에러 E0606. 효과 없는 `f`를 넘긴 호출을 문장으로 쓰면 컴파일 에러 E0234. 나머지는 `map`과 같다.
 
 #### 예제
 
@@ -583,6 +585,14 @@ print(map(rx, x => x))
 **버려지는 Err는 멈춘다**
 
 ```fung run exit=1 error=E0606
+import fs
+
+each(["/no/such/dir/a.txt"], p => fs.remove(p))
+```
+
+**효과 없는 함수를 넘긴 문장은 아무 일도 하지 않는다**
+
+```fung run exit=2 error=E0234
 each(["8080", "http"], s => parse_int(s))
 ```
 
@@ -942,7 +952,7 @@ print(unique(hits), unique(hits) |> sort)
 
 #### 에러
 
-`xs`가 받지 않는 타입이면 E0403, 리스트·범위가 아닌 원소가 있으면 런타임 에러 E0506(`cannot flatten an element of type int`). 결과가 1억 원소를 넘으면 E0806.
+`xs`가 받지 않는 타입이면 E0403, 리스트·범위가 아닌 원소가 있어도 E0403이다(``argument `xs` must be a list, range or receiver of lists or ranges, got a list holding int``). 결과가 1억 원소를 넘으면 E0806.
 
 #### 예제
 
@@ -1101,7 +1111,7 @@ for (i, step) in zip(1..100, ["build", "test", "deploy"]):
 
 #### 에러
 
-수·기간이 아닌 원소가 있으면 런타임 에러 E0506(`cannot sum str`), 수와 기간이 섞이면 E0501(`cannot add dur and int`). 합이 정수 범위를 넘으면 E0503. 리스트·범위·받는 끝이 아니면 E0403.
+수·기간이 아닌 원소가 있으면 런타임 에러 E0403(``argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str``), 수와 기간이 섞이면 E0501(`cannot add dur and int`). 합이 정수 범위를 넘으면 E0503. 리스트·범위·받는 끝이 아니면 E0403.
 
 #### 예제
 

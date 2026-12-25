@@ -123,6 +123,7 @@ pub fn resolve(core: &Node, prelude: &[String], opts: &Options) -> Result<Resolv
         slots: HashMap::new(),
         pure_calls: HashMap::new(),
         catch_all: HashSet::new(),
+        kept: HashMap::new(),
     };
     let mut out = r.root_block(core);
     out.number();
@@ -189,6 +190,10 @@ struct Resolver<'a> {
     /// Where a match arm's whole pattern is a name: it matches every
     /// value, and E0239 says so when it goes unread (FE82).
     catch_all: HashSet<(u32, u32)>,
+    /// What the open partial applications wrote for the hidden names
+    /// they keep, when it ends in a literal: the call inside checks it
+    /// as an argument written there (SP109).
+    kept: HashMap<String, Node>,
     /// The calls of functions known to have no effect, by position, with
     /// the name the error shows (D39; `value::check_file`).
     pure_calls: value::Pure,
@@ -316,9 +321,9 @@ fn ref_node(pos: Pos, b: Binding) -> Node {
 
 impl Resolver<'_> {
     /// E0237 for `return` or `?` (`what`) in a `for` body (D143): `for` is
-    /// sugar for `map`/`each`, its body the body of the function they are
-    /// given, so a `return` there could not return from the function the
-    /// writer means. A lambda `=>` returns from itself, as an anonymous
+    /// a statement `each` (D174), its body the body of the function `each`
+    /// is given, so a `return` there could not return from the function
+    /// the writer means. A lambda `=>` returns from itself, as an anonymous
     /// `fn` does (D142).
     fn early_return(&self, what: &str, pos: Pos) -> Option<Diag> {
         if !self.cur().for_body {
@@ -494,9 +499,10 @@ impl Resolver<'_> {
     }
 
     /// Opens a block scope in the current function and notes which local
-    /// fns the block declares later (for E0208), and which prelude names
-    /// its statements bind (they hide the prelude function for the whole
-    /// block, D139).
+    /// fns the block declares later (for E0208), and which names its
+    /// statements bind, with where: a prelude name among them hides the
+    /// prelude function for the whole block (D139), and a read of any of
+    /// them above its line says the line (FE89).
     fn push_block(&mut self, n: &Node, file: bool) {
         let later: HashSet<String> = if file {
             HashSet::new()
@@ -510,9 +516,7 @@ impl Resolver<'_> {
         let mut hiding = HashMap::new();
         for k in &n.kids {
             let mut note = |name: &str, pos: Pos| {
-                if self.prelude.contains(name) {
-                    hiding.entry(name.to_string()).or_insert(pos);
-                }
+                hiding.entry(name.to_string()).or_insert(pos);
             };
             if k.head == Head::Let {
                 k.kids[0].bound_names(&mut note);
@@ -659,9 +663,25 @@ impl Resolver<'_> {
     }
 
     fn block(&mut self, n: &Node) -> Node {
+        let partial = value::partial_shape(n);
+        if partial {
+            for l in &n.kids[..n.kids.len() - 1] {
+                let mut lits = Vec::new();
+                annot::ends(&l.kids[1], &mut lits);
+                if !lits.is_empty() {
+                    self.kept
+                        .insert(lit_str(&l.kids[0]).to_string(), l.kids[1].clone());
+                }
+            }
+        }
         self.push_block(n, false);
         let kids = n.kids.iter().map(|k| self.stmt(k)).collect();
         self.pop_block(false);
+        if partial {
+            for l in &n.kids[..n.kids.len() - 1] {
+                self.kept.remove(lit_str(&l.kids[0]));
+            }
+        }
         Node::new(Head::Do, n.pos, kids)
     }
 
@@ -814,7 +834,7 @@ impl Resolver<'_> {
                     "`{name}` is bound in a `match` arm, only there; use the match's value instead: `{name} = match … ;;`"
                 ),
                 Made::For => format!(
-                    "`{name}` is bound in a `for` body, only there; use the for's value instead: `xs = for … ;;`"
+                    "`{name}` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`"
                 ),
             };
             self.errs
@@ -836,7 +856,8 @@ impl Resolver<'_> {
             .fns
             .iter()
             .flat_map(|f| f.hiding.iter())
-            .find_map(|h| h.get(name).copied());
+            .find_map(|h| h.get(name).copied())
+            .filter(|_| self.prelude.contains(name));
         if let Some(at) = hidden_at {
             // A default is inside the function's body block (D168).
             let help = if self.cur().in_default {
@@ -867,6 +888,19 @@ impl Resolver<'_> {
                 "`{name}` is a file-level variable (assigned on line {}) that this function cannot see: a lambda or a function made in a block copies only the variables that exist when it is made; assign `{name}` first, or pass it as an argument",
                 p.line
             ));
+        } else if let Some((at, here)) = self.bound_below(name, n.pos) {
+            // The rule is one: a name is bound from top to bottom (03).
+            e = e.with_help(&if here {
+                format!(
+                    "`{name}` is bound on line {}, below this line: a name exists from the line that binds it; read it after that line",
+                    at.line
+                )
+            } else {
+                format!(
+                    "`{name}` is bound on line {}, after this function is made: a lambda or a function made in a block copies only the names that exist when it is made; bind `{name}` first, or pass it as an argument",
+                    at.line
+                )
+            });
         } else if let Some((_, module)) = MOVED_TO_MODULE.iter().find(|(n, _)| *n == name) {
             e = e.with_help(&format!(
                 "moved to module {module}: import {module}, then {module}.{name}"
@@ -879,6 +913,19 @@ impl Resolver<'_> {
         }
         self.errs.push(e);
         n.clone()
+    }
+
+    /// Where a statement after `pos` binds `name`, in a block the read at
+    /// `pos` is in (innermost first), and whether that block is the
+    /// current function's: a function made before the binding cannot see
+    /// it either. The statement being resolved is not "after": its target
+    /// stands before its right side.
+    fn bound_below(&self, name: &str, pos: Pos) -> Option<(Pos, bool)> {
+        let cur = self.fns.len() - 1;
+        self.fns.iter().enumerate().rev().find_map(|(i, f)| {
+            let at = f.hiding.iter().rev().find_map(|h| h.get(name).copied())?;
+            ((at.line, at.col) > (pos.line, pos.col)).then_some((at, i == cur))
+        })
     }
 
     /// Finds name in the current function: its blocks, its own name, then

@@ -266,12 +266,12 @@ fn atom_is_a_type_name() {
 }
 
 /// Receiving from a channel inside `f` is an effect however it is
-/// reached: by `recv`, by a `for` over the channel or by a native that
-/// iterates it (`map`, `fold`). Nothing is taken from the channel.
+/// reached: by `recv` or by a native that iterates it (`each`, `map`,
+/// `fold`). Nothing is taken from the channel.
 #[test]
 fn iterating_a_channel_in_f_is_an_effect() {
     for body in [
-        "for y in ch:\n    _ = y\n  ;;",
+        "_ = each(ch, y => y)",
         "_ = map(ch, y => y)",
         "_ = fold(ch, 0, (acc, y) => acc + y)",
     ] {

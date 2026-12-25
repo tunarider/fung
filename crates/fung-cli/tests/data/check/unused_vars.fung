@@ -22,8 +22,9 @@ fn arms(v) = match v:
 fn looped(xs):
   for (k, unused_v) in xs:
     tmp = k
-    k
+    print(k)
   ;;
+  nil
 ;;
 
 fn only_self():

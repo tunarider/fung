@@ -1,0 +1,6 @@
+# The right side of `??` is a branch end of what the function
+# returns (D176).
+fn port(cfg) -> int = get(cfg, "port") ?? "8080"
+print("ran")
+print(port({}))
+# expect-error: E0404

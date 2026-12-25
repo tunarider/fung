@@ -11,7 +11,7 @@ use crate::vm::{Stop, Task};
 #[test]
 fn spawn_and_await_basics() {
     let (out, err, code) = run(
-        "supervise(fn(s):\n  ts = for i in 1..=3: spawn(s, () => i * 2) ;;\n  print(ts |> map(await), await(spawn(s, () => Err('e))), await(spawn(s, () => 1 / 0)) |> is_err)\n;;, _e => nil)",
+        "supervise(fn(s):\n  ts = map(1..=3, i => spawn(s, () => i * 2))\n  print(ts |> map(await), await(spawn(s, () => Err('e))), await(spawn(s, () => 1 / 0)) |> is_err)\n;;, _e => nil)",
     );
     assert_eq!(
         (out.as_str(), err.as_str(), code),
@@ -68,7 +68,7 @@ fn a_busy_task_hands_the_token_back() {
 #[test]
 fn two_thousand_tasks_run() {
     let (out, _, code) = run(
-        "scope(fn(s):\n  ts = for i in 0..2000: spawn(s, () => i) ;;\n  print(fold(ts, 0, (a, t) => a + await(t)!))\n;;)",
+        "scope(fn(s):\n  ts = map(0..2000, i => spawn(s, () => i))\n  print(fold(ts, 0, (a, t) => a + await(t)!))\n;;)",
     );
     assert_eq!((out.as_str(), code), ("1999000\n", 0));
 }
@@ -100,7 +100,7 @@ fn spawn_await_and_results() {
             "Err({kind: 'timeout, message: \"timed out after 10ms\"})\n",
         ),
         (
-            "scope(fn(s):\n  ts = for i in 0..5: spawn(s, () => i * i) ;;\n  print(ts |> map(await))\n;;)",
+            "scope(fn(s):\n  ts = map(0..5, i => spawn(s, () => i * i))\n  print(ts |> map(await))\n;;)",
             "[Ok(0), Ok(1), Ok(4), Ok(9), Ok(16)]\n",
         ),
         (
@@ -302,7 +302,7 @@ fn a_grandchild_stays_cancellable_after_its_parent_is_gone() {
 fn an_event_wakes_only_its_waiters() {
     let (wakeups, out) = on_big_stack(|| {
         let s = setup(
-            "scope(fn(s):\n  ts = for i in 0..200: spawn(s, () => sleep(i * 1ms)) ;;\n  print(len(map(ts, await)))\n;;)",
+            "scope(fn(s):\n  ts = map(0..200, i => spawn(s, () => sleep(i * 1ms)))\n  print(len(map(ts, await)))\n;;)",
             Opts::default(),
         )
         .unwrap_or_else(|e| panic!("{e:?}"));

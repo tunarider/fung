@@ -145,7 +145,7 @@ fn a_stale_deadline_does_not_delay_a_deadlock() {
 #[test]
 fn stale_deadlines_do_not_pile_up() {
     let s = setup(
-        "(tx, rx) = channel()\nscope(fn(s):\n  spawn(s, fn():\n    for i in 0..5000: send(tx, i) ;;\n  ;;)\n  for _i in 0..5000: timeout(() => recv(rx), 1h) ;;\n;;)\n(_tx2, rx2) = channel()\nrecv(rx2)",
+        "(tx, rx) = channel()\nscope(fn(s):\n  spawn(s, fn():\n    for i in 0..5000: send(tx, i) ;;\n    nil\n  ;;)\n  for _i in 0..5000: timeout(() => recv(rx), 1h) ;;\n  nil\n;;)\n(_tx2, rx2) = channel()\nrecv(rx2)",
         Opts::default(),
     )
     .unwrap_or_else(|e| panic!("{e:?}"));
@@ -605,7 +605,7 @@ fn a_deadlock_report_names_the_module_of_its_own_task() {
 fn a_deadlock_report_names_a_sending_end_the_receiver_holds() {
     let o = exec(
         // `_held` is never read, so it lives on (03: 값의 수명).
-        "fn main() = scope(fn(s):\n  (tx, rx) = channel()\n  _held = tx\n  spawn(s, () => each(0..3, i => send(tx, i)))\n  for x in rx: x * 10 ;;\n;;)\nmain()",
+        "fn main() = scope(fn(s):\n  (tx, rx) = channel()\n  _held = tx\n  spawn(s, () => each(0..3, i => send(tx, i)))\n  for x in rx: print(x * 10) ;;\n  nil\n;;)\nmain()",
         Opts::default(),
     );
     assert!(
@@ -615,7 +615,10 @@ fn a_deadlock_report_names_a_sending_end_the_receiver_holds() {
         "{}",
         o.err
     );
-    let o = exec("(_tx, rx) = channel()\nfor x in rx: x ;;", Opts::default());
+    let o = exec(
+        "(_tx, rx) = channel()\nfor x in rx: print(x) ;;",
+        Opts::default(),
+    );
     assert!(
         o.err
             .contains("sending end itself (the global `_tx`), so close it with `close(_tx)`"),
@@ -737,5 +740,22 @@ fn the_schedule_shuffles_by_its_seed() {
         let mut lines: Vec<&str> = o.lines().collect();
         lines.sort_unstable();
         assert_eq!(lines, ["0", "1", "2", "3", "4", "5", "6", "7"]);
+    }
+}
+
+/// A constant read before its assignment ran is named whichever task
+/// reads it (VM62): the names of a file's constants are kept with their
+/// table, not found through the frame of the file's body, which a task
+/// started while the file loads does not have.
+#[test]
+fn a_constant_read_too_early_is_named_in_any_task() {
+    let want = "error[E0809]: `port` is read before its assignment ran\n  --> -e:2:29\n  |\n2 | fn check(host) = \"${host}:${port}\"\n  |                             ^^^^\n";
+    for src in [
+        "import conc\nfn check(host) = \"${host}:${port}\"\nresults = conc.pmap([\"a\", \"b\"], check, 2)\nport = 443\nprint(results)",
+        "x = 1\nfn check(host) = \"${host}:${port}\"\nresults = scope(s => await(spawn(s, () => check(\"a\"))))\nport = 443\nprint(results, x)",
+        "x = 1\nfn check(host) = \"${host}:${port}\"\nresults = map([\"a\", \"b\"], check)\nport = 443\nprint(results, x)",
+    ] {
+        let o = exec(src, Opts::default());
+        assert!(o.err.starts_with(want), "{src}\n{}", o.err);
     }
 }

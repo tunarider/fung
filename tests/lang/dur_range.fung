@@ -1,0 +1,13 @@
+# A duration's range is symmetric (D179): the least duration is the
+# greatest one negated, so every duration has its negation and is read
+# back from its text.
+big = 2562047h47m16.854775807s
+small = -big
+print(small)
+# expect: -2562047h47m16s854.775807ms
+print(-small == big, 0s - small == big, small * -1 == big, small / -1 == big)
+# expect: true true true true
+print(parse_dur(str(small)) == Ok(small), parse_dur(str(big)) == Ok(big))
+# expect: true true
+print(is_err(parse_dur("-2562047h47m16.854775808s")))
+# expect: true

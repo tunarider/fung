@@ -168,7 +168,9 @@ impl<'a> Parser<'a> {
         // whole expression, and one without ends here, so a continuation
         // token on the next line (`?? 1`, `|> f`) does not take it as its
         // left side and become dead code (FE64).
-        if lhs.head == Head::Return {
+        // In parentheses it is an expression like another: what uses its
+        // value is refused after the parse (`used_as_a_value`, D177).
+        if lhs.head == Head::Return && !lhs.paren {
             return Ok(lhs);
         }
         self.infix_loop(lhs, start, min_bp)
@@ -372,7 +374,16 @@ impl<'a> Parser<'a> {
             }
             Kind::KwIf => self.if_expr(),
             Kind::KwMatch => self.match_expr(),
-            Kind::KwFor => self.for_expr(),
+            // a statement, as `assert` is: no expression starts with it
+            // (D174)
+            Kind::KwFor => {
+                let mut e = self.unexpected();
+                e.help = Some(
+                    "`for` is a statement and has no value: write it on a line of its own, and build a list with `map`"
+                        .into(),
+                );
+                Err(e)
+            }
             Kind::LBracket => self.list_literal(),
             Kind::LBrace => self.map_literal(),
             Kind::Tag if self.kind_after() == Kind::FatArrow => Err(super::tag_as_name(t)),
@@ -383,7 +394,7 @@ impl<'a> Parser<'a> {
             }
             Kind::KwReturn if return_ok => self.return_expr(t),
             Kind::KwReturn => Err(Box::new(
-                crate::diag::error("E0132", t.pos, Vec::new()).span(6),
+                crate::diag::error("E0132", t.pos, vec![s("`return`")]).span(6),
             )),
             Kind::Float => {
                 self.next();

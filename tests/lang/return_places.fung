@@ -1,0 +1,28 @@
+# Where an expression that cannot complete may stand (D177): a
+# statement, or the end of a branch, in parentheses or not.
+fn port(cfg, strict) = get(cfg, "port") ?? (strict then return Err("no port") else return Ok(80))
+print(port({port: 8080}, true), port({}, true), port({}, false))
+# expect: 8080 Err("no port") Ok(80)
+
+fn sign(n):
+  match n > 0:
+    true  => return "positive"
+    false => return "not positive"
+  ;;
+;;
+print(sign(1), sign(-1))
+# expect: positive not positive
+
+fn first_word(s) = s == "" then (return nil) else split(s, " ")[0]
+print(first_word(""), first_word("a b"))
+# expect: nil a
+
+fn ready(a, b) = a and (b then return "both" else return "only a")
+print(ready(false, true), ready(true, true), ready(true, false))
+# expect: false both only a
+
+fn pick(c):
+  (return c then 1 else 2)
+;;
+print(pick(true), pick(false))
+# expect: 1 2

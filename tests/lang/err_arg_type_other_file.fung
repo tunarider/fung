@@ -1,0 +1,9 @@
+# The note of a wrong argument says where the parameter is declared, with
+# its file: here the function is another file's (VM61).
+import "./_lib/sized" (area)
+
+print(area(2, 3))
+# expect: 6
+side = "3"
+print(area(2, side))
+# expect-error: E0403

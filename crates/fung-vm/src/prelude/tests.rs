@@ -231,7 +231,70 @@ fn flatten_splices_one_level() {
     assert_eq!(format(&f), "[1, 2, [3]]");
     // D77: an element that is no list or range is an error.
     let e = call("flatten", vec![list(vec![Value::Int(2)])]);
-    assert_eq!(code(&e), "E0506");
+    assert_eq!(code(&e), "E0403");
+}
+
+/// D180, D181: an element an argument refuses is a wrong argument
+/// (E0403), with one wording wherever a function asks something of its
+/// elements; and `from_bytes` reads what the other collection functions
+/// read, a list, a range or a receiving end.
+#[test]
+fn an_element_an_argument_refuses_is_e0403() {
+    const OF: &str = "argument `xs` must be a list, range or receiver of";
+    let errs = [
+        (
+            "v = \"a\"\nprint(sum([1, v]))",
+            format!("{OF} numbers or durations, got a list holding str"),
+        ),
+        (
+            "v = \"a\"\nprint(flatten([[1], v]))",
+            format!("{OF} lists or ranges, got a list holding str"),
+        ),
+        (
+            "print(flatten(0..2))",
+            format!("{OF} lists or ranges, got a range holding int"),
+        ),
+        (
+            "(tx, rx) = channel(1)\nsend(tx, nil)!\nprint(sum(rx))",
+            format!("{OF} numbers or durations, got a receiver holding nil"),
+        ),
+        (
+            "v = \"a\"\nprint(from_bytes([1, v]))",
+            format!("{OF} bytes (ints from 0 to 255), got a list holding str"),
+        ),
+        (
+            "print(from_bytes(250..260))",
+            format!("{OF} bytes (ints from 0 to 255), got a range holding 256"),
+        ),
+        (
+            "(tx, rx) = channel(1)\nsend(tx, -1)!\nprint(from_bytes(rx))",
+            format!("{OF} bytes (ints from 0 to 255), got a receiver holding -1"),
+        ),
+    ];
+    for (src, says) in errs {
+        let o = exec(src, Opts::default());
+        let said = o
+            .error
+            .as_ref()
+            .map_or(o.err.clone(), |e| e.headline.clone());
+        assert_eq!(o.code, "E0403", "{src}: {said}");
+        assert!(said.contains(&says), "{src}: {said}");
+    }
+    let cases = [
+        (
+            "print([from_bytes(65..70), from_bytes(0..0)])",
+            "[\"ABCDE\", \"\"]\n",
+        ),
+        (
+            "(tx, rx) = channel(2)\nsend(tx, 104)!\nsend(tx, 105)!\nclose(tx)!\nprint(from_bytes(rx))",
+            "hi\n",
+        ),
+        ("print(from_bytes(map(0..3, i => 97 + i)))", "abc\n"),
+    ];
+    for (src, want) in cases {
+        let o = exec(src, Opts::default());
+        assert_eq!((o.code.as_str(), o.out.as_str()), ("", want), "{src}");
+    }
 }
 
 #[test]
@@ -345,6 +408,19 @@ fn numeric_separators_are_strict() {
 #[test]
 fn sym_requires_a_name() {
     for bad in ["", "a b", "1a", "a-b", "x²", "ⓐ"] {
+        assert_eq!(code(&call("sym", vec![st(bad)])), "E0513", "sym({bad:?})");
+    }
+    // A character that does not show is in no name, as in a literal
+    // (D102, VA77): the symbol would print as `'ok` and not be `'ok`.
+    for bad in [
+        "ok\u{200d}",
+        "o\u{200c}k",
+        "ok\u{34f}",
+        "ok\u{fe0f}",
+        "ok\u{e0100}",
+        "\u{115f}ok",
+        "\u{3164}",
+    ] {
         assert_eq!(code(&call("sym", vec![st(bad)])), "E0513", "sym({bad:?})");
     }
     for good in [
@@ -669,7 +745,7 @@ fn collection_functions_with_the_fung_prelude() {
         ("get([10, 20], 20)", "E0403"),
         ("min([nil, 1])", "E0501"),
         ("max([nil, 1])", "E0501"),
-        ("sum([1, \"a\"])", "E0506"),
+        ("sum([1, \"a\"])", "E0403"),
     ];
     for (src, want) in errs {
         assert_eq!(exec(src, Opts::default()).code, *want, "{src}");
@@ -780,7 +856,7 @@ fn prelude_in_fung_checks_like_a_native() {
         ("min([{}])", "E0501", "map"),
         ("max([true])", "E0501", "bool"),
         ("max([[nil]])", "E0501", "nil"),
-        ("sum([nil])", "E0506", "nil"),
+        ("sum([nil])", "E0403", "nil"),
         // A wrong collection is a wrong argument (D173).
         (
             "zip(1, [1])",

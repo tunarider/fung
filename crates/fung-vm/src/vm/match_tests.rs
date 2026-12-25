@@ -120,7 +120,7 @@ fn destructuring_assignment() {
 #[test]
 fn rest_of_a_big_list_matches() {
     let (out, err, code) = run(
-        "fn walk(xs, n) = match xs: [] => n; [_, ...rest] => walk(rest, n + 1) ;;\nprint(walk(for i in 0..20000: i ;;, 0))",
+        "fn walk(xs, n) = match xs: [] => n; [_, ...rest] => walk(rest, n + 1) ;;\nprint(walk(map(0..20000, i => i), 0))",
     );
     assert_eq!((out.as_str(), err.as_str(), code), ("20000\n", "", 0));
 }

@@ -184,13 +184,22 @@ fn a_repl_fn_reads_globals_when_called() {
 }
 
 /// An input's last value is printed, an Err too; one discarded before it
-/// is E0606 (02: 버려지는 Err), and a for at the end still shows its list.
+/// is E0606 (02: 버려지는 Err), and so is one a `for` body gives, at the
+/// end of the input too: a `for` is a statement (D174).
 #[test]
 fn an_input_prints_its_last_err_and_rejects_a_discarded_one() {
     on_big_stack(|| {
         let mut s = Session::new();
         assert_eq!(s.input("Err(1)"), value("Err(1)"));
-        assert_eq!(s.input("for x in [1]: Err(x) ;;"), value("[Err(1)]"));
+        assert_eq!(
+            s.input("fn e(x):\n  assert true\n  Err(x)\n;;"),
+            value("nil")
+        );
+        let at = FileId(s.known.len() as u32);
+        assert_eq!(
+            s.input("for x in [1]: e(x) ;;"),
+            Outcome::Error("E0606".into(), at)
+        );
         let at = FileId(s.known.len() as u32);
         assert_eq!(
             s.input("fn one() = 1\nErr(one())\n2"),

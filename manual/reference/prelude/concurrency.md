@@ -15,12 +15,10 @@ import time
 
 start = time.monotonic()
 results = scope(fn(s):
-  tasks = for h in ["web-1", "web-2", "web-3"]:
-    spawn(s, fn():
-      sleep(300ms)
-      "${h} ok"
-    ;;)
-  ;;
+  tasks = map(["web-1", "web-2", "web-3"], h => spawn(s, fn():
+    sleep(300ms)
+    "${h} ok"
+  ;;))
   map(tasks, t => await(t)!)
 ;;)!
 print(results)
@@ -80,7 +78,7 @@ match r:
 
 #### 에러
 
-안의 태스크나 본문의 런타임 에러를 다시 낸다.
+안의 태스크나 본문의 런타임 에러를 다시 낸다. 효과 없는 함수만 넘긴 호출은 결과를 계산할 뿐이라, 문장으로 쓰면 컴파일 에러 E0234다([블록](../language/blocks.html)): `scope(_s => 1 + 1)`.
 
 #### 예제
 
@@ -166,7 +164,7 @@ print(scope(fn(s):
 
 #### 에러
 
-본문이나 `on_fail`의 런타임 에러, `on_fail`이 돌려준 `Err`(E0606).
+본문이나 `on_fail`의 런타임 에러, `on_fail`이 돌려준 `Err`(E0606). 효과 없는 함수만 넘긴 호출은 결과를 계산할 뿐이라, 문장으로 쓰면 컴파일 에러 E0234다([블록](../language/blocks.html)).
 
 #### 예제
 
@@ -194,9 +192,7 @@ print(r)
 ```fung run
 hosts = ["web-1", "web-2", "web-3"]
 r = supervise(fn(s):
-  tasks = for h in hosts:
-    spawn(s, () => h == "web-2" then fail("${h} unreachable") else "${h} ok")
-  ;;
+  tasks = map(hosts, h => spawn(s, () => h == "web-2" then fail("${h} unreachable") else "${h} ok"))
   map(tasks, await)
 ;;, _ => nil)!
 print(r |> filter(is_ok) |> map(x => x!))
@@ -350,7 +346,7 @@ print(scope(fn(s):
 
 기한이 겹치면 이른 기한이 이긴다. 바깥 기한이 먼저 지나면 바깥 `timeout`이 답한다.
 
-**무엇이 끊기나**: `sleep`, 채널 연산, 소켓은 곧바로 끊긴다. 외부 명령(`exec`·`sh`)은 SIGTERM으로 끝낸다(2초 뒤 SIGKILL). 경로만 읽는 파일 함수(`fs.read`·`read_lines`·`list`·`glob`·`walk`·`exists`·`stat`)와 정규식 컴파일도 곧바로 끊긴다. 다만 운영체제 스레드는 멈출 수 없어서 그 읽기는 뒤에서 끝까지 돈다. 장치(`/dev/tty` 등)를 읽던 것이면 나중에 온 바이트를 그 읽기가 가져가 버린다. FIFO는 다르다: 이벤트 루프에서 기다리므로 읽기·쓰기 모두 곧바로 끊기고 바이트를 잃지 않는다. FIFO 핸들이나 표준 입력의 `read_lines`가 끊기면 그때까지 읽은 줄은 다음 읽기가 먼저 받는다. 받는 끝에서 값을 모으는 호출(`take(rx, n)`, `map(rx, f)`, `sort(rx)`, `zip`, 리스트를 만드는 `for` 등)이 끊기면 그때까지 받은 값은 채널로 돌아가지 않고 사라진다. 무엇을 바꾸는 파일 함수(쓰기, 지우기, 옮기기)와 정규 파일의 핸들 읽기·쓰기(`read_line(f)` 등)는 이미 시작했으면 끝날 때까지 끊기지 않고, 끝나는 즉시 끊긴다. 그 일의 결과는 버린다(연 핸들은 닫는다). 취소된 쓰기가 나중에 몰래 일어나지 않게 하려는 것이다([런타임](../../vm/internals.html#concurrency)).
+**무엇이 끊기나**: `sleep`, 채널 연산, 소켓은 곧바로 끊긴다. 외부 명령(`exec`·`sh`)은 SIGTERM으로 끝낸다(2초 뒤 SIGKILL). 경로만 읽는 파일 함수(`fs.read`·`read_lines`·`list`·`glob`·`walk`·`exists`·`stat`)와 정규식 컴파일도 곧바로 끊긴다. 다만 운영체제 스레드는 멈출 수 없어서 그 읽기는 뒤에서 끝까지 돈다. 장치(`/dev/tty` 등)를 읽던 것이면 나중에 온 바이트를 그 읽기가 가져가 버린다. FIFO는 다르다: 이벤트 루프에서 기다리므로 읽기·쓰기 모두 곧바로 끊기고 바이트를 잃지 않는다. FIFO 핸들이나 표준 입력의 `read_lines`가 끊기면 그때까지 읽은 줄은 다음 읽기가 먼저 받는다. 받는 끝에서 값을 모으는 호출(`take(rx, n)`, `map(rx, f)`, `sort(rx)`, `zip` 등)이 끊기면 그때까지 받은 값은 채널로 돌아가지 않고 사라진다. 무엇을 바꾸는 파일 함수(쓰기, 지우기, 옮기기)와 정규 파일의 핸들 읽기·쓰기(`read_line(f)` 등)는 이미 시작했으면 끝날 때까지 끊기지 않고, 끝나는 즉시 끊긴다. 그 일의 결과는 버린다(연 핸들은 닫는다). 취소된 쓰기가 나중에 몰래 일어나지 않게 하려는 것이다([런타임](../../vm/internals.html#concurrency)).
 
 #### 매개변수
 
@@ -363,7 +359,7 @@ print(scope(fn(s):
 
 #### 에러
 
-`f`가 함수가 아니거나 `d`가 기간이 아니거나 음수면 런타임 에러 E0403. `f` 안의 런타임 에러는 그대로 난다.
+`f`가 함수가 아니거나 `d`가 기간이 아니거나 음수면 런타임 에러 E0403. `f` 안의 런타임 에러는 그대로 난다. 효과 없는 함수만 넘긴 호출은 결과를 계산할 뿐이라, 문장으로 쓰면 컴파일 에러 E0234다([블록](../language/blocks.html)): `timeout(() => slow(n), 50ms)`는 `r = timeout(…)`으로 받거나 `!`로 푼다.
 
 #### 예제
 
@@ -527,10 +523,11 @@ scope(fn(s):
   for x in numbers(s, 3):
     print(x)
   ;;
+  nil
 ;;)
 ```
 
-생산 태스크가 마지막 값을 보낸 뒤 채널을 닫으므로 `for`가 끝난다.
+생산 태스크가 마지막 값을 보낸 뒤 채널을 닫으므로 `for`가 끝난다. `for`는 값이 없는 문장이라, `for`로 일을 마치는 함수는 `nil`로 맺는다.
 
 **일꾼 여럿이 한 채널에서 받기**
 
@@ -543,6 +540,7 @@ out = scope(fn(s):
       for j in jobs:
         send(res_tx, j * j)!
       ;;
+      nil
     ;;)
   ;;
   spawn(s, fn():
@@ -621,6 +619,7 @@ scope(fn(s):
     for (n, reply) in reqs:
       send(reply, n * 2)!
     ;;
+    nil
   ;;)
   (reply_tx, reply_rx) = channel(1)
   send(req_tx, (21, reply_tx))!
@@ -978,7 +977,7 @@ print("cleaning up, then exiting normally")
 stop = stop_signal()
 scope(fn(s):
   spawn(s, fn():
-    for _ in stop: ;;
+    wait_closed(stop)
     print("worker: finished current job, stopping")
   ;;)
   spawn(s, fn():
@@ -1080,11 +1079,7 @@ print(a, type_of(a), deref(a), a == a, atom(0) == atom(0))
 
 ```fung run
 hits = atom(0)
-scope(fn(s):
-  for _ in 1..=100:
-    spawn(s, () => swap(hits, n => n + 1))
-  ;;
-;;)
+scope(s => each(1..=100, _ => spawn(s, () => swap(hits, n => n + 1))))
 print(deref(hits))
 ```
 

@@ -1,0 +1,8 @@
+# Only a direct binding `name = function` says what a name holds
+# (D178): a name a pattern takes out of a value is checked when it is
+# called, whatever the pattern.
+(first, count) = (xs => xs[0], len)
+print("ran", count([1, 2]))
+print(first([1], 2))
+# expect: ran 2
+# expect-error: E0402

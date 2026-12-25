@@ -1247,7 +1247,7 @@ fn concurrent_write_lines_stay_whole() {
         r#"h = fs.open("${d}/out.txt", 'write)!
 pad = repeat("x", 300)
 scope(fn(s):
-  ts = for i in 0..8: spawn(s, () => each(0..200, j => fs.write_line(h, "task ${i} line ${j} ${pad}")!)) ;;
+  ts = map(0..8, i => spawn(s, () => each(0..200, j => fs.write_line(h, "task ${i} line ${j} ${pad}")!)))
   each(ts, t => await(t))
 ;;)
 print(close(h))"#,

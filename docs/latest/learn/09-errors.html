@@ -155,23 +155,21 @@ print(&quot;여기까지 오지 않는다&quot;)</code></pre><pre class="out err
 
 _ = fs.remove(&quot;tmp-work.txt&quot;)
 print(&quot;cleaned up&quot;)</code></pre><pre class="out plain"><code>cleaned up</code></pre></div>
-<p>버려지는 값이 리스트면 그 안도 본다. 아래 <code>remove_each</code>는 <code>for</code>로 끝나므로 파일마다의 결과를 모은 리스트를 돌려준다. 없는 파일이 있으면 그 리스트에 <code>Err</code>가 들어 있고, 호출을 문장으로 쓰면 리스트 안의 <code>Err</code>가 버려져 멈춘다.</p>
+<p>버려지는 값이 리스트면 그 안도 본다. 아래 <code>remove_each</code>는 <code>map</code>으로 파일마다의 결과를 모은 리스트를 돌려준다. 없는 파일이 있으면 그 리스트에 <code>Err</code>가 들어 있고, 호출을 문장으로 쓰면 리스트 안의 <code>Err</code>가 버려져 멈춘다.</p>
 <div class="run"><pre><code>import fs
 
-fn remove_each(paths):
-  for p in paths: fs.remove(p) ;;
-;;
+fn remove_each(paths) = map(paths, p =&gt; fs.remove(p))
 
 remove_each([&quot;tmp-a.txt&quot;, &quot;tmp-b.txt&quot;])
 print(&quot;not reached&quot;)</code></pre><pre class="out err plain" data-code="1"><code>error[E0606]: discarded Err: cannot remove `tmp-a.txt`: no such file or directory
-  --&gt; example.fung:7:1
+  --&gt; example.fung:5:1
   |
-7 | remove_each([&quot;tmp-a.txt&quot;, &quot;tmp-b.txt&quot;])
+5 | remove_each([&quot;tmp-a.txt&quot;, &quot;tmp-b.txt&quot;])
   | ^ this value is discarded
   |
   note: element 1 of the discarded list (of 2)
  call path (innermost first):
-   example.fung:7 &lt;entry&gt;
+   example.fung:5 &lt;entry&gt;
  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`</code></pre></div>
 <p>리스트 안의 리스트, 튜플, 맵, <code>Ok(…)</code> 안까지 어느 깊이든 훑는다. 버려지는 값 어디에든 <code>Err</code>가 있으면 멈춘다.</p>
 <h2 id="own">내 함수에서 실패 돌려주기</h2>
@@ -275,25 +273,25 @@ Err({kind: 'syntax, message: &quot;not key=value: broken&quot;})</code></pre></d
 print(try_map([&quot;1&quot;, &quot;b&quot;, &quot;c&quot;], parse_int))</code></pre><pre class="out plain"><code>Ok([1, 2, 3])
 Err({kind: 'parse, message: &quot;not an integer: \&quot;b\&quot;&quot;})</code></pre></div>
 <p><code>for</code>의 본문은 함수가 아니라서 돌아갈 곳이 없다. 그래서 <code>for</code> 본문 안의 <code>?</code>와 <code>return</code>은 컴파일 에러 E0237이다. 여기서도 <code>try_map</code>을 쓴다.</p>
-<div class="run"><pre><code>fn total(texts):
-  nums = for t in texts: parse_int(t)? ;;
-  Ok(sum(nums))
+<div class="run"><pre><code>fn show_all(texts):
+  for t in texts: print(parse_int(t)?) ;;
+  Ok(nil)
 ;;
 
-print(total([&quot;1&quot;, &quot;x&quot;]))</code></pre><pre class="out err plain" data-code="2"><code>error[E0237]: `?` inside a `for` body
-  --&gt; example.fung:2:38
+print(show_all([&quot;1&quot;, &quot;x&quot;]))</code></pre><pre class="out err plain" data-code="2"><code>error[E0237]: `?` inside a `for` body
+  --&gt; example.fung:2:37
   |
-2 |   nums = for t in texts: parse_int(t)? ;;
-  |                                      ^
+2 |   for t in texts: print(parse_int(t)?) ;;
+  |                                     ^
   |
- help: a `for` body is the body of the function `map`/`each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from</code></pre></div>
+ help: a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from</code></pre></div>
 </div>
 <div class="box mistake"><b>??는 모든 실패를 덮는다</b>
 <p><code>fs.read(p) ?? &quot;{}&quot;</code>는 파일이 없을 때만이 아니라 권한이 없을 때도 <code>&quot;{}&quot;</code>다. 정말 문제인 실패까지 조용히 덮을 수 있다. 특정한 실패만 기본값으로 바꾸려면 위의 <code>load_config</code>처럼 <code>match</code>로 <code>kind</code>를 가린다.</p>
 </div>
 <div class="box learn"><b>값을 쓰는 자리와 버리는 자리</b>
-<p>블록에서 마지막이 아닌 식, 문장으로 쓴 함수 호출, 값을 버리는 <code>for</code>의 본문이 "버리는 자리"다. 함수의 마지막 식은 반환값이므로 버려지지 않는다. 그래서 <code>fn f() = parse_int(&quot;x&quot;)</code>는 괜찮고, <code>f()</code>를 부른 쪽이 그 <code>Err</code>를 다뤄야 한다.</p>
-<p>버려지는 값이 리스트면 fung은 그 원소도 본다. <code>for</code>로 끝나는 함수는 리스트를 돌려주는데, 그 함수를 문장으로 불러도 안의 <code>Err</code>가 사라지지 않는다.</p>
+<p>블록에서 마지막이 아닌 식, 문장으로 쓴 함수 호출, <code>for</code>의 본문이 "버리는 자리"다. 함수의 마지막 식은 반환값이므로 버려지지 않는다. 그래서 <code>fn f() = parse_int(&quot;x&quot;)</code>는 괜찮고, <code>f()</code>를 부른 쪽이 그 <code>Err</code>를 다뤄야 한다.</p>
+<p>버려지는 값이 리스트면 fung은 그 원소도 본다. <code>map</code>으로 끝나는 함수는 리스트를 돌려주는데, 그 함수를 문장으로 불러도 안의 <code>Err</code>가 사라지지 않는다.</p>
 </div>
 <div class="box other"><b>다른 언어는</b>
 <p>Python·Java·JavaScript는 예외를 던지고 <code>try</code>로 잡는다. Rust는 fung과 같은 <code>Result</code>와 <code>?</code>를 쓰고, 버그에는 <code>panic!</code>을 쓴다. fung의 결과값과 <code>?</code>는 Rust에서 왔고, <code>fail</code>이 <code>panic!</code>에 해당한다. 쉘은 종료 코드로 실패를 알리고 <code>set -e</code>·<code>||</code>로 다룬다.</p>

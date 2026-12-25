@@ -209,7 +209,7 @@ b 3
 <li>원소가 떨어지면 <code>Next::Done(리스트)</code>. VM은 그 값을 <code>map</code>을 부른 쪽 스택에 놓는다.</li>
 </ol>
 <p>이렇게 하면 태스크 하나에는 실행 루프가 <strong>하나뿐</strong>이고, 태스크가 쥔 모든 것(프레임, 값, 상자)이 힙에 있다. 그래서 스케줄러가 태스크를 통째로 치워 둘 수 있다. 이것이 "스택 없는"(stackless) 그린 스레드의 뜻이다. 태스크마다 별도의 Rust 스택을 두지 않는다. 덤으로 <code>map</code>을 거친 깊은 재귀도 Rust 스택을 쓰지 않는다.</p>
-<p><code>map</code>을 fung으로 다시 쓰는 길도 있었다. fung 함수 안의 기다림은 원래 주차할 수 있으니 문제가 사라진다. 하지만 <code>for</code>는 <code>map</code>이 되고, 계산 위주 벤치마크는 <code>fold</code> 300만 번이다. 원소마다 인터프리터가 몇 단계를 더 하면 "계산 위주는 5% 넘게 느려지지 않는다"는 목표를 지키기 어려웠다. 게다가 <code>with</code>·<code>timeout</code>·<code>scope</code>는 되감기에 끼어들어야 해서 어차피 fung으로 쓸 수 없다. 장치가 하나 필요하다면 모두에 같은 장치를 쓰는 편이 예외가 적다(노트 R7-scheduler의 R2 4절). 콜백이 보통 내장 함수(<code>map(xs, str)</code>)면 되부를 일이 없으므로 순회 쪽이 그 자리에서 바로 부른다(<code>Task::call_plain</code>).</p>
+<p><code>map</code>을 fung으로 다시 쓰는 길도 있었다. fung 함수 안의 기다림은 원래 주차할 수 있으니 문제가 사라진다. 하지만 <code>for</code>는 <code>each</code>가 되고, 계산 위주 벤치마크는 <code>fold</code> 300만 번이다. 원소마다 인터프리터가 몇 단계를 더 하면 "계산 위주는 5% 넘게 느려지지 않는다"는 목표를 지키기 어려웠다. 게다가 <code>with</code>·<code>timeout</code>·<code>scope</code>는 되감기에 끼어들어야 해서 어차피 fung으로 쓸 수 없다. 장치가 하나 필요하다면 모두에 같은 장치를 쓰는 편이 예외가 적다(노트 R7-scheduler의 R2 4절). 콜백이 보통 내장 함수(<code>map(xs, str)</code>)면 되부를 일이 없으므로 순회 쪽이 그 자리에서 바로 부른다(<code>Task::call_plain</code>).</p>
 <h3 id="waking">깨우기와 잃어버린 깨움</h3>
 <p>주차한 태스크는 누가 깨우나. 태스크마다 <strong>깨움 표시</strong>(<code>Waiter</code>)가 하나 있다. 기다리는 쪽은 자기 <code>Waiter</code>를 기다리는 것(채널의 줄, 다른 태스크의 결과 칸, 취소 노드)에 등록하고 <code>Park</code>를 돌려준다. 그것을 바꾸는 쪽(값을 보내는 태스크, 끝난 태스크)이 등록된 <code>Waiter</code>의 <code>wake()</code>를 부르면, 그 태스크 번호가 <strong>실행 대기열</strong>(<code>Ready</code>)에 들어간다. 깨어난 태스크의 상자는 <code>resume</code>에서 조건을 다시 본다. 받을 값이 정말 있으면 받고, 아니면 다시 주차한다. 깨움은 "다시 보라"는 뜻일 뿐이다.</p>
 <p>동시성 코드의 고전적인 버그가 <strong>잃어버린 깨움</strong>(lost wakeup)이다. "값이 없다"를 확인한 뒤 등록하기 <strong>전에</strong> 값이 오면, 깨워 줄 대상이 아직 등록되지 않아 깨움이 사라지고 태스크는 영원히 잔다. fung은 순서로 막는다(<code>crates/fung-vm/src/vm/block.rs</code>의 <code>park_until</code>).</p>
@@ -229,6 +229,7 @@ scope(fn(s):
   for x in rx:
     print(&quot;got&quot;, x)
   ;;
+  nil
 ;;)
 print(&quot;done&quot;)</code></pre><pre class="out plain"><code>got 1
 got 2
@@ -327,8 +328,9 @@ scope(fn(s):
  1 other task is waiting:
    recv at example.fung:4:22 (&lt;lambda&gt;, holds its own sending end)</code></pre></div>
 <p>주차한 태스크의 상태는 모두 힙에 있으므로, 보고는 따로 기록해 둔 것 없이 <strong>원래 있던 것을 읽는다.</strong> 스케줄러가 태스크마다 <code>Fiber</code>를 <code>Task</code>에 잠깐 맞바꿔 넣고, 런타임 에러와 같은 함수(호출 경로, 사용자 코드의 위치)로 읽은 뒤 다시 꺼낸다. 무엇을 기다리는지는 맨 위 이어 가기 상자가 어느 내장 함수의 것인지로 안다. 실행 루트는 런타임 에러처럼, 나머지는 같은 종류·위치끼리 묶어 10줄까지 보인다.</p>
-<div class="run"><pre><code>fn worker(jobs) = for job in jobs:
-  print(&quot;job&quot;, job)
+<div class="run"><pre><code>fn worker(jobs):
+  for job in jobs: print(&quot;job&quot;, job) ;;
+  nil
 ;;
 
 (tx, rx) = channel()
@@ -337,15 +339,15 @@ scope(fn(s):
   send(tx, 1)!
 ;;)</code></pre><pre class="out err plain" data-code="1"><code>job 1
 error[E0702]: deadlock: all tasks are waiting
-  --&gt; example.fung:6:6
+  --&gt; example.fung:7:6
   |
-6 | scope(fn(s):
+7 | scope(fn(s):
   |      ^
   |
  call path (innermost first):
-   example.fung:6 &lt;entry&gt;
+   example.fung:7 &lt;entry&gt;
  1000 other tasks are waiting:
-   recv at example.fung:1:19 (worker, holds its own sending end) ×1000</code></pre></div>
+   recv at example.fung:2:3 (worker, holds its own sending end) ×1000</code></pre></div>
 <p>일꾼 1,000개가 <code>for job in rx</code>에서 다음 값을 기다리는데, 아무도 <code>close(tx)</code>를 부르지 않아 채널이 닫히지 않는다(채널은 <code>close</code>로만 닫힌다). 태스크 범위는 일꾼이 끝나기를 기다리고, 일꾼은 채널이 닫히기를 기다린다.</p>
 <h2 id="cost">비용</h2>
 <p>R단계를 마친 뒤의 측정이다(Apple M2 Max, macOS, 릴리스 빌드, 9회 중앙값; 노트 R7-scheduler의 "R단계 전체 요약").</p>
@@ -381,8 +383,9 @@ error[E0702]: deadlock: all tasks are waiting
 <div class="exercise"><b>교착 고치기</b>
 <p>위 "교착 판정" 절의 일꾼 예를 고쳐서, 일꾼 셋이 작업 1·2·3을 나눠 받고 모두 끝난 뒤 <code>all workers finished</code>가 찍히게 하자. 태스크 범위는 왜 그때까지 돌아오지 않았나?</p>
 <details><summary>풀이 보기</summary>
-<div class="run"><pre><code>fn worker(jobs) = for job in jobs:
-  print(&quot;job&quot;, job)
+<div class="run"><pre><code>fn worker(jobs):
+  for job in jobs: print(&quot;job&quot;, job) ;;
+  nil
 ;;
 
 (tx, rx) = channel()

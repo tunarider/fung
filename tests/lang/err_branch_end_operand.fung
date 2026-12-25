@@ -1,0 +1,6 @@
+# An operand that branches is checked for each literal it ends in,
+# the other operand as written (D176).
+fn total(cfg) = (get(cfg, "count") ?? "0") + 1
+print("ran")
+print(total({count: 2}))
+# expect-error: E0501

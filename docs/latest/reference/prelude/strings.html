@@ -133,7 +133,7 @@ print(split(line, &quot; &quot;) |&gt; filter(w =&gt; w != &quot;&quot;))</code>
 <p>리스트의 원소를 <code>sep</code>로 이어 문자열 하나로 만든다.</p>
 <div class="sig"><code>join(xs: list | range | receiver, sep: str = &quot;&quot;)</code></div>
 <h4>설명</h4>
-<p><a href="#fn-split"><code>split</code></a>의 반대다. 원소 사이에만 <code>sep</code>를 넣고 앞뒤에는 넣지 않는다. 빈 리스트는 <code>&quot;&quot;</code>이다. 문자열이 아닌 원소는 <a href="convert.html#fn-str"><code>str</code></a>처럼 바꿔 넣으므로 수의 리스트도 바로 잇는다. 다만 문자열 보간과 같이 <code>nil</code>, 결과값(<code>Ok</code>·<code>Err</code>), 핸들(함수·모듈·태스크·범위·채널 끝·atom·파일)은 원소 안 어느 깊이에 있어도 넣지 않는다. <code>sep</code>를 주지 않으면 그냥 붙인다.</p>
+<p><a href="#fn-split"><code>split</code></a>의 반대다. 원소 사이에만 <code>sep</code>를 넣고 앞뒤에는 넣지 않는다. 빈 리스트는 <code>&quot;&quot;</code>이다. 문자열이 아닌 원소는 <a href="convert.html#fn-str"><code>str</code></a>처럼 바꿔 넣으므로 수의 리스트도 바로 잇는다. 다만 문자열 보간과 같이 <code>nil</code>, 결과값(<code>Ok</code>·<code>Err</code>), 핸들(함수·모듈·태스크·태스크 범위·채널 끝·atom·파일)은 원소 안 어느 깊이에 있어도 넣지 않는다. <code>sep</code>를 주지 않으면 그냥 붙인다.</p>
 <p>조각을 리스트에 모아 한 번에 <code>join</code>하면 구분자까지 한 번에 넣는다. 문자열을 뒤에 <code>+</code>로 붙여 쌓는 것도 선형이지만, 앞에 붙여 쌓는 것(<code>s + acc</code>)은 매번 전체를 복사하니 그때는 <code>join</code>을 쓴다. 여러 줄 출력을 만들 때는 <code>join(rows, &quot;\n&quot;)</code>.</p>
 <h4>매개변수</h4>
 <ul>
@@ -569,23 +569,25 @@ print([s, s[1], s + &quot;!&quot;], len(s), byte_len(s), is_utf8(s))</code></pre
 </section>
 <section class="entry" id="fn-from_bytes">
 <h3>from_bytes</h3>
-<p>0부터 255까지의 정수 리스트를 그 바이트로 된 문자열로 만든다.</p>
-<div class="sig"><code>from_bytes(xs: list)</code></div>
+<p>0부터 255까지의 정수들을 그 바이트로 된 문자열로 만든다.</p>
+<div class="sig"><code>from_bytes(xs: list | range | receiver)</code></div>
 <h4>설명</h4>
 <p><a href="#fn-bytes"><code>bytes</code></a>의 반대다. 바이트가 UTF-8이 아니어도 그대로 문자열이 된다. 값을 바꾸지 않으므로 <code>from_bytes(bytes(s)) == s</code>다.</p>
 <h4>매개변수</h4>
 <ul>
-<li><code>xs</code>: 0부터 255까지의 정수 리스트.</li>
+<li><code>xs</code>: 0부터 255까지의 정수가 든 리스트, 범위, 받는 끝. 다른 컬렉션 함수가 읽는 것과 같다.</li>
 </ul>
 <h4>돌려주는 값</h4>
 <p>문자열.</p>
 <h4>에러</h4>
-<p><code>xs</code>가 리스트가 아니거나(범위 <code>65..70</code>도 받지 않는다: <code>from_bytes(map(65..70, b =&gt; b))</code>처럼 리스트로 만들어 준다), 0부터 255까지의 정수가 아닌 원소가 있으면 런타임 에러 E0403.</p>
+<p><code>xs</code>가 리스트·범위·받는 끝이 아니거나, 0부터 255까지의 정수가 아닌 원소가 있으면 런타임 에러 E0403(<code>argument `xs` must be a list, range or receiver of bytes (ints from 0 to 255), got a range holding 256</code>).</p>
 <h4>예제</h4>
 <p><strong>바이트에서 문자열로</strong></p>
 <div class="run"><pre><code>print(from_bytes([237, 149, 156]), [from_bytes([104, 105, 255])])
 print(from_bytes(bytes(&quot;참치&quot;)) == &quot;참치&quot;)</code></pre><pre class="out plain"><code>한 [&quot;hi\xff&quot;]
 true</code></pre></div>
+<p><strong>범위에서</strong></p>
+<div class="run"><pre><code>print(from_bytes(65..70))</code></pre><pre class="out plain"><code>ABCDE</code></pre></div>
 <h4>같이 보기</h4>
 <p><a href="#fn-bytes"><code>bytes</code></a>, <a href="#fn-is_utf8"><code>is_utf8</code></a></p>
 </section>

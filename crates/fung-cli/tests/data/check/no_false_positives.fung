@@ -48,7 +48,10 @@ fn underscored():
 
 fn params(given, other = given) = other
 
-fn loops(xs) = for (k, v) in xs: k + v ;;
+fn loops(xs):
+  for (k, v) in xs: print(k + v) ;;
+  nil
+;;
 
 fn defaults(a, b = a + 1) = b
 

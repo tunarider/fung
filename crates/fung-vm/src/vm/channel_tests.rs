@@ -55,7 +55,7 @@ fn channels_send_receive_and_close() {
             "Err({kind: 'timeout, message: \"timed out after 10ms\"})\n",
         ),
         (
-            "(tx, rx) = channel(3)\neach(1..=3, x => send(tx, x))\nclose(tx)\nprint(for x in rx: x * 10 ;;)",
+            "(tx, rx) = channel(3)\neach(1..=3, x => send(tx, x))\nclose(tx)\nprint(map(rx, x => x * 10))\nfor x in rx: print(x) ;;",
             "[10, 20, 30]\n",
         ),
         (
@@ -160,7 +160,7 @@ fn a_send_waits_for_a_receiver_or_for_room() {
             "Ok(nil)\nErr({kind: 'timeout, message: \"timed out after 20ms\"}) Ok(1) Ok(Ok(nil)) Ok(2)\n",
         ),
         (
-            "(tx, rx) = channel()\nscope(fn(s):\n  ts = for i in 0..4: spawn(s, () => send(tx, i)) ;;\n  xs = for _ in 0..4: recv(rx)! ;;\n  print(sort(xs), map(ts, await))\n;;)",
+            "(tx, rx) = channel()\nscope(fn(s):\n  ts = map(0..4, i => spawn(s, () => send(tx, i)))\n  xs = map(0..4, _ => recv(rx)!)\n  print(sort(xs), map(ts, await))\n;;)",
             "[0, 1, 2, 3] [Ok(Ok(nil)), Ok(Ok(nil)), Ok(Ok(nil)), Ok(Ok(nil))]\n",
         ),
         (
@@ -499,7 +499,10 @@ fn the_wrong_end_is_a_type_error() {
             "(_tx, _rx) = channel(1)\nx = 1\nclose(x)",
             "argument `x` must be sender | receiver | file",
         ),
-        ("(tx, _rx) = channel(1)\nfor x in tx:\n  x\n;;", "E0403"),
+        (
+            "(tx, _rx) = channel(1)\nfor x in tx:\n  print(x)\n;;",
+            "E0403",
+        ),
     ] {
         let (_, err, code) = run(src);
         assert!(err.contains(want), "{src}: {err}");
@@ -662,7 +665,7 @@ fn sending_an_end_into_its_own_channel_is_e0709() {
 fn reply_channels_work() {
     assert_eq!(
         run(
-            "(req_tx, req) = channel()\nscope(fn(s):\n  spawn(s, fn(): for (x, reply) in req:\n    send(reply, x * 2)\n  ;; ;;)\n  (reply_tx, reply) = channel(1)\n  send(req_tx, (21, reply_tx))\n  print(recv(reply))\n  close(req_tx)\n;;)"
+            "(req_tx, req) = channel()\nscope(fn(s):\n  spawn(s, fn():\n    for (x, reply) in req:\n      send(reply, x * 2)\n    ;;\n    nil\n  ;;)\n  (reply_tx, reply) = channel(1)\n  send(req_tx, (21, reply_tx))\n  print(recv(reply))\n  close(req_tx)\n;;)"
         ),
         ("Ok(42)\n".into(), "".into(), 0)
     );
@@ -715,7 +718,7 @@ fn shared_values_without_ends_are_sent_and_held_at_once() {
 }
 
 /// Iterating a sending end (a `for` over `tx`) is E0403 with a help line
-/// pointing at the receiving end (`for` is `map` underneath).
+/// pointing at the receiving end (`for` is `each` underneath).
 #[test]
 fn iterating_a_sender_says_to_use_the_receiving_end() {
     let (_, err, _) = crate::testutil::run("(tx, _rx) = channel()\nfor x in tx: print(x) ;;");
@@ -935,7 +938,7 @@ fn a_parked_send_counts_in_a_cycle() {
 #[test]
 fn a_reply_channel_is_no_cycle() {
     let (out, err, code) = run(
-        "(req_tx, req_rx) = channel(4)\nscope(fn(s):\n  spawn(s, fn():\n    for (x, reply) in req_rx: send(reply, x * 2)! ;;\n  ;;)\n  (rtx, rrx) = channel(1)\n  send(req_tx, (21, rtx))!\n  print(recv(rrx)!)\n  close(req_tx)\n;;)\n(ta, ra) = channel(1)\n(tb, _rb) = channel(1)\nsend(ta, tb)!\nprint(recv(ra) |> is_ok)",
+        "(req_tx, req_rx) = channel(4)\nscope(fn(s):\n  spawn(s, fn():\n    for (x, reply) in req_rx: send(reply, x * 2)! ;;\n    nil\n  ;;)\n  (rtx, rrx) = channel(1)\n  send(req_tx, (21, rtx))!\n  print(recv(rrx)!)\n  close(req_tx)\n;;)\n(ta, ra) = channel(1)\n(tb, _rb) = channel(1)\nsend(ta, tb)!\nprint(recv(ra) |> is_ok)",
     );
     assert_eq!((out.as_str(), err.as_str(), code), ("42\ntrue\n", "", 0));
 }

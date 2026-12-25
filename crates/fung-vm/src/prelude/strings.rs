@@ -80,7 +80,7 @@ pub(super) fn add(add: &mut impl FnMut(Value)) {
     add(def_step(
         "from_bytes",
         from_bytes_fn,
-        vec![param("xs").of("list")],
+        vec![param("xs").of("list | range | receiver")],
     ));
     add(def("is_utf8", is_utf8_fn, vec![param("s").of("str")]));
 }
@@ -718,13 +718,22 @@ fn bytes_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
     )
 }
 
-/// `from_bytes(xs)`: the string of a list of bytes (ints from 0 to 255),
-/// UTF-8 or not: `bytes` backwards. Read a piece at a time (VA10).
+/// `from_bytes(xs)`: the string of bytes (ints from 0 to 255), UTF-8 or
+/// not: `bytes` backwards. `xs` is what the collection functions read, a
+/// list, a range or a receiving end (D181). A list is read a piece at a
+/// time from its runs (VA10); the others element by element.
 fn from_bytes_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
-    const WANT: &str = "a list of bytes (ints from 0 to 255)";
-    let Value::List(items) = &a[0] else {
-        return Err(nat::wrong_arg("xs", WANT, &a[0]));
-    };
+    const OF: &str = "bytes (ints from 0 to 255)";
+    /// The byte `v` is, or what the collection of type `kind` holds
+    /// instead (E0403, D180): the int itself when it is out of range.
+    fn byte(v: &Value, kind: &str) -> Result<u8, Stop> {
+        let held = match v {
+            Value::Int(n @ 0..=255) => return Ok(*n as u8),
+            Value::Int(n) => n.to_string(),
+            v => crate::value::type_name(v),
+        };
+        Err(nat::wrong_item("xs", OF, kind, &held))
+    }
     struct FromBytes {
         items: Rc<List>,
         out: Vec<u8>,
@@ -736,22 +745,7 @@ fn from_bytes_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
                 let run = self.items.run_from(self.out.len());
                 let take = run.len().min(end - self.out.len());
                 for v in &run[..take] {
-                    let held = match v {
-                        Value::Int(n @ 0..=255) => {
-                            self.out.push(*n as u8);
-                            continue;
-                        }
-                        Value::Int(n) => n.to_string(),
-                        v => crate::value::type_name(v),
-                    };
-                    return Err(fail(
-                        "E0403",
-                        vec![
-                            nat::s("xs"),
-                            nat::s(WANT),
-                            Arg::Str(format!("a list holding {held}")),
-                        ],
-                    ));
+                    self.out.push(byte(v, "list")?);
                 }
             }
             if self.out.len() < self.items.len() {
@@ -760,13 +754,34 @@ fn from_bytes_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
             Ok(Some(string(std::mem::take(&mut self.out))))
         }
     }
-    pieces::run(
-        t,
-        FromBytes {
-            out: Vec::with_capacity(items.len()),
-            items: items.clone(),
-        },
-    )
+    struct Walked {
+        out: Vec<u8>,
+        kind: String,
+    }
+    impl Collect for Walked {
+        fn item(&mut self, x: Value) -> Result<bool, Stop> {
+            nat::check_len(self.out.len() as u64 + 1)?;
+            self.out.push(byte(&x, &self.kind)?);
+            Ok(false)
+        }
+        fn result(&mut self, _: &mut Task<'_>) -> Result<Flow, Stop> {
+            Ok(Flow::Done(string(std::mem::take(&mut self.out))))
+        }
+    }
+    match &a[0] {
+        Value::List(items) => pieces::run(
+            t,
+            FromBytes {
+                out: Vec::with_capacity(items.len()),
+                items: items.clone(),
+            },
+        ),
+        xs => {
+            let kind = crate::value::type_name(xs);
+            let out = Vec::new();
+            drain_with(t, Cursor::new(xs), Walked { out, kind })
+        }
+    }
 }
 
 /// `is_utf8(s)`: whether `s` is valid UTF-8 text, as the operations

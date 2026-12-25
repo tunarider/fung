@@ -159,17 +159,13 @@ print(xs |&gt; filter(x =&gt; x &gt; 1) |&gt; len)</code></pre><pre class="out d
 (do (let (global 0) (list 1 2 3)) (call (prelude print) (call (prelude len) (call (prelude filter) (global 0) (fn (x) (do (op &gt; (local 0) 1)))))))</code></pre></div>
 <p>겉 트리의 <code>pipe</code> 두 개가 코어에서는 흔적도 없다. <code>len(filter(xs, …))</code>와 똑같은 트리다. 그래서 파이프에는 실행 비용이 없다. 바이트코드도 그냥 호출이다.</p>
 <p>파이프의 오른쪽 호출에 <code>_</code>를 쓰면 desugar가 거절한다(<code>E0227</code>). 파이프 값은 항상 첫 인자로 들어가므로, <code>_</code>를 함께 쓰면 "첫 인자"와 "빈 자리"가 겹쳐 뜻이 모호해진다.</p>
-<h3 id="for"><code>for</code>: <code>map</code>이나 <code>each</code> 호출로</h3>
-<p><code>for x in xs: 본문 ;;</code>은 "<code>xs</code>와, 본문을 담은 람다로 <code>map</code> 부르기"가 된다.</p>
-<div class="run"><pre><code>xs = for x in [1, 2, 3]: x * 10 ;;
-print(xs)</code></pre><pre class="out dump plain"><code>$ fung dump core example.fung
-(do (let (global 0) (call (prelude map) (list 1 2 3) (fn (x) (do (op * (local 0) 10))))) (call (prelude print) (global 0)))</code></pre></div>
-<p>값이 버려지는 자리의 <code>for</code>는 <code>map</code> 대신 <code>each</code>가 된다. 결과 리스트를 만들 필요가 없기 때문이다.</p>
+<h3 id="for"><code>for</code>: <code>each</code> 호출로</h3>
+<p><code>for x in xs: 본문 ;;</code>은 "<code>xs</code>와, 본문을 담은 람다로 <code>each</code> 부르기"가 된다. <code>for</code>는 값이 없는 문장이라 결과 리스트를 만들지 않는다.</p>
 <div class="run"><pre><code>for x in [1, 2]:
   print(x)
 ;;</code></pre><pre class="out dump plain"><code>$ fung dump core example.fung
 (do (call (prelude each) (list 1 2) (fn (x) (do (call (prelude print) (local 0))))))</code></pre></div>
-<p>두 가지를 눈여겨볼 만하다. 첫째, 코어에는 <code>(prelude map)</code>이 직접 박혀 있다. 사용자가 <code>map</code>이라는 이름을 자기 함수로 덮어써도 <code>for</code>는 내장 <code>map</code>을 부른다. 둘째, 본문이 람다가 되었으므로 <code>for</code> 안에서 <code>return</code>을 쓰면 람다에서 돌아올 뿐 바깥 함수는 끝나지 않는다. 그 함정을 막으려고 desugar는 이 람다에 "for의 본문"이라는 표시를 해 두고, 다음 장의 이름 해석이 그 안의 <code>return</code>을 <code>E0237</code>로 거절한다. 사용자가 쓴 람다 <code>=&gt;</code>는 다르다. 람다의 <code>return</code>·<code>?</code>는 익명 <code>fn</code>처럼 그 람다에서 돌아온다. <code>for</code>만 막는 까닭은 <code>for</code>의 본문이 함수라는 것이 소스에 보이지 않기 때문이다.</p>
+<p>두 가지를 눈여겨볼 만하다. 첫째, 코어에는 <code>(prelude each)</code>가 직접 박혀 있다. 사용자가 <code>each</code>라는 이름을 자기 함수로 덮어써도 <code>for</code>는 내장 <code>each</code>를 부른다. 둘째, 본문이 람다가 되었으므로 <code>for</code> 안에서 <code>return</code>을 쓰면 람다에서 돌아올 뿐 바깥 함수는 끝나지 않는다. 그 함정을 막으려고 desugar는 이 람다에 "for의 본문"이라는 표시를 해 두고, 다음 장의 이름 해석이 그 안의 <code>return</code>을 <code>E0237</code>로 거절한다. 사용자가 쓴 람다 <code>=&gt;</code>는 다르다. 람다의 <code>return</code>·<code>?</code>는 익명 <code>fn</code>처럼 그 람다에서 돌아온다. <code>for</code>만 막는 까닭은 <code>for</code>의 본문이 함수라는 것이 소스에 보이지 않기 때문이다.</p>
 <h3 id="interp">보간과 <code>then</code>: 조각 잇기, 그리고 남는 <code>then</code></h3>
 <div class="run"><pre><code>name = &quot;fung&quot;
 n = 3

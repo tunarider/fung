@@ -392,11 +392,11 @@ fn is_digit(c: Option<char>) -> bool {
 }
 
 fn is_ident_start(c: Option<char>) -> bool {
-    c.is_some_and(|c| c == '_' || (unicode::is_name_start(c) && !unicode::is_invisible(c)))
+    c.is_some_and(unicode::starts_word)
 }
 
 fn is_ident_part(c: Option<char>) -> bool {
-    c.is_some_and(|c| unicode::is_name_continue(c) && !unicode::is_invisible(c))
+    c.is_some_and(unicode::continues_word)
 }
 
 /// The kind of a word (NFC) the lexer reads as one identifier: a
@@ -419,10 +419,7 @@ fn word_kind(text: &str) -> Option<Kind> {
 /// word, not a tag. The loader checks names from file names with it
 /// (FE30).
 pub fn is_name(s: &str) -> bool {
-    let mut cs = s.chars();
-    is_ident_start(cs.next())
-        && cs.all(unicode::is_name_continue)
-        && word_kind(s) == Some(Kind::Name)
+    unicode::is_word(s) && word_kind(s) == Some(Kind::Name)
 }
 
 /// A hexadecimal digit, in either case: in a number literal and in an
