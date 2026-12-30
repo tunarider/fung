@@ -98,12 +98,17 @@ pub fn char_count(b: &[u8]) -> usize {
 /// Valid stretches are skipped by counting their characters a block at
 /// a time; each byte of an invalid stretch is one character (VA12). The
 /// bytes are checked a window at a time, so only the part up to the
-/// character is read.
+/// character is read. The window is no longer than the characters left
+/// can be (four bytes each): a walk of a few characters checks a few
+/// bytes, not thousands.
 pub fn byte_at(b: &[u8], i: usize) -> usize {
     const WINDOW: usize = 4096;
     let (mut left, mut pos) = (i, 0);
     while pos < b.len() {
-        let end = (pos + WINDOW).min(b.len());
+        // Four bytes at least: enough to tell any sequence that starts
+        // here, so every round moves on.
+        let window = left.saturating_mul(4).clamp(4, WINDOW);
+        let end = (pos + window).min(b.len());
         let (good, bad) = match std::str::from_utf8(&b[pos..end]) {
             Ok(_) => (end - pos, 0),
             // A sequence cut by the window's end is read with the next.

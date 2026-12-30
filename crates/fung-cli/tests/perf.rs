@@ -153,9 +153,11 @@ const CASES: &[(&str, &str, &str)] = &[
         "20001\n",
     ),
     (
+        // Twice the valid case above: a walk of a few characters from a
+        // mark must read a few bytes, not check a whole window of them.
         "index a string that is not UTF-8 backwards and both ways",
-        "s = \"\\xe9\" + repeat(\"\u{d55c}b\", 50000)\nn = len(s)\nprint(fold(0..n, 0, (c, i) => c + byte_len(s[n - 1 - i])), all(0..n // 2, i => byte_len(s[i]) + byte_len(s[n - 1 - i]) >= 2))",
-        "200001 true\n",
+        "s = \"\\xe9\" + repeat(\"\u{d55c}b\", 100000)\nn = len(s)\nprint(fold(0..n, 0, (c, i) => c + byte_len(s[n - 1 - i])), all(0..n // 2, i => byte_len(s[i]) + byte_len(s[n - 1 - i]) >= 2))",
+        "400001 true\n",
     ),
     (
         "search non-ASCII text that has no match",
