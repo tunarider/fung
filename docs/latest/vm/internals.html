@@ -154,7 +154,7 @@ params:   x
     <tr><td><code>(tag Ok e…)</code></td><td><code>Ok(e)</code></td></tr>
     <tr><td><code>(match e (arm 패턴 guard 본문)…)</code></td><td><code>match</code></td></tr>
     <tr><td><code>(unwrap 모드 e)</code></td><td><code>e!</code>, <code>e?</code></td></tr>
-    <tr><td><code>(coalesce a b)</code></td><td><code>a ?? b</code></td></tr>
+    <tr><td><code>(coalesce ~ a b)</code> <code>(coalesce ~! a b)</code></td><td><code>a ~ b</code>, <code>a ~! b</code></td></tr>
     <tr><td><code>(return e)</code> <code>(import …)</code> <code>(test …)</code> <code>(assert e)</code></td><td>그대로</td></tr>
   </tbody>
 </table>
@@ -167,7 +167,7 @@ params:   x
   <dt>모듈 전역 <code>(global n)</code></dt><dd>파일 최상위의 변수와 <code>fn</code>.</dd>
   <dt>prelude <code>(prelude name)</code></dt><dd>내장 함수. 상수로 직접 들어간다.</dd>
 </dl>
-<p>스코프 규칙 위반(정의 전 읽기 E0204, 바깥 변수 재대입 E0238, 블록 밖 이름 E0206, <code>for</code> 안의 <code>return</code>, 최상위 <code>return</code>, 모듈 이름 가리기, 대안 패턴의 이름 불일치)은 첫 번째에서 멈추지 않고 <strong>전부 모아</strong> 보고한다. 보이는 이름을 다시 묶는 것(E0238)과 쓰지 않는 이름(E0239, 다른 에러가 없을 때만)도 여기서 잡는다. 이름 해석이 끝나면 값을 쓰는 자리의 조용한 <code>nil</code>(<code>else</code> 없는 <code>if</code> E0223, 비었거나 문장으로 끝나는 블록 E0224)을 트리를 한 번 더 돌며 찾는다(<code>resolve/value.rs</code>).</p>
+<p>스코프 규칙 위반(정의 전 읽기 E0204, 바깥 변수 재대입 E0238, 블록 밖 이름 E0204, <code>for</code> 안의 <code>return</code>, 최상위 <code>return</code>, 모듈 이름 가리기, 대안 패턴의 이름 불일치)은 첫 번째에서 멈추지 않고 <strong>전부 모아</strong> 보고한다. 보이는 이름을 다시 묶는 것(E0238)과 쓰지 않는 이름(E0239, 다른 에러가 없을 때만)도 여기서 잡는다. 이름 해석이 끝나면 값을 쓰는 자리의 조용한 <code>nil</code>(<code>else</code> 없는 <code>if</code> E0223, 비었거나 문장으로 끝나는 블록 E0224)을 트리를 한 번 더 돌며 찾는다(<code>resolve/value.rs</code>).</p>
 <h2 id="bytecode">바이트코드</h2>
 <h3>명령 인코딩</h3>
 <p>명령 하나는 <strong>고정 폭</strong>이다: 8비트가 명령, 24비트가 피연산자, 그리고 수가 둘 필요한 명령(<code>MATCH</code>·<code>TAG</code>·<code>MAP</code>, 호출 넷, <code>CHECKTYPE</code>·<code>JUMPIFSET</code>)만 둘째 24비트 피연산자(VM32). VM은 링크 때 명령을 8바이트 <code>Code</code>로 풀고, 둘째 피연산자는 명령 종류 뒤의 빈 바이트에 담는다. 디코딩과 점프 계산이 단순하고 역어셈블러가 쉽다. 24비트면 상수 번호, 슬롯 번호, 점프 위치에 충분하다. 가변 길이 바이트 열은 매 명령의 길이를 따져야 해서 택하지 않았다.</p>
@@ -185,7 +185,7 @@ params:   x
     <tr><td>변수</td><td><code>LOADLOCAL</code> <code>STORELOCAL</code> <code>MOVELOCAL</code>(마지막 읽기: 값을 넘기고 칸을 비운다) <code>CLEARLOCAL</code>(더 읽히지 않는 칸을 비운다: 문장 뒤, 가지가 시작할 때, 마지막으로 붙잡은 <code>CLOSURE</code> 뒤) <code>LOADGLOBAL</code> <code>STOREGLOBAL</code> <code>LOADCAPTURED</code> <code>LOADSELF</code></td></tr>
     <tr><td>흐름</td><td><code>JUMP</code> <code>JUMPIFFALSE</code> <code>JUMPIFTRUE</code> <code>JUMPIFSET</code></td></tr>
     <tr><td>함수</td><td><code>CLOSURE</code> <code>CALL</code> <code>TAILCALL</code> <code>CALLSPREAD</code> <code>TAILCALLSPREAD</code>(펼침 <code>f(...xs)</code>) <code>RETURN</code> <code>CHECKTYPE</code> <code>CHECKRETURN</code> <code>TAILCHECK</code> <code>TAILCHECKBOOL</code></td></tr>
-    <tr><td>결과값</td><td><code>UNWRAPABORT</code>(<code>!</code>) <code>UNWRAPTEST</code>(<code>?</code>) <code>COALESCE</code>(<code>??</code>)</td></tr>
+    <tr><td>결과값</td><td><code>UNWRAPABORT</code>(<code>!</code>) <code>UNWRAPTEST</code>(<code>?</code>) <code>UNWRAPOR</code>(<code>~!</code>) <code>COALESCE</code>(<code>~</code>)</td></tr>
     <tr><td>패턴</td><td><code>MATCH</code> <code>MATCHORFAIL</code> <code>NOMATCH</code></td></tr>
     <tr><td>기타</td><td><code>IMPORT</code> <code>ASSERT</code> <code>TEST</code></td></tr>
   </tbody>
@@ -216,7 +216,7 @@ params:   name, greeting = ?
 0006  1:38  CONCAT       3
 0007  1:36  RETURN</code></pre></div>
 <p>0000의 <code>JUMPIFSET 3 1</code>은 "슬롯 1(<code>greeting</code>)이 차 있으면 3번으로 가서 기본값을 건너뛴다"이고, 0001~0002가 기본값을 채운다. <code>CONCAT 3</code>은 보간 조각 셋을 잇는다. 모든 매개변수를 위치 인자로 준 호출은 채울 것이 없으므로 서두를 건너뛰어 그 뒤(원형의 <code>body</code>, 여기서는 3)에서 시작한다(VM21). 자기 꼬리 호출도 같다.</p>
-<p>호출이 넘긴 인자의 타입은 VM이 인자를 묶을 때 검사한다(<code>vm/call.rs</code>의 <code>check_given</code>, 내장 함수의 인자 검사와 같은 자리). 그래서 에러가 값을 넘긴 호출을 가리키고, 꼬리 호출이 부른 쪽의 프레임을 다시 쓰기 전이다(VM61). 기본값이 채운 매개변수는 서두에서 기본값을 넣은 바로 뒤의 <code>CHECKTYPE</code>이, 반환 타입은 <code>RETURN</code> 직전의 <code>CHECKRETURN</code>이 검사한다.</p>
+<p>호출이 넘긴 인자의 타입은 VM이 인자를 묶을 때 검사한다(<code>vm/call.rs</code>의 <code>check_given</code>, 내장 함수의 인자 검사와 같은 자리). 그래서 에러가 값을 넘긴 호출을 가리키고, 꼬리 호출이 부른 쪽의 프레임을 다시 쓰기 전이다(VM61). 패턴으로 적은 매개변수도 같은 자리에서 본다(D190): 원형의 매개변수가 "이름을 뺀 패턴"(<code>(w, h)</code>면 <code>(_, _)</code>)의 번호를 들고 있고, <code>check_given</code>이 타입과 패턴을 매개변수 순서로 대 본다. 이름을 묶는 일은 본문 맨 앞의 <code>MATCHORFAIL</code>이 그대로 하는데, 호출이 이미 모양을 확인했으므로 실패하지 않는다. 기본값이 채운 매개변수는 서두에서 기본값을 넣은 바로 뒤의 <code>CHECKTYPE</code>이, 반환 타입은 <code>RETURN</code> 직전의 <code>CHECKRETURN</code>이 검사한다.</p>
 <h3>클로저: 복사, 상자 없음</h3>
 <p><code>CLOSURE n</code>은 원형 n의 "붙잡을 값 목록"(현재 프레임의 슬롯 또는 현재 클로저가 붙잡은 값)을 <strong>복사</strong>해 새 클로저를 만든다. 대부분의 언어는 바깥 변수가 나중에 바뀌는 것을 보여 주려고 변수를 상자(upvalue)에 담아 공유하지만, fung은 "함수는 만들어질 때 보이는 변수의 값을 복사한다"는 규칙 하나로 정했기 때문에 상자가 필요 없다.</p>
 <div class="run"><pre><code>fn adder(n) = x =&gt; x + n</code></pre><pre class="out dump plain"><code>$ fung dump bytecode example.fung
@@ -293,9 +293,10 @@ params:   v
 <h3>결과값 축약</h3>
 <ul>
   <li><code>UNWRAPABORT</code>(<code>!</code>): <code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 E0603으로 중단.</li>
-  <li><code>POP</code>: 문장의 값을 버린다. 그 값이 <code>Err</code>면 E0606(태그 검사 하나). 진입 파일의 마지막 식도 <code>POP</code>한 뒤 <code>nil</code>을 돌려준다(REPL만 값을 남긴다).</li>
+  <li><code>POP</code>: 문장의 값을 버린다. 그 값이 <code>Err</code>이거나, 리스트·맵·튜플·태그 값이고 그 안 어느 깊이에든 <code>Err</code>가 있으면 E0606이다(<code>vm/m4.rs</code>의 <code>may_hold_err</code>·<code>discarded_err</code>: 컬렉션이 아닌 값은 태그 검사 하나로 지나간다). 진입 파일의 마지막 식도 <code>POP</code>한 뒤 <code>nil</code>을 돌려준다(REPL만 값을 남긴다).</li>
   <li><code>UNWRAPTEST</code>(<code>?</code>): <code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 그것을 남긴 채 함수의 반환으로 점프.</li>
-  <li><code>COALESCE L</code>(<code>??</code>): <code>nil</code>이나 <code>Err</code>면 꺼내고 바로 뒤의 오른쪽을 평가, 다른 값은 그대로(<code>Ok(v)</code>면 <code>v</code>로) L로 점프해 오른쪽을 건너뛴다. 흔한 길에 점프가 하나뿐이다(VM26).</li>
+  <li><code>COALESCE L</code>(<code>~</code>): <code>nil</code>이면 꺼내고 바로 뒤의 오른쪽을 평가, 다른 값은 그대로 L로 점프해 오른쪽을 건너뛴다. 흔한 길에 점프가 하나뿐이다(VM26).</li>
+  <li><code>UNWRAPOR L</code>(<code>~!</code>): 같은 모양이다. <code>Err</code>면 꺼내고 오른쪽을 평가, <code>Ok(v)</code>면 <code>v</code>로 바꿔 L로 점프한다. <code>nil</code>은 E0604, 그 밖의 값은 E0605다.</li>
 </ul>
 <h3>에러</h3>
 <p>VM 에러는 <code>{번호, 인자, 위치, 호출 경로}</code>다. 위치는 실패한 명령의 소스 위치 표에서, 호출 경로는 프레임들을 거슬러 올라가며 만든다(꼬리 호출로 재사용된 프레임은 횟수로 표시). 런타임 에러는 태스크 전체를 되감는다. 잡는 구문은 없다.</p>

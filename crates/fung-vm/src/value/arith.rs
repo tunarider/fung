@@ -100,7 +100,7 @@ fn chars_fit(parts: &[&[u8]]) -> bool {
 /// E0806 for a text past the string limit: the remembered character
 /// count is used, so a text is counted once for good (VA26).
 pub(crate) fn check_text(s: &Text) -> Result<(), Diag> {
-    if s.as_bytes().len() as u64 <= MAX_CHARS as u64 || s.char_len() as u64 <= MAX_CHARS as u64 {
+    if s.byte_len() as u64 <= MAX_CHARS as u64 || s.char_len() as u64 <= MAX_CHARS as u64 {
         Ok(())
     } else {
         Err(too_many_chars())
@@ -134,7 +134,7 @@ pub(crate) fn check_returned(v: &Value) -> Result<(), Diag> {
 
 /// E0806 for `x + y` past the string limit.
 fn check_sum(x: &Text, y: &Text) -> Result<(), Diag> {
-    let bytes = x.as_bytes().len() as u64 + y.as_bytes().len() as u64;
+    let bytes = x.byte_len() as u64 + y.byte_len() as u64;
     if bytes > MAX_CHARS as u64 && (x.char_len() + y.char_len()) as u64 > MAX_CHARS as u64 {
         return Err(too_many_chars());
     }
@@ -143,13 +143,17 @@ fn check_sum(x: &Text, y: &Text) -> Result<(), Diag> {
 
 /// `x + y` on two strings with `x` given away: a string no other value
 /// holds grows in place, so `s = s + t` in a loop copies `s` only when
-/// its room runs out (VA32).
+/// its room runs out (VA32). A long one that another value holds is not
+/// copied either: `y` is joined to it (D192, `Text::join`).
 pub(crate) fn add_text(mut x: Rc<Text>, y: &Text) -> Result<Value, Diag> {
     check_sum(&x, y)?;
     if let Some(t) = Rc::get_mut(&mut x)
         && t.append(y)
     {
         return Ok(Value::Str(x));
+    }
+    if let Some(t) = Text::join(&x, y) {
+        return Ok(Value::Str(Rc::new(t)));
     }
     Ok(Value::Str(Rc::new(Text::concat(&x, y))))
 }
@@ -311,7 +315,15 @@ pub fn floor_div(a: &Value, b: &Value) -> Result<Value, Diag> {
         }
         return floor_div_i64(*x, *y).map(Value::Int);
     }
-    match numeric("divide", a, b)? {
+    // `//` names itself (VA85): a duration is divided by a number, with `/`.
+    let nums = numeric("floor-divide", a, b).map_err(|d| {
+        if matches!((a, b), (Value::Dur(_), Value::Int(_) | Value::Float(_))) {
+            d.with_help("a duration is divided by a number with `/`")
+        } else {
+            d
+        }
+    })?;
+    match nums {
         Num::Floats(x, y) => {
             if y == 0.0 {
                 return Err(divzero());

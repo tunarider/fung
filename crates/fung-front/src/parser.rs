@@ -126,6 +126,15 @@ fn err(code: &str, pos: Pos, args: Vec<Arg>) -> Box<Diag> {
     Box::new(error(code, pos, args))
 }
 
+/// E0110 for `found` at `pos`, where the parser knows what it wanted:
+/// the rule is one, this token cannot stand here, and what could is a
+/// note (D183; E0112 was "expected X, found Y").
+fn wanted(pos: Pos, what: &str, found: &str) -> Box<Diag> {
+    let mut d = err("E0110", pos, vec![s(found)]);
+    d.notes.push(format!("note: expected {what}"));
+    d
+}
+
 /// E0225: an uppercase name where a variable is bound or read by a
 /// shorthand (01: 대문자로 시작하는 이름은 태그 전용).
 fn tag_as_name(t: &Token) -> Box<Diag> {
@@ -370,12 +379,13 @@ impl<'a> Parser<'a> {
         self.habit(Box::new(d), None)
     }
 
-    /// E0112 "expected `what`, found …" for the current token; `k` is the
-    /// kind that was wanted, when one was.
+    /// E0110 for the current token with the note "expected `what`"; `k`
+    /// is the kind that was wanted, when one was.
     fn expected(&mut self, what: &str, k: Option<Kind>) -> Box<Diag> {
         let t = self.peek();
-        let d = error("E0112", t.pos, vec![s(what), s(describe(t))]).span(tok_len(t));
-        self.habit(Box::new(d), k)
+        let mut d = wanted(t.pos, what, &describe(t));
+        d.len = tok_len(t);
+        self.habit(d, k)
     }
 
     /// Expects the `;;` that closes the block `what` opened by the token
@@ -388,7 +398,7 @@ impl<'a> Parser<'a> {
         Err(self.unclosed(what, open))
     }
 
-    /// E0112 for a block `open` began that is not closed here.
+    /// E0110 for a block `open` began that is not closed here.
     fn unclosed(&mut self, what: &str, open: &Token) -> Box<Diag> {
         let mut d = self.expected(&format!("`;;` to close the {what}"), Some(Kind::DoubleSemi));
         d.notes.push(format!(
@@ -448,7 +458,7 @@ impl<'a> Parser<'a> {
     /// caused, from the one table (`habits.rs`, FE43): a word other
     /// languages have as a keyword, written at a statement's start; a
     /// reserved word bound as a name; an operator fung spells another
-    /// way. `expected` is the kind an E0112 wanted.
+    /// way. `expected` is the kind the parser wanted.
     fn habit(&self, mut d: Box<Diag>, expected: Option<Kind>) -> Box<Diag> {
         use crate::habits;
         let toks = self.toks;
@@ -484,6 +494,10 @@ impl<'a> Parser<'a> {
         }
         let prev = i.checked_sub(1).map(|j| &toks[j]);
         let touching = |p: &Token| p.end == cur.off;
+        if self.after_old_default() {
+            d.help = Some(habits::DEFAULT.to_string());
+            return d;
+        }
         match (prev, cur.kind) {
             // `match = 1`
             (Some(p), Kind::Assign) if p.kind.is_keyword() && i - 1 == w => {
@@ -562,35 +576,53 @@ impl<'a> Parser<'a> {
         d
     }
 
-    /// E0112 for a bracketed list stopped by something other than `,` or
+    /// Whether the current token follows `??` on its line: `a ?? b`, two
+    /// `?` written as one before what cannot follow a value (D185).
+    fn after_old_default(&self) -> bool {
+        let (toks, i) = (self.toks, self.i);
+        i >= 2
+            && toks[i - 1].kind == Kind::Question
+            && toks[i - 2].kind == Kind::Question
+            && toks[i - 2].end == toks[i - 1].off
+            && !matches!(toks[i].kind, Kind::Eof | Kind::Newline)
+    }
+
+    /// E0110 for a bracketed list stopped by something other than `,` or
     /// its closer, with a note where the bracket opened (FE26).
     fn list_end(&mut self, open: Pos, close: Kind) -> Box<Diag> {
+        self.list_end_at(open, close, crate::habits::COMPARE)
+    }
+
+    /// `list_end` with the help for a `=` that stopped the list: what it
+    /// may have meant depends on the brackets (FE96).
+    fn list_end_at(&mut self, open: Pos, close: Kind, assign: &str) -> Box<Diag> {
         let opener = match close {
             Kind::RBracket => "[",
             Kind::RBrace => "{",
             _ => "(",
         };
         let t = self.peek();
-        let mut d = Box::new(
-            error(
-                "E0112",
-                t.pos,
-                vec![s(format!("`,` or `{}`", close.describe())), s(describe(t))],
-            )
-            .span(tok_len(t)),
+        let mut d = wanted(
+            t.pos,
+            &format!("`,` or `{}`", close.describe()),
+            &describe(t),
         );
+        d.len = tok_len(t);
         d.notes.push(format!(
             "note: the `{opener}` opened at {}:{}",
             open.line, open.col
         ));
         // `f(x = 1)`: a named argument or a comparison (FE43)
         if t.kind == Kind::Assign {
-            d.help = Some(crate::habits::NAMED_ARG.to_string());
+            d.help = Some(assign.to_string());
+        }
+        if self.after_old_default() {
+            d.help = Some(crate::habits::DEFAULT.to_string());
         }
         d
     }
 
-    /// `expect` with an E0112 "expected X, found Y" message.
+    /// `expect` with the note "expected X".
     fn expect_desc(&mut self, k: Kind, what: &str) -> PResult<&'a Token> {
         if !self.at(k) {
             return Err(self.expected(what, Some(k)));

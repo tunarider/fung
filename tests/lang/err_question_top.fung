@@ -1,2 +1,2 @@
 Ok(1)?
-# expect-error: E0214
+# expect-error: E0211

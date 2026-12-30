@@ -395,7 +395,8 @@ fn matches_type_cases() {
         (Value::Int(1), alts(&["num"]), true),
         (Value::Float(1.0), alts(&["num"]), true),
         (s("a"), alts(&["num"]), false),
-        (Value::Nil, alts(&["any"]), true),
+        // `any` is no type name (D188): a name no value has
+        (Value::Nil, alts(&["any"]), false),
         (Value::Nil, alts(&["str", "nil"]), true),
         (Value::Bool(true), alts(&["str", "nil"]), false),
         (native("p"), alts(&["fn"]), true),
@@ -408,7 +409,6 @@ fn matches_type_cases() {
         (Value::Sym(intern("red")), alts(&["Red"]), false),
         (red1.clone(), alts(&["Red"]), true),
         (red1, alts(&["sym"]), false),
-        (Value::Sym(intern("Red")), alts(&["any"]), true),
         (Value::Dur(1), alts(&["int", "dur"]), true),
         (Value::Int(1), alts(&["time"]), false),
     ];
@@ -1674,7 +1674,7 @@ fn slice_errors_name_the_index_as_written() {
     assert_eq!(shown(Some(i64::MIN), None, false), Arg::Int(i64::MIN));
     // `..=b` is `..b+1` (D117): -1 is the empty slice's end, -2 is out.
     assert_eq!(shown(None, Some(-2), true), Arg::Int(-2));
-    assert_eq!(shown(Some(0), Some(-1), false), Arg::Int(-1));
+    assert_eq!(shown(None, Some(-1), false), Arg::Int(-1));
     assert_eq!(shown(Some(-1), None, false), Arg::Int(-1));
     assert_eq!(shown(Some(-1), Some(1), false), Arg::Int(-1));
 }
@@ -1795,8 +1795,9 @@ fn an_inclusive_slice_is_the_half_open_one_past_its_end() {
     assert!(same(&one, &Value::str("a")));
 }
 
-/// A start after the end is not out of range: it has its own message,
-/// with both ends as written.
+/// A start after the end is not out of range: it is the error of a range
+/// value whose start is after its end (E0522, D183), with both ends as
+/// written, and it is asked before the length is.
 #[test]
 fn reversed_slice_names_both_ends() {
     use fung_front::diag::message;
@@ -1810,14 +1811,8 @@ fn reversed_slice_names_both_ends() {
         let e = super::index::slice(&l, Some(&a), Some(&b), inclusive).unwrap_err();
         message(&e.code, &e.args)
     };
-    assert_eq!(
-        shown(2, 1, false),
-        "slice start 2 is after its end 1 (length 3)"
-    );
-    assert_eq!(
-        shown(2, 0, true),
-        "slice start 2 is after its end 0 (length 3)"
-    );
+    assert_eq!(shown(2, 1, false), "range start 2 is after its end 1");
+    assert_eq!(shown(2, 0, true), "range start 2 is after its end 0");
     let e = super::index::slice(
         &s("hello"),
         Some(&Value::Int(3)),
@@ -1825,7 +1820,10 @@ fn reversed_slice_names_both_ends() {
         false,
     )
     .unwrap_err();
-    assert_eq!(e.code, "E0516");
+    assert_eq!(e.code, "E0522");
+    // out of range too: backwards first
+    assert_eq!(shown(5, 2, false), "range start 5 is after its end 2");
+    assert_eq!(shown(5, 3, true), "range start 5 is after its end 3");
 }
 
 /// nil is not an open end: only a missing end is (`SLICE` marks it), so
@@ -2164,6 +2162,113 @@ fn a_wide_string_is_counted_once() {
 
 /// `+` with a side that is not UTF-8 does not remember a count (bytes may
 /// join into a character at the seam), and `len` of the result is right.
+/// `x + y` on strings as the VM adds them: the left one is given away.
+fn plus(x: Rc<Text>, y: &str) -> Rc<Text> {
+    match add_text(x, &Text::from(y)) {
+        Ok(Value::Str(t)) => t,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A long string another value holds is not copied to put a piece after
+/// it (D192): the bytes are laid out by the first read. One held alone,
+/// and a short one, are as before.
+#[test]
+fn adding_to_a_long_string_another_value_holds_does_not_copy_it() {
+    let long = "a".repeat(8192);
+    let held = Rc::new(Text::from(long.clone()));
+    let more = plus(held.clone(), "xyz");
+    assert!(more.pending());
+    assert_eq!(more.byte_len(), 8195);
+    assert_eq!(more.as_str(), Some(&format!("{long}xyz")[..]));
+    assert_eq!(held.as_str(), Some(&long[..]));
+    // held alone: grown in place
+    let alone = Rc::new(Text::from(long.clone()));
+    let at = alone.as_bytes().as_ptr();
+    let grown = plus(alone, "");
+    assert!(!grown.pending());
+    assert_eq!(grown.as_bytes().as_ptr(), at);
+    // short: copied
+    let short = Rc::new(Text::from("abc"));
+    let more = plus(short.clone(), "d");
+    assert!(!more.pending());
+    assert_eq!(more.as_str(), Some("abcd"));
+}
+
+/// Strings grown by `+` in every way a program can hold them (alone, by
+/// two values, laid out or not, cut, grown twice from one text) read as
+/// the plain strings a copy at each step would have made.
+#[test]
+fn strings_grown_in_any_way_read_as_their_copies() {
+    let mut rng = Rng::new(0x2545_f491_4f6c_dd1d);
+    let mut next = move |n: usize| rng.int_n(n);
+    let pieces = [
+        "x",
+        "line 12\n",
+        "\u{d55c}\u{ae00} ",
+        "",
+        "\u{e9}",
+        "0123456789abcdef",
+    ];
+    let start = "ab\u{e9}".repeat(1500);
+    let mut held: Vec<(Rc<Text>, String)> = vec![(Rc::new(Text::from(start.clone())), start)];
+    let mut joined = 0;
+    for step in 0..4000 {
+        let i = next(held.len());
+        let piece = pieces[next(pieces.len())];
+        match next(8) {
+            // grown while the list holds it too
+            0..=2 => {
+                let t = plus(held[i].0.clone(), piece);
+                joined += usize::from(t.pending());
+                let want = format!("{}{piece}", held[i].1);
+                held.push((t, want));
+            }
+            // grown by the value that holds it alone
+            3 | 4 => {
+                let (t, s) = held.swap_remove(i);
+                held.push((plus(t, piece), format!("{s}{piece}")));
+            }
+            // read
+            5 => {
+                let (t, s) = &held[i];
+                assert_eq!(t.as_str(), Some(&s[..]), "step {step}");
+            }
+            // cut: all but the first characters (a view), or the last few
+            6 => {
+                let (t, s) = &held[i];
+                let n = t.char_len();
+                assert_eq!(n, s.chars().count(), "step {step}");
+                let from = match next(4) {
+                    0 => n - n.min(1 + next(300)),
+                    _ => n.min(next(200)),
+                };
+                let at = t.offset_of(from);
+                let piece = Text::slice(t, at, t.byte_len(), n - from);
+                assert_eq!(piece.as_str(), Some(&s[at..]), "step {step}");
+                held.push((piece, s[at..].to_string()));
+            }
+            // let go
+            _ => {
+                if held.len() > 1 {
+                    held.swap_remove(i);
+                }
+            }
+        }
+        if held.len() > 40 {
+            held.truncate(20);
+        }
+    }
+    // The run did join, and did copy: most of the texts grown here are
+    // short, or were grown from already.
+    assert!((150..1400).contains(&joined), "{joined}");
+    for (t, s) in &held {
+        assert_eq!(t.byte_len(), s.len());
+        assert_eq!(t.is_ascii(), s.is_ascii());
+        assert_eq!(t.as_str(), Some(&s[..]));
+    }
+}
+
 #[test]
 fn concatenating_non_utf8_text_remembers_no_count() {
     let a = Value::bytes(vec![0xe2, 0x82]);

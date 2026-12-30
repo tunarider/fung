@@ -66,7 +66,7 @@ import json
 
 data = json.parse(fs.read("user.json")!)!
 print(data.user.name, data.user.roles[0], data.active)
-print(get(data.user, "email", "(none)"))
+print(get(data.user, "email") ~ "(none)")
 ```
 
 **숫자의 타입**

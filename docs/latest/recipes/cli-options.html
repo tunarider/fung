@@ -111,7 +111,7 @@ opts = match cli.parse(args, bools: [&quot;dry-run&quot;, &quot;help&quot;], val
   Ok(o)  =&gt; o
   Err(e) =&gt; usage_error(e.message)
 ;;
-if get(opts.flags, &quot;help&quot;, false):
+if get(opts.flags, &quot;help&quot;) ~ false:
   print(help)
   exit(0)
 ;;
@@ -121,12 +121,12 @@ dir = match opts.rest:
   []  =&gt; usage_error(&quot;DIR is missing&quot;)
   _   =&gt; usage_error(&quot;only one DIR, got ${len(opts.rest)}&quot;)
 ;;
-keep = match parse_int(get(opts.flags, &quot;keep&quot;, &quot;7&quot;)):
+keep = match parse_int(get(opts.flags, &quot;keep&quot;) ~ &quot;7&quot;):
   Ok(n) when n &gt;= 1 =&gt; n
   _                 =&gt; usage_error(&quot;--keep takes a whole number of at least 1&quot;)
 ;;
-pattern = get(opts.flags, &quot;pattern&quot;, &quot;*.tar.gz&quot;)
-dry = get(opts.flags, &quot;dry_run&quot;, false)
+pattern = get(opts.flags, &quot;pattern&quot;) ~ &quot;*.tar.gz&quot;
+dry = get(opts.flags, &quot;dry_run&quot;) ~ false
 
 backups = fs.glob(path.join(dir, pattern))! |&gt; sort |&gt; reverse
 old = drop(backups, keep)
@@ -178,7 +178,7 @@ print(cli.parse([&quot;--dry-run&quot;, &quot;/backups&quot;], bools: [&quot;dry
 </div>
 <h2 id="vary">응용</h2>
 <ul>
-<li><strong>환경 변수를 기본값으로</strong>: <code>keep = get(opts.flags, &quot;keep&quot;, env(&quot;PRUNE_KEEP&quot;) ?? &quot;7&quot;)</code>. 명령줄 옵션이 환경 변수보다, 환경 변수가 코드의 기본값보다 우선한다.</li>
+<li><strong>환경 변수를 기본값으로</strong>: <code>keep = get(opts.flags, &quot;keep&quot;) ~ env(&quot;PRUNE_KEEP&quot;) ~ &quot;7&quot;</code>. 명령줄 옵션이 환경 변수보다, 환경 변수가 코드의 기본값보다 우선한다.</li>
 <li><strong>기간 옵션</strong>: <code>--older-than 30d</code>처럼 받으려면 <code>parse_dur</code>를 쓴다. 단위는 <code>ms</code>·<code>s</code>·<code>m</code>·<code>h</code>뿐이라 30일은 <code>720h</code>로 쓴다.</li>
 <li><strong>여러 번 쓰는 옵션</strong>: <code>cli.parse</code>는 같은 옵션을 두 번 주면 <code>Err</code>를 돌려준다(어느 값을 뜻했는지 말없이 고르지 않는다). 여러 값이 필요하면 <code>--hosts web1,web2</code>처럼 받아 <code>split(…, &quot;,&quot;)</code>한다.</li>
 <li><strong>종료 코드의 뜻 나누기</strong>: 사용법 오류는 2, 작업 실패는 1처럼 나누는 방법은 <a href="exit-codes.html">종료 코드와 표준 에러</a>.</li>

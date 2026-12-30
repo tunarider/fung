@@ -16,7 +16,7 @@ fn entries(xs) = xs |> map(parse) |> filter(e => e != nil)
 # Count of entries per level, every level present (zero when absent).
 fn by_level(es):
   counts = group_by(es, e => e.level)
-  map(["INFO", "WARN", "ERROR"], level => (level, len(get(counts, level, []))))
+  map(["INFO", "WARN", "ERROR"], level => (level, len(get(counts, level) ~ [])))
 ;;
 
 # The n most frequent messages of one level, as (message, count), most first.

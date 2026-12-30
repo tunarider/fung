@@ -67,7 +67,7 @@ opts = match cli.parse(args, bools: ["dry-run", "help"], values: ["keep", "patte
   Ok(o)  => o
   Err(e) => usage_error(e.message)
 ;;
-if get(opts.flags, "help", false):
+if get(opts.flags, "help") ~ false:
   print(help)
   exit(0)
 ;;
@@ -77,12 +77,12 @@ dir = match opts.rest:
   []  => usage_error("DIR is missing")
   _   => usage_error("only one DIR, got ${len(opts.rest)}")
 ;;
-keep = match parse_int(get(opts.flags, "keep", "7")):
+keep = match parse_int(get(opts.flags, "keep") ~ "7"):
   Ok(n) when n >= 1 => n
   _                 => usage_error("--keep takes a whole number of at least 1")
 ;;
-pattern = get(opts.flags, "pattern", "*.tar.gz")
-dry = get(opts.flags, "dry_run", false)
+pattern = get(opts.flags, "pattern") ~ "*.tar.gz"
+dry = get(opts.flags, "dry_run") ~ false
 
 backups = fs.glob(path.join(dir, pattern))! |> sort |> reverse
 old = drop(backups, keep)
@@ -142,7 +142,7 @@ print(cli.parse(["--dry-run", "/backups"], bools: ["dry-run"])!)
 
 ## 응용 {#vary}
 
-- **환경 변수를 기본값으로**: `keep = get(opts.flags, "keep", env("PRUNE_KEEP") ?? "7")`. 명령줄 옵션이 환경 변수보다, 환경 변수가 코드의 기본값보다 우선한다.
+- **환경 변수를 기본값으로**: `keep = get(opts.flags, "keep") ~ env("PRUNE_KEEP") ~ "7"`. 명령줄 옵션이 환경 변수보다, 환경 변수가 코드의 기본값보다 우선한다.
 - **기간 옵션**: `--older-than 30d`처럼 받으려면 `parse_dur`를 쓴다. 단위는 `ms`·`s`·`m`·`h`뿐이라 30일은 `720h`로 쓴다.
 - **여러 번 쓰는 옵션**: `cli.parse`는 같은 옵션을 두 번 주면 `Err`를 돌려준다(어느 값을 뜻했는지 말없이 고르지 않는다). 여러 값이 필요하면 `--hosts web1,web2`처럼 받아 `split(…, ",")`한다.
 - **종료 코드의 뜻 나누기**: 사용법 오류는 2, 작업 실패는 1처럼 나누는 방법은 [종료 코드와 표준 에러](exit-codes.html).

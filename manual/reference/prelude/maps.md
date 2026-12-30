@@ -17,7 +17,7 @@ fung의 맵에는 규칙이 셋 있다([값과 타입](../language/values.html))
 
 - **키는 언제나 문자열이다.** `{host: "a"}`는 `{"host": "a"}`의 축약이다. 수나 심볼은 키가 될 수 없으므로 수는 `str`로, 심볼은 `sym_name`으로 바꿔 쓴다. 값은 아무 타입이나 된다.
 - **넣은 순서를 지킨다.** 출력, `keys`, `pairs`, `for`가 모두 넣은 순서대로 나온다. `==`는 순서를 보지 않는다(키와 값이 같으면 같다).
-- **없는 키를 읽으면 런타임 에러다**(E0508). `m.port`는 "반드시 있다"는 뜻이다. 없을 수 있으면 [`get`](#fn-get)으로 기본값을 준다.
+- **없는 키를 읽으면 런타임 에러다**(E0508). `m.port`는 "반드시 있다"는 뜻이다. 없을 수 있으면 [`get`](#fn-get)으로 읽고 `~`로 기본값을 준다.
 
 맵도 리스트처럼 **불변**이다. `put(m, "port", 8080)`은 `m`을 바꾸지 않고 `port`가 바뀐 새 맵을 돌려준다. 그래서 바뀐 맵을 쓰려면 새 이름에 담는다. 사본은 원본과 구조를 나눠 쓰므로 큰 맵에 하나를 바꿔도 전체를 복사하지 않는다.
 
@@ -25,25 +25,24 @@ fung의 맵에는 규칙이 셋 있다([값과 타입](../language/values.html))
 
 ## 함수 {#functions}
 
-:::fn get(m: map, k, default = nil)
+:::fn get(m: map, k)
 
-키 `k`가 있으면 그 값을, 없으면 `default`를 돌려준다.
+키 `k`가 있으면 그 값을, 없으면 `nil`을 돌려준다.
 
 #### 설명
 
-`m[k]`나 `m.k`는 키가 없으면 런타임 에러지만 `get`은 기본값을 준다. 설정 파일이나 JSON처럼 칸이 빠져 있을 수 있는 데이터를 읽을 때 쓴다. 기본값을 주지 않으면 `nil`이다.
+`m[k]`나 `m.k`는 키가 없으면 런타임 에러지만 `get`은 `nil`을 준다. 설정 파일이나 JSON처럼 칸이 빠져 있을 수 있는 데이터를 읽을 때 쓴다. 기본값은 [`~`](../language/results.html)로 준다: `get(m, k) ~ 기본값`. 기본값은 키가 없을 때만 계산한다.
 
-키가 있고 값이 `nil`이면 기본값이 아니라 `nil`을 돌려준다(키가 **있는가**를 보기 때문이다). 키가 있는지만 알고 싶으면 `k in m`을 쓴다.
+`get`만으로는 없는 키와 값이 `nil`인 키를 가릴 수 없다. 둘 다 `nil`이고, `~`도 둘 다 기본값으로 바꾼다. 키가 있는지를 알아야 하면 `k in m`을 쓴다.
 
 #### 매개변수
 
 - `m`: 맵.
 - `k`: 문자열 키.
-- `default`: 키가 없을 때 돌려줄 값. 기본은 `nil`.
 
 #### 돌려주는 값
 
-값 또는 `default`.
+값 또는 `nil`.
 
 #### 에러
 
@@ -56,13 +55,15 @@ fung의 맵에는 규칙이 셋 있다([값과 타입](../language/values.html))
 
 ```fung run
 cfg = {host: "localhost"}
-print(get(cfg, "host", "0.0.0.0"), get(cfg, "port", 8080), get(cfg, "user"))
+print(get(cfg, "host") ~ "0.0.0.0", get(cfg, "port") ~ 8080, get(cfg, "user"))
 ```
 
-**값이 nil인 키**
+**값이 nil인 키와 없는 키**
 
 ```fung run
-print(get({a: nil}, "a", 5), "a" in {a: nil})
+m = {a: nil}
+print(get(m, "a"), get(m, "b"), get(m, "a") ~ 5, get(m, "b") ~ 5)
+print("a" in m, "b" in m)
 ```
 
 **없는 키를 바로 읽으면 에러**
@@ -74,7 +75,7 @@ print(cfg.port)
 
 #### 같이 보기
 
-[`in`](../language/operators.html), [`??`](../language/results.html), [인덱스·필드](../language/access.html)
+[`in`](../language/operators.html), [`~`](../language/results.html), [인덱스·필드](../language/access.html)
 
 :::
 

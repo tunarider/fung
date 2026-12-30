@@ -1,29 +1,22 @@
 //! Statements, bodies, `if`, `test`, `import` and `type`.
 
-use super::{PResult, Parser, err, s, tag_as_name};
+use super::{PResult, Parser, err, tag_as_name, wanted};
 use crate::lexer::{Kind, Token};
 use crate::source::Pos;
 use crate::tree::{Head, Import, Lit, Node, TypeAlias};
 
 /// The text of a `"..."` token where a name or a path is written: no
 /// interpolation, and valid UTF-8 (L4, FE10). `what` names the place for
-/// E0112.
+/// E0110.
 fn plain_text(t: &Token, what: &str) -> PResult<String> {
     match t.plain() {
         Some(Ok(text)) => Ok(text),
-        Some(Err(bytes)) => Err(err(
-            "E0112",
+        Some(Err(bytes)) => Err(wanted(
             t.pos,
-            vec![
-                s(format!("{what} that is text (valid UTF-8)")),
-                s(format!("string {}", crate::consts::quote_bytes(&bytes))),
-            ],
+            &format!("{what} that is text (valid UTF-8)"),
+            &format!("string {}", crate::consts::quote_bytes(&bytes)),
         )),
-        None => Err(err(
-            "E0112",
-            t.pos,
-            vec![s(what), s("a string with interpolation")],
-        )),
+        None => Err(wanted(t.pos, what, "a string with interpolation")),
     }
 }
 

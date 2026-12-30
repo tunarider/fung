@@ -9,7 +9,9 @@ use fung_front::source::Pos;
 
 use super::cont::{Cont, ContFrame, Flow, Next, Wake};
 use super::frame::{Check, Frame, TailFrom};
-use super::{RtProto, Stop, Task, at, err, no_pos};
+use super::link::ArgCheck;
+use super::matcher::fits;
+use super::{RtProto, Stop, Task, at, err, no_pos, shown_value};
 use crate::value::{Args, Closure, List, Native, NativeBody, Sym, Value, type_name};
 
 /// Bounds non-tail recursion (09: 깊이 한도 100,000).
@@ -200,7 +202,7 @@ impl Task<'_> {
                 0
             };
             if !c.proto.checks.is_empty() {
-                self.check_given(&c.proto, callee_at + 1)
+                self.check_given(&c, callee_at + 1)
                     .map_err(|d| at(d, self.here(fi)))?;
             }
             if tail {
@@ -359,40 +361,58 @@ impl Task<'_> {
     }
 
     /// The arguments a call gave a fung function, bound from `at`, are of
-    /// their parameters' types (03), or E0403 for the first that is not.
-    /// Checked at the call, as a native's are (`run_native`, D173), so
-    /// the error stands where the value was given, also when the call is
-    /// a tail call and the caller's frame is about to go (VM61). A
-    /// parameter left for its default is checked when the prologue fills
-    /// it (CHECKTYPE). A note says whose parameter it is and where it is
-    /// declared, file and line as a call path writes them: the error
-    /// points at the call, which may be in another file. A builtin
+    /// their parameters' types and match their parameters' patterns (03),
+    /// or E0403 or E0602 for the first, in the order declared, that does
+    /// not. Checked at the call, as a native's are (`run_native`, D173),
+    /// so the error stands where the value was given, also when the call
+    /// is a tail call and the caller's frame is about to go (VM61, D190).
+    /// A parameter left for its default is checked when the prologue
+    /// fills it (CHECKTYPE). A note says whose parameter it is and where
+    /// it is declared, file and line as a call path writes them: the
+    /// error points at the call, which may be in another file. A builtin
     /// written in fung reads like one written in Rust, without a note.
     #[inline(never)]
-    fn check_given(&self, p: &RtProto, at: usize) -> Result<(), Diag> {
-        for &(slot, ti) in p.checks.iter() {
-            let (slot, ty) = (slot as usize, &p.types[ti as usize]);
+    fn check_given(&self, c: &Closure, at: usize) -> Result<(), Diag> {
+        let p = &*c.proto;
+        for &(slot, check) in p.checks.iter() {
+            let slot = slot as usize;
             let Some(v) = &self.fiber.stack[at + slot] else {
                 continue;
             };
-            if ty.matches(v) {
-                continue;
-            }
-            let name = &p.params[slot].name;
-            let mut d = error(
-                "E0403",
-                no_pos(),
-                vec![
-                    Arg::Str(name.clone()),
-                    Arg::Str(ty.text().to_string()),
-                    Arg::Str(type_name(v)),
-                ],
-            );
-            if let Some(h) = crate::value::sender_help(ty.text(), v) {
-                d = d.with_help(h);
-            }
+            let (mut d, what) = match check {
+                ArgCheck::Type(ti) => {
+                    let ty = &p.types[ti as usize];
+                    if ty.matches(v) {
+                        continue;
+                    }
+                    let name = &p.params[slot].name;
+                    let mut d = error(
+                        "E0403",
+                        no_pos(),
+                        vec![
+                            Arg::Str(name.clone()),
+                            Arg::Str(ty.text().to_string()),
+                            Arg::Str(type_name(v)),
+                        ],
+                    );
+                    if let Some(h) = crate::value::sender_help(ty.text(), v) {
+                        d = d.with_help(h);
+                    }
+                    (d, format!("`{name}` is a parameter"))
+                }
+                // The names are bound by the match at the top of the
+                // body, which this one lets through.
+                ArgCheck::Pattern(pi) => {
+                    if fits(v, &p.patterns[pi as usize], &c.globals) {
+                        continue;
+                    }
+                    let d = error("E0602", no_pos(), vec![Arg::Str(shown_value(v))]);
+                    // a pattern has no name: its place among the parameters
+                    (d, format!("the pattern is parameter {}", slot + 1))
+                }
+            };
             if !p.builtin {
-                // a `fn` without a name writes types too
+                // a `fn` without a name writes types and patterns too
                 let of = match p.name.as_str() {
                     "" => "the function".to_string(),
                     n => format!("`{n}`"),
@@ -404,9 +424,9 @@ impl Task<'_> {
                     .filter(|(file, line)| !file.is_empty() && *line > 0);
                 d.notes.push(match decl {
                     Some((file, line)) => {
-                        format!("note: `{name}` is a parameter of {of}, declared at {file}:{line}")
+                        format!("note: {what} of {of}, declared at {file}:{line}")
                     }
-                    None => format!("note: `{name}` is a parameter of {of}"),
+                    None => format!("note: {what} of {of}"),
                 });
             }
             return Err(d);
@@ -856,7 +876,7 @@ impl Task<'_> {
                 if !c.proto.checks.is_empty() {
                     // called back by a native: the error gets that
                     // native's call site
-                    self.check_given(&c.proto, at)
+                    self.check_given(c, at)
                         .map_err(|d| super::at(d, no_pos()))?;
                 }
                 self.push_frame(c.clone(), at, at, start);

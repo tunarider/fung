@@ -493,6 +493,7 @@ mod tests {
             has_default: false,
             rest: false,
             pattern: None,
+            shape: None,
         }
     }
 

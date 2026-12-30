@@ -34,7 +34,7 @@ print("${size} bytes (${label})")
   <li><a href="language/conditions.html">조건</a>: <code>if</code>, <code>then … else</code>, <code>and</code>·<code>or</code>, 값 자리의 조건.</li>
   <li><a href="language/match.html">match와 패턴</a>: <code>match</code>, 패턴의 종류, guard, 구조 분해 대입.</li>
   <li><a href="language/for.html">for</a>: <code>for</code> 문장, 순회 대상, 본문의 값.</li>
-  <li><a href="language/results.html">결과값과 에러</a>: <code>Ok</code>·<code>Err</code>, <code>!</code>·<code>?</code>·<code>??</code>, 버려지는 <code>Err</code>.</li>
+  <li><a href="language/results.html">결과값과 에러</a>: <code>Ok</code>·<code>Err</code>, <code>!</code>·<code>?</code>·<code>~!</code>와 <code>~</code>, 버려지는 <code>Err</code>.</li>
   <li><a href="language/modules.html">모듈</a>: <code>import</code>, 모듈 찾기, 공개 이름.</li>
   <li><a href="language/types.html">타입 표기</a>: 매개변수와 반환의 타입 표기와 그 검사.</li>
   <li><a href="language/testing.html">테스트와 디버깅</a>: <code>test</code> 블록, <code>assert</code>, <code>dbg</code>.</li>

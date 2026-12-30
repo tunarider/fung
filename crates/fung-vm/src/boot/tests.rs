@@ -464,7 +464,7 @@ fn fung_prelude_functions() {
             "[0, 1] [4] 1 2 [2, 1, 0] [(0, \"a\")]\n",
         ),
         (
-            "print(min([]), max([]), sum(0..4), min([2.5, 1]), get({a: 1}, \"a\", default: 0))",
+            "print(min([]), max([]), sum(0..4), min([2.5, 1]), get({a: 1}, \"a\"))",
             "nil nil 6 1 1\n",
         ),
         (

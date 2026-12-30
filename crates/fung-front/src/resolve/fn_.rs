@@ -5,11 +5,12 @@ use super::{Resolver, fn_info};
 use crate::source::Pos;
 use crate::tree::{FnInfo, Head, Lit, Node};
 
-/// The type names of 07; tag names (uppercase) are also accepted. The
+/// The type names of 07; tag names (uppercase) are also accepted. "Any
+/// value" is no name: it is written with no annotation (D188). The
 /// VM's type checks know the same names (`fung_vm` `value/types.rs`).
 pub const BUILTIN_TYPES: &[&str] = &[
     "int", "float", "num", "str", "bool", "nil", "sym", "dur", "time", "list", "map", "tuple",
-    "range", "fn", "module", "task", "scope", "atom", "sender", "receiver", "file", "any",
+    "range", "fn", "module", "task", "scope", "atom", "sender", "receiver", "file",
 ];
 
 pub(super) fn is_builtin_type(name: &str) -> bool {
@@ -96,11 +97,14 @@ impl Resolver<'_> {
         let f = self.cur_mut();
         f.next_slot = decl.params.len();
         f.max_slot = f.max_slot.max(f.next_slot);
+        let mut defaults = Vec::new();
         for (i, prm) in decl.params.iter().enumerate() {
             if prm.has_default {
                 self.cur_mut().in_default = true;
                 let d = self.walk(&n.kids[di]);
                 self.cur_mut().in_default = false;
+                // what a call that leaves the parameter out gives it (FE91)
+                defaults.push((i, self.arg_val(&n.kids[di], &d)));
                 kids.push(d);
                 di += 1;
             }
@@ -127,6 +131,9 @@ impl Resolver<'_> {
         }
         self.bodies
             .insert(super::effect::key(n), std::mem::take(&mut f.effects));
+        if !defaults.is_empty() {
+            self.defaults.insert(super::effect::key(n), defaults);
+        }
         if !decl.name.is_empty() {
             self.unopen(&decl.name);
         }
@@ -160,7 +167,8 @@ impl Resolver<'_> {
                 p.types = Some(self.expand_types(t, p.pos)).filter(|t| !t.is_empty());
             }
             // A rest parameter is always a list: `list` or nothing
-            // (07, T3; D161 took `any` out).
+            // (07, T3). An unknown name, `any` too (D188), is E0212 above
+            // and leaves no annotation here.
             if p.rest
                 && let Some(t) = &p.types
                 && t.iter().any(|t| t.name != "list")

@@ -786,7 +786,7 @@ fn slice_cases() {
     let xs = list(ints(&[1, 2, 3]));
     let n = Value::Nil;
     let i = Value::Int;
-    let cases: [(Value, Value, Result<&str, &str>); 11] = [
+    let cases: [(Value, Value, Result<&str, &str>); 14] = [
         (i(1), i(3), Ok("[2, 3]")),
         (n.clone(), i(2), Ok("[1, 2]")),
         (
@@ -806,11 +806,12 @@ fn slice_cases() {
             i(4),
             Err("E0507 slice end 4 is out of range (length 3)"),
         ),
-        (
-            i(2),
-            i(1),
-            Err("E0516 slice start 2 is after its end 1 (length 3)"),
-        ),
+        (i(2), i(1), Err("E0522 range start 2 is after its end 1")),
+        // backwards is asked first, as a range value's ends are (D183):
+        // the same error whatever the length
+        (i(5), i(2), Err("E0522 range start 5 is after its end 2")),
+        (i(9), i(7), Err("E0522 range start 9 is after its end 7")),
+        (i(2), i(-1), Err("E0522 range start 2 is after its end -1")),
         (n.clone(), n.clone(), Ok("[1, 2, 3]")),
         // the index is reported as written
         (
@@ -859,26 +860,24 @@ fn slice_inclusive_cases() {
     let xs = list(ints(&[1, 2, 3]));
     let n = Value::Nil;
     let i = Value::Int;
-    let cases: [(Value, Value, Result<&str, &str>); 7] = [
+    let cases: [(Value, Value, Result<&str, &str>); 8] = [
         (i(1), i(2), Ok("[2, 3]")),
         // `a..=b` is `a..b+1` (D117): `0..=-1` is empty, `..=-2` out
         (i(0), i(-1), Ok("[]")),
         (
-            i(0),
+            n.clone(),
             i(-2),
             Err("E0507 slice end -2 is out of range (length 3)"),
         ),
+        // two written ends are a range's: `0..=-2` is backwards (D183)
+        (i(0), i(-2), Err("E0522 range start 0 is after its end -2")),
         (n.clone(), i(0), Ok("[1]")),
         (
             i(0),
             i(3),
             Err("E0507 slice end 3 is out of range (length 3)"),
         ),
-        (
-            i(2),
-            i(0),
-            Err("E0516 slice start 2 is after its end 0 (length 3)"),
-        ),
+        (i(2), i(0), Err("E0522 range start 2 is after its end 0")),
         // the end as written, not plus one, and nothing wraps
         (
             i(0),

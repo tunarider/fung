@@ -62,21 +62,24 @@
 0060  11:59 UNWRAPABORT
 0061  11:62 CONST        5    ; nil
 0062  11:66 COALESCE     64
-0063  11:69 CONST        2    ; 1
-0064  11:72 CONST        12    ; 'sym
-0065  11:78 CONST        13    ; 1h
-0066  11:6  CALL         10 0    ; 10 positional, 0 named
-0067  11:1  POP
-0068  11:83 CONST        7    ; <fn print>
-0069  11:89 CONST        2    ; 1
-0070  11:88 CALL         1 0    ; 1 positional, 0 named
-0071  11:83 POP
-0072  12:1  CONST        14    ; <fn dbg>
-0073  12:5  CONST        2    ; 1
-0074  12:5  CONST        15    ; "1"
-0075  12:4  CONST        16    ; "-e:12"
-0076  12:4  CALL         3 0    ; 3 positional, 0 named
-0077  1:1   RETURN
+0063  11:68 CONST        2    ; 1
+0064  11:71 CONST        11    ; Ok(1)
+0065  11:77 UNWRAPOR     67
+0066  11:80 CONST        4    ; 2
+0067  11:83 CONST        12    ; 'sym
+0068  11:89 CONST        13    ; 1h
+0069  11:6  CALL         11 0    ; 11 positional, 0 named
+0070  11:1  POP
+0071  11:94 CONST        7    ; <fn print>
+0072  11:100 CONST        2    ; 1
+0073  11:99 CALL         1 0    ; 1 positional, 0 named
+0074  11:94 POP
+0075  12:1  CONST        14    ; <fn dbg>
+0076  12:5  CONST        2    ; 1
+0077  12:5  CONST        15    ; "1"
+0078  12:4  CONST        16    ; "-e:12"
+0079  12:4  CALL         3 0    ; 3 positional, 0 named
+0080  1:1   RETURN
 
 == f ==
 params:   a: int, b = ?

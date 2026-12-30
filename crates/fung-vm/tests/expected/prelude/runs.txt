@@ -631,7 +631,7 @@
 |   |
 |  call path (innermost first):
 |    -e:1       <entry>
-|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`
 -- exit: 1
 ==== "print(join([[1, Ok(2)]]))"
 -- stdout
@@ -645,7 +645,7 @@
 |   note: it is inside the value put into text
 |  call path (innermost first):
 |    -e:1       <entry>
-|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`
 -- exit: 1
 ==== "print(join(1, 2))"
 -- stdout
@@ -2373,7 +2373,7 @@
 ==== "sleep(d: 1ms, d: 2ms)"
 -- stdout
 -- stderr
-| error[E0116]: argument `d` given twice
+| error[E0405]: argument `d` given twice
 |   --> -e:1:15
 |   |
 | 1 | sleep(d: 1ms, d: 2ms)
@@ -2949,7 +2949,7 @@
 ==== "fn run(c) = sh(c)\nprint(run(\"exit 2\")?)"
 -- stdout
 -- stderr
-| error[E0214]: `?` outside a function
+| error[E0211]: `?` outside a function
 |   --> -e:2:20
 |   |
 | 2 | print(run("exit 2")?)

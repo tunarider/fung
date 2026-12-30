@@ -85,6 +85,12 @@ fn build(n: &Node) -> Result<Pattern, Diag> {
     }
 }
 
+/// The pattern constant of a destructuring parameter's shape (D190):
+/// a pattern without names, so nothing in it is resolved.
+pub(super) fn shape(n: &Node) -> Result<Pattern, Diag> {
+    build(n)
+}
+
 /// How many alternatives that bind names a guarded pattern may spread
 /// into (each nested `|` that binds multiplies them).
 const MAX_ALTERNATIVES: usize = 256;

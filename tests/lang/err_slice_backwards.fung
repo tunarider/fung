@@ -1,0 +1,6 @@
+# Two written ends of a slice are a range's: a start after the end is
+# asked first, whatever the length (D183).
+xs = [1, 2, 3]
+from = len(xs) + 2
+print(xs[from..2])
+# expect-error: E0522

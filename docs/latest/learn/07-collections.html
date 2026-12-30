@@ -140,9 +140,9 @@ true false</code></pre></div>
 <div class="run"><pre><code>headers = {&quot;content-type&quot;: &quot;application/json&quot;, &quot;x-request-id&quot;: &quot;abc123&quot;}
 print(headers[&quot;content-type&quot;])</code></pre><pre class="out plain"><code>application/json</code></pre></div>
 <h3 id="missing-keys">없는 키</h3>
-<p><strong>없는 키를 읽으면 런타임 에러</strong>다(E0508). <code>nil</code>을 돌려주는 언어가 많지만, 그러면 키 이름의 오타가 조용히 <code>nil</code>로 퍼진다. 없을 수도 있는 키는 <code>get(m, 키, 기본값)</code>으로 읽는다. 기본값을 주지 않으면 <code>nil</code>이다.</p>
+<p><strong>없는 키를 읽으면 런타임 에러</strong>다(E0508). <code>nil</code>을 돌려주는 언어가 많지만, 그러면 키 이름의 오타가 조용히 <code>nil</code>로 퍼진다. 없을 수도 있는 키는 <code>get(m, 키)</code>로 읽는다. 키가 없으면 <code>nil</code>이고, 뒤에 <code>~ 기본값</code>을 붙여 기본값을 준다.</p>
 <div class="run"><pre><code>db = {host: &quot;db-1&quot;, port: 5432}
-print(get(db, &quot;user&quot;, &quot;postgres&quot;), get(db, &quot;user&quot;), get(db, &quot;port&quot;, 0))</code></pre><pre class="out plain"><code>postgres nil 5432</code></pre></div>
+print(get(db, &quot;user&quot;) ~ &quot;postgres&quot;, get(db, &quot;user&quot;), get(db, &quot;port&quot;) ~ 0)</code></pre><pre class="out plain"><code>postgres nil 5432</code></pre></div>
 <div class="run"><pre><code>db = {host: &quot;db-1&quot;, port: 5432}
 print(db.usr)</code></pre><pre class="out err plain" data-code="1"><code>error[E0508]: key `usr` not found
   --&gt; example.fung:2:9
@@ -152,7 +152,7 @@ print(db.usr)</code></pre><pre class="out err plain" data-code="1"><code>error[E
   |
  call path (innermost first):
    example.fung:2 &lt;entry&gt;
- help: use get(m, key, default) for a default</code></pre></div>
+ help: use `get(m, key) ~ default` for a default</code></pre></div>
 <h3 id="build-maps">새 맵 만들기</h3>
 <p>맵도 고치지 않고 새로 만든다. <code>put(m, k, v)</code>는 키 하나를 넣거나 바꾼 맵, <code>merge(a, b)</code>는 <code>a</code>에 <code>b</code>를 덮은 맵, <code>remove(m, k)</code>는 키 하나를 뺀 맵이다.</p>
 <div class="run"><pre><code>server = {name: &quot;web-1&quot;, port: 8080}
@@ -207,7 +207,7 @@ web-2 12ms
 <p>로그를 다루다 보면 "수준별로 몇 줄인가"를 자주 센다. 맵을 모은 값으로 하는 <code>fold</code>로 쓸 수 있다. 줄마다 그 수준의 지금 개수를 <code>get</code>으로 읽고(처음이면 0), 하나 더한 값을 <code>put</code>한 새 맵을 다음 단계로 넘긴다.</p>
 <div class="run"><pre><code>log = [&quot;INFO start&quot;, &quot;ERROR disk full&quot;, &quot;WARN slow&quot;, &quot;ERROR timeout&quot;, &quot;INFO done&quot;]
 fn level(line) = split(line, &quot; &quot;)[0]
-counts = log |&gt; fold({}, (acc, l) =&gt; put(acc, level(l), get(acc, level(l), 0) + 1))
+counts = log |&gt; fold({}, (acc, l) =&gt; put(acc, level(l), (get(acc, level(l)) ~ 0) + 1))
 print(counts)</code></pre><pre class="out plain"><code>{INFO: 2, ERROR: 2, WARN: 1}</code></pre></div>
 <p>같은 기준으로 원소를 묶기만 하려면 <code>group_by(xs, f)</code>가 있다. <code>f</code>의 결과(문자열이어야 한다)가 키, 그 키에 해당하는 원소의 리스트가 값인 맵을 돌려준다.</p>
 <div class="run"><pre><code>servers = [&quot;web-1&quot;, &quot;db-1&quot;, &quot;web-2&quot;, &quot;cache-1&quot;]
@@ -220,7 +220,7 @@ print(by_role.web)</code></pre><pre class="out plain"><code>{web: [&quot;web-1&q
 <p>대부분의 프로그래밍 언어는 첫 원소를 <code>0</code>번으로 센다. 인덱스를 "처음에서 몇 칸 떨어졌나"로 보기 때문이다. 첫 원소는 0칸 떨어져 있다. 이렇게 세면 <code>xs[a..b]</code>의 길이가 정확히 <code>b - a</code>이고, <code>xs[..n]</code>이 앞의 <code>n</code>개가 되어 계산이 깔끔하다.</p>
 </div>
 <div class="box mistake"><b>없는 키 읽기 (E0508)</b>
-<p>JSON이나 설정에서 온 맵의 키는 있을 수도 없을 수도 있다. <code>cfg.timeout</code>처럼 바로 읽으면 키가 없을 때 E0508로 멈춘다. 없을 수 있는 키는 <code>get(cfg, &quot;timeout&quot;, 30s)</code>로 읽고, 반드시 있어야 하는 키만 <code>cfg.timeout</code>으로 읽는다. 그러면 코드만 보고도 어느 키가 필수인지 알 수 있다.</p>
+<p>JSON이나 설정에서 온 맵의 키는 있을 수도 없을 수도 있다. <code>cfg.timeout</code>처럼 바로 읽으면 키가 없을 때 E0508로 멈춘다. 없을 수 있는 키는 <code>get(cfg, &quot;timeout&quot;) ~ 30s</code>로 읽고, 반드시 있어야 하는 키만 <code>cfg.timeout</code>으로 읽는다. 그러면 코드만 보고도 어느 키가 필수인지 알 수 있다.</p>
 </div>
 <div class="box mistake"><b>변수를 키로 쓰려다 글자 그대로 들어감</b>
 <p><code>{key: 1}</code>의 <code>key</code>는 변수 <code>key</code>의 값이 아니라 문자열 <code>&quot;key&quot;</code>다. 키 자리의 이름은 늘 글자 그대로의 문자열이다. 그래서 <code>{type: &quot;deploy&quot;}</code>처럼 예약어도 키로 쓸 수 있다. 변수에 든 키로 맵을 만들려면 <code>put({}, key, 1)</code>을 쓴다.</p>
@@ -261,7 +261,7 @@ print(slow)</code></pre><pre class="out plain"><code>[&quot;web-2&quot;, &quot;w
 <h2 id="summary">정리</h2>
 <ul>
 <li>리스트 <code>[…]</code>는 순서 있는 목록, 맵 <code>{…}</code>은 문자열 키와 값의 짝, 튜플 <code>(…)</code>은 개수가 정해진 묶음이다.</li>
-<li>리스트는 <code>xs[i]</code>, <code>xs[a..b]</code>로 꺼내고, 맵은 <code>m.k</code>나 <code>m[&quot;k&quot;]</code>로 읽는다. 없는 인덱스나 키는 에러다. 없을 수 있는 키는 <code>get(m, k, 기본값)</code>.</li>
+<li>리스트는 <code>xs[i]</code>, <code>xs[a..b]</code>로 꺼내고, 맵은 <code>m.k</code>나 <code>m[&quot;k&quot;]</code>로 읽는다. 없는 인덱스나 키는 에러다. 없을 수 있는 키는 <code>get(m, k) ~ 기본값</code>.</li>
 <li>셋 다 바뀌지 않는다. <code>xs + [x]</code>, <code>put</code>, <code>merge</code>, <code>remove</code>, <code>map</code>, <code>filter</code>가 새 값을 만든다.</li>
 <li>맵 리터럴의 키 자리 이름은 글자 그대로다. 변수에 든 키는 <code>put</code>으로.</li>
 <li>튜플은 <code>(a, b) = t</code>처럼 풀어서 받는다. <code>pairs</code>, <code>zip</code>, <code>for (a, b) in …</code>이 튜플을 쓴다.</li>

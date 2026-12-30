@@ -132,7 +132,7 @@ const CASES: &[(&str, &str, &str)] = &[
     (
         // VA73: what a trim keeps is a piece of the string, not a copy
         "split words with trim_left",
-        "fn words(s, n):\n  t = trim_left(s)\n  if t == \"\": return n ;;\n  words(t[(index_of(t, \" \") ?? len(t))..], n + 1)\n;;\nprint(words(repeat(\"GET  \", 100000), 0), words(repeat(\"\u{d55c}\u{ae00}  \", 100000), 0), words(repeat(\"GET  \", 100000) + \"\\xe9\", 0))",
+        "fn words(s, n):\n  t = trim_left(s)\n  if t == \"\": return n ;;\n  words(t[(index_of(t, \" \") ~ len(t))..], n + 1)\n;;\nprint(words(repeat(\"GET  \", 100000), 0), words(repeat(\"\u{d55c}\u{ae00}  \", 100000), 0), words(repeat(\"GET  \", 100000) + \"\\xe9\", 0))",
         "100000 100000 100001\n",
     ),
     (
@@ -146,8 +146,20 @@ const CASES: &[(&str, &str, &str)] = &[
         "200000 true\n",
     ),
     (
+        // VA84: a string that is not UTF-8 is walked back from its end and
+        // from the last place looked up, as a valid one is
+        "take lines off the end of a string that is not UTF-8",
+        "fn start_of_last(s, i) = i == 0 or s[i - 1] == \"\\n\" then i else start_of_last(s, i - 1)\nfn walk(s, n):\n  if s == \"\": return n ;;\n  body = s[..len(s) - 1]\n  at = start_of_last(body, len(body))\n  walk(s[..at], n + 1)\n;;\nprint(walk(\"caf\\xe9\\n\" + repeat(\"2026-12-29 GET /index.html 200 ok\\n\", 20000), 0))",
+        "20001\n",
+    ),
+    (
+        "index a string that is not UTF-8 backwards and both ways",
+        "s = \"\\xe9\" + repeat(\"\u{d55c}b\", 50000)\nn = len(s)\nprint(fold(0..n, 0, (c, i) => c + byte_len(s[n - 1 - i])), all(0..n // 2, i => byte_len(s[i]) + byte_len(s[n - 1 - i]) >= 2))",
+        "200001 true\n",
+    ),
+    (
         "search non-ASCII text that has no match",
-        "big = repeat(\"\u{ac00}\u{b098}\u{b2e4}\u{b77c}\", 125000)\nprint(fold(0..1000, 0, (a, _) => a + (index_of(big, \"zz\") ?? 1)))",
+        "big = repeat(\"\u{ac00}\u{b098}\u{b2e4}\u{b77c}\", 125000)\nprint(fold(0..1000, 0, (a, _) => a + (index_of(big, \"zz\") ~ 1)))",
         "1000\n",
     ),
     (
@@ -257,6 +269,92 @@ fn a_dead_match_subject_does_not_slow_appending() {
     for (name, src, want) in CASES {
         run_file("append", src); // warm-up
         let (out, took) = run_file("append", src);
+        eprintln!("{name:<14} {took:?}");
+        assert_eq!(out, *want, "{name}");
+        if took > LIMIT {
+            slow.push(format!("{name} took {took:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+/// Appending to a string that another value holds too is linear as well
+/// (VM65, D192): the text of a state map or list read by `st.text` while
+/// `st` is still needed, `put` on the map that holds it, an interpolation
+/// that starts with it, a tail-call loop, an atom, the old text read
+/// before it is added to, and text with characters outside ASCII. The
+/// long text is not copied: the piece goes on a tail the grown texts
+/// share, and the bytes are laid out by the first read. 200,000 steps
+/// each. Measured on an Apple M-series release build: about 0.08 s each,
+/// and 4.5 to 4.9 s when the text is copied at every step.
+#[test]
+fn appending_to_a_string_another_value_holds_stays_linear() {
+    let _serial = serial();
+    const CASES: &[(&str, &str, &str)] = &[
+        (
+            "map literal",
+            "fn step(st, x) = {text: st.text + \"line ${x}\\n\", n: st.n + 1}\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(r.text), r.n)",
+            "2288890 200000\n",
+        ),
+        (
+            "put",
+            "fn step(st, x) = put(st, \"text\", st.text + \"line ${x}\\n\")\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(r.text), r.n)",
+            "2288890 0\n",
+        ),
+        (
+            "interpolation",
+            "fn step(st, x) = {text: \"${st.text}line ${x}\\n\", n: st.n + 1}\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(r.text), r.n)",
+            "2288890 200000\n",
+        ),
+        (
+            "list state",
+            "fn step(st, x) = [st[0] + \"line ${x}\\n\", st[1] + 1]\n\
+             r = fold(0..200000, [\"\", 0], step)\nprint(len(r[0]), r[1])",
+            "2288890 200000\n",
+        ),
+        (
+            "tail loop",
+            "fn go(i, st) = i == 200000 then st else go(i + 1, {out: st.out + \"line ${i}\\n\", errors: st.errors})\n\
+             r = go(0, {out: \"\", errors: 0})\nprint(len(r.out), r.errors)",
+            "2288890 0\n",
+        ),
+        (
+            "bound first",
+            "fn step(st, x):\n  text = st.text + \"line ${x}\\n\"\n  {text: text, n: st.n + 1}\n;;\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(r.text), r.n)",
+            "2288890 200000\n",
+        ),
+        (
+            "atom",
+            "a = atom(\"\")\nfor i in 0..200000:\n  _ = swap(a, s => s + \"line ${i}\\n\")\n;;\nprint(len(deref(a)))",
+            "2288890\n",
+        ),
+        (
+            "two pieces",
+            "fn step(st, x) = {text: st.text + \"line \" + \"${x}\\n\", n: st.n + 1}\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(r.text), r.n)",
+            "2288890 200000\n",
+        ),
+        (
+            "old text read",
+            "fn step(st, x) = {text: st.text + \"line ${x}\\n\", n: st.n + (ends_with(st.text, \"\\n\") then 1 else 0)}\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(len(r.text), r.n)",
+            "2288890 199999\n",
+        ),
+        (
+            "not ascii",
+            "fn step(st, x) = {text: st.text + \"\u{c904} ${x}\\n\", n: st.n + 1}\n\
+             r = fold(0..200000, {text: \"\", n: 0}, step)\nprint(byte_len(r.text), r.text[len(r.text) - 9..], r.n)",
+            "2088890 \u{c904} 199999\n 200000\n",
+        ),
+    ];
+    let mut slow = Vec::new();
+    for (name, src, want) in CASES {
+        run_file("held", src); // warm-up
+        let (out, took) = run_file("held", src);
         eprintln!("{name:<14} {took:?}");
         assert_eq!(out, *want, "{name}");
         if took > LIMIT {
@@ -455,22 +553,79 @@ fn many_structured_arms_compile_in_linear_time() {
     assert!(slow.is_empty(), "{}", slow.join("\n"));
 }
 
-/// A chain of 6,000 `??` compiles in linear time: whether the right side
-/// of a `??` is reached is asked of its left side without walking the
+/// A `match` of 8,000 arms with `|` alternatives compiles in linear
+/// time (FE93, D189): an arm of alternatives is filed under each of
+/// its alternatives, and what could cover a pattern with alternatives
+/// is found by the pattern with the first of each taken (2,000 arms of
+/// two alternatives took 3.1 s here, and with two `|` in a tuple 11.7 s
+/// once every alternative was asked about, D189).
+#[test]
+fn many_arms_of_alternatives_compile_in_linear_time() {
+    let _serial = serial();
+    type Arm = fn(usize) -> String;
+    let shapes: [(&str, Arm, &str, &str); 5] = [
+        (
+            "two-literal",
+            |i| format!("  \"a{i}\" | \"b{i}\" => {i}"),
+            "\"b7999\"",
+            "7999",
+        ),
+        (
+            "four-literal",
+            |i| format!("  \"a{i}\" | \"b{i}\" | \"c{i}\" | \"d{i}\" => {i}"),
+            "\"d7999\"",
+            "7999",
+        ),
+        (
+            "tuple with one `|`",
+            |i| format!("  (\"GET\" | \"HEAD\", \"/p{i}\") => {i}"),
+            "(\"HEAD\", \"/p7999\")",
+            "7999",
+        ),
+        (
+            "tuple with two `|`",
+            |i| format!("  (\"GET\" | \"HEAD\", \"/p{i}\" | \"/q{i}\") => {i}"),
+            "(\"HEAD\", \"/q7999\")",
+            "7999",
+        ),
+        (
+            "tuple `|` tuple",
+            |i| format!("  ('a, {i}) | ('b, {i}) => {i}"),
+            "('b, 7999)",
+            "7999",
+        ),
+    ];
+    let mut slow = Vec::new();
+    for (name, arm, subject, want) in shapes {
+        let arms: Vec<String> = (0..8000).map(arm).collect();
+        let src = format!(
+            "fn pick(s) = match s:\n{}\n  _ => -1\n;;\nprint(pick({subject}), pick(nil))",
+            arms.join("\n")
+        );
+        run_file("alts", &src);
+        let (out, took) = run_file("alts", &src);
+        eprintln!("8,000 {name} arms {took:?}");
+        assert_eq!(out, format!("{want} -1\n"), "{name}");
+        if took > Duration::from_millis(500) {
+            slow.push(format!("8,000 {name} arms took {took:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+/// A chain of 6,000 `~` compiles in linear time: whether the right side
+/// of a `~` is reached is asked of its left side without walking the
 /// chain under it again (0.28 s when it did).
 #[test]
 fn a_long_coalesce_chain_compiles_in_linear_time() {
     let _serial = serial();
     let names: Vec<String> = (0..6000).map(|i| format!("env(\"B{i}\")")).collect();
-    let src = format!("x = {} ?? \"d\"\nprint(x)", names.join(" ?? "));
+    let src = format!("x = {} ~ \"d\"\nprint(x)", names.join(" ~ "));
     run_file("coalesce", &src);
     let (out, took) = run_file("coalesce", &src);
-    eprintln!("6,000 `??` {took:?}");
+    eprintln!("6,000 `~` {took:?}");
     assert_eq!(out, "d\n");
-    assert!(
-        took < Duration::from_millis(150),
-        "6,000 `??` took {took:?}"
-    );
+    assert!(took < Duration::from_millis(150), "6,000 `~` took {took:?}");
 }
 
 /// A function of 4,000 locals and 4,000 early returns compiles in linear
@@ -674,7 +829,7 @@ fn similar_names_for_many_errors_stay_linear() {
 /// Three shapes that compiled in quadratic time (VM51) check in linear
 /// time: a fold of string literals (each level kept a copy of its
 /// partial string: 1.0 s and 6 GB for 100,000 here, now 0.15 s), a chain
-/// of `??` (each branch found where it starts from its line's start:
+/// of `~` (each branch found where it starts from its line's start:
 /// 1.1 s, now 0.15 s) and errors on one line (each looked at the whole
 /// line: about 5 s for 120,000, now about 1 s). A runner three times
 /// slower than this machine failed fixed bounds, so the test asks what
@@ -689,7 +844,7 @@ fn three_long_shapes_compile_in_linear_time() {
             vec!["\"a\""; n].join(" + ")
         )
     };
-    let coalesce = |n: usize| format!("fn f(x) = {}\nprint(f(1))\n", vec!["x"; n].join(" ?? "));
+    let coalesce = |n: usize| format!("fn f(x) = {}\nprint(f(1))\n", vec!["x"; n].join(" ~ "));
     let errors = |n: usize| {
         let names: Vec<String> = (0..n).map(|i| format!("u{i}")).collect();
         format!("print({})\n", names.join(", "))

@@ -276,12 +276,15 @@ fn arguments_bind_in_place() {
 fn native_arguments_bind_in_place() {
     let cases = [
         ("get({a: 1}, \"b\")", "nil"),
-        ("get({a: 1}, \"b\", default: 2)", "2"),
+        ("get({a: 1}, \"b\") ~ 2", "2"),
         ("get(m: {a: 1}, k: \"a\")", "1"),
         ("get({a: 1}, k: \"a\")", "1"),
         ("join([\"a\", \"b\"])", "\"ab\""),
         ("join([\"a\", \"b\"], sep: \"-\")", "\"a-b\""),
-        ("fn f(m) = get(m, \"a\", default: 0)\nf({})", "0"),
+        (
+            "fn f(xs) = join(xs, sep: \"-\")\nf([\"a\", \"b\"])",
+            "\"a-b\"",
+        ),
         ("map(f: x => x + 1, xs: [1, 2])", "[2, 3]"),
         ("fn f(xs) = map(xs, f: x => x * 2)\nf([1, 2])", "[2, 4]"),
         ("import path\npath.join(\"a\", \"b\", \"c\")", "\"a/b/c\""),
@@ -307,7 +310,7 @@ fn native_arguments_bind_in_place() {
         ("get({})", "error[E0407]: missing argument `k`"),
         (
             "get({}, 1, 2, 3)",
-            "error[E0402]: get takes 3 argument(s), got 4",
+            "error[E0402]: get takes 2 argument(s), got 4",
         ),
         (
             "trim(\" a \", cut: 1)",
@@ -361,7 +364,8 @@ fn leaner_code_keeps_its_meaning() {
             "[Ok(2), Err(2)]",
         ),
         ("fn f(c) = c then 1 else 2\nf(true) + f(false)", "3"),
-        ("fn f(x) = x ?? 9\n(f(nil), f(Ok(1)))", "(9, 1)"),
+        ("fn f(x) = x ~ 9\n(f(nil), f(Ok(1)))", "(9, Ok(1))"),
+        ("fn f(x) = x ~! 9\n(f(Err(0)), f(Ok(1)))", "(9, 1)"),
         (
             "[1 + 2 * 3, -4, 7 // -2, 0..=2, 1.5 * 2]",
             "[7, -4, -4, 0..=2, 3.0]",
@@ -694,13 +698,15 @@ fn type_annotations_are_checked() {
         ),
         ("fn f(n: num) = n\nprint(f(1), f(1.5))", "1 1.5\n"),
         ("fn f(v: str | nil) = v\nprint(f(nil), f(\"a\"))", "nil a\n"),
-        ("fn f(v: any) = v\nprint(f('s))", "'s\n"),
+        ("fn f(v) = v\nprint(f('s))", "'s\n"),
     ]);
     codes(&[
         ("fn f(n: int) = n\nf(\"a\")", "E0403"),
         // default is checked too
         ("fn f(n: int, s: str = 1) = [n, s]\nf(1)", "E0403"),
         ("fn f() -> str = 1\nf()", "E0404"),
+        // `any` is not a type name (D188)
+        ("fn f(v: any) = v\nf(1)", "E0212"),
         ("fn f(a, b) = a\nf(1, 2, 3)", "E0402"),
         ("fn f(a) = a\nf(1, a: 2)", "E0405"),
         ("fn f(a) = a\nf(b: 1)", "E0406"),
@@ -914,8 +920,8 @@ fn natives_share_the_calling_convention() {
     let errs = [
         (r#"pad()"#, "E0407"),
         // a name twice is caught by the parser; positional and named for
-        // the same parameter only at the call
-        (r#"pad("a", n: 1, n: 2)"#, "E0116"),
+        // the same parameter only at the call: one number (D183)
+        (r#"pad("a", n: 1, n: 2)"#, "E0405"),
         (r#"pad("a", s: "b")"#, "E0405"),
         (r#"pad("a", m: 1)"#, "E0406"),
         // rest params cannot be named
@@ -1332,6 +1338,84 @@ fn a_task_error_names_its_spawn() {
 /// VA39: the runtime's wording of the third review: one family for an
 /// index, `len(xs)` for `xs.len`, `iterate` for a `for` value, and the
 /// help to unwrap a result used as a value.
+/// What the help of E0522 says to write is a program (FE92): `max` takes a
+/// list. And `..=` says where its own line is drawn (FE96): `1..=0` is the
+/// empty range, so "the start is after the end" alone was not the rule.
+#[test]
+fn the_help_of_a_backwards_range_can_be_followed() {
+    let (_, err, _) = run_src("a = 5\nb = 2\nprint(a..b)");
+    assert!(err.contains("say so: `a..max([a, b])`"), "{err}");
+    assert!(!err.contains("  note: "), "{err}");
+    let (out, _, code) = run_src("a = 5\nb = 2\nprint(a..max([a, b]))");
+    assert_eq!((out.as_str(), code), ("5..5\n", 0));
+    let note = "\n  note: `..=` takes the end in, so the start may be 1 at most\n";
+    for src in [
+        "a = 2\nprint(a..=0)",
+        "a = 2\nxs = [1, 2, 3]\nprint(xs[a..=0])",
+        "a = 2\nr = 5..10\nprint(a..=0 == r)",
+    ] {
+        let (_, err, _) = run_src(src);
+        assert!(
+            err.starts_with("error[E0522]: range start 2 is after its end 0\n"),
+            "{src}: {err}"
+        );
+        assert!(err.contains(note), "{src}: {err}");
+    }
+    let (out, _, _) = run_src("a = 1\nprint(a..=0, [1, 2][a..=0])");
+    assert_eq!(out, "1..=0 []\n");
+}
+
+/// `//` names its own operation (VA85): a duration is divided by a number
+/// with `/`, so "cannot divide dur and int" said what is not so. The
+/// literal and the computed operand read alike.
+#[test]
+fn floor_division_names_itself() {
+    let first = |src: &str| {
+        let (_, err, _) = run_src(src);
+        let help = err
+            .lines()
+            .find_map(|l| l.strip_prefix(" help: "))
+            .unwrap_or("")
+            .to_string();
+        (err.lines().next().unwrap_or("").to_string(), help)
+    };
+    let help = "a duration is divided by a number with `/`";
+    for (src, head, help) in [
+        (
+            "a = 1s\nprint(a // 3)",
+            "error[E0501]: cannot floor-divide dur and int",
+            help,
+        ),
+        (
+            "print(1s // 3)",
+            "error[E0501]: cannot floor-divide dur and int",
+            help,
+        ),
+        (
+            "a = 1s\nprint(a // 1.5)",
+            "error[E0501]: cannot floor-divide dur and float",
+            help,
+        ),
+        (
+            "a = \"a\"\nprint(a // 2)",
+            "error[E0501]: cannot floor-divide str and int",
+            "",
+        ),
+        (
+            "print(3 // 1s)",
+            "error[E0501]: cannot floor-divide int and dur",
+            "",
+        ),
+        (
+            "a = \"a\"\nprint(a / 2)",
+            "error[E0501]: cannot divide str and int",
+            "",
+        ),
+    ] {
+        assert_eq!(first(src), (head.to_string(), help.to_string()), "{src}");
+    }
+}
+
 #[test]
 fn runtime_wording_of_the_third_review() {
     let first = |src: &str| {
@@ -1401,7 +1485,7 @@ fn runtime_wording_of_the_third_review() {
         (
             "print(\"${atom(1)}\")",
             "error[E0519]: an atom handle in string interpolation: it is not put into text silently",
-            "unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`",
+            "unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`",
         ),
         (
             "c = channel(1.0)",
@@ -2017,7 +2101,7 @@ fn a_type_error_of_literals_is_the_runs_error_found_early() {
         "print({a}[0])",
     ];
     // The codes whose errors the types settle (the values settle E0507,
-    // E0508, E0403 for an empty needle, E0516, E0606 …).
+    // E0508, E0403 for an empty needle, E0522, E0606 …).
     const SETTLED: [&str; 8] = [
         "E0501", "E0505", "E0506", "E0509", "E0511", "E0512", "E0514", "E0604",
     ];
@@ -2139,7 +2223,7 @@ fn a_builtins_parameter_types_are_checked_as_a_fung_functions_are() {
     let takes = |types: &[String], t: &str| {
         types
             .iter()
-            .any(|a| a == t || a == "any" || (a == "num" && matches!(t, "int" | "float")))
+            .any(|a| a == t || (a == "num" && matches!(t, "int" | "float")))
     };
     // a value of the parameter's first type, when a literal makes one
     let sample = |types: Option<&Vec<String>>| -> Option<&str> {

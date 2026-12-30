@@ -42,6 +42,14 @@ impl Code {
     }
 }
 
+/// What a call checks of one argument: its parameter's type, as an
+/// index into `types`, or its parameter's pattern, into `patterns`.
+#[derive(Clone, Copy, Debug)]
+pub enum ArgCheck {
+    Type(u32),
+    Pattern(u32),
+}
+
 /// A compiled function ready to run: the front end's proto with its
 /// constants turned into values and its children linked too.
 #[derive(Debug)]
@@ -57,9 +65,9 @@ pub struct RtProto {
     pub held: Box<[u32]>,
     pub global_names: Vec<String>,
     pub params: Vec<Param>,
-    /// The parameters with a type, as (slot, index into `types`): what a
-    /// call checks of the arguments it gives (VM61).
-    pub checks: Box<[(u32, u32)]>,
+    /// The parameters with a type or a pattern, in the order declared:
+    /// what a call checks of the arguments it gives (VM61, D190).
+    pub checks: Box<[(u32, ArgCheck)]>,
     /// Where each parameter is declared.
     pub param_pos: Vec<Pos>,
     /// The parameters' names as symbols: a named argument finds its
@@ -111,8 +119,14 @@ pub fn link(p: &Proto, prelude: &Prelude) -> Rc<RtProto> {
             .params
             .iter()
             .enumerate()
-            .filter(|(_, q)| q.ty >= 0)
-            .map(|(i, q)| (i as u32, q.ty as u32))
+            .filter_map(|(i, q)| {
+                let check = match q.pat {
+                    Some(pi) => ArgCheck::Pattern(pi as u32),
+                    None if q.ty >= 0 => ArgCheck::Type(q.ty as u32),
+                    None => return None,
+                };
+                Some((i as u32, check))
+            })
             .collect(),
         param_pos: p.param_pos.clone(),
         param_syms: p.params.iter().map(|q| intern(&q.name)).collect(),

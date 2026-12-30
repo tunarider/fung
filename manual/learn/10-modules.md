@@ -152,7 +152,7 @@ print(report.summary(["a"]))
 ```file config.fung
 # config: settings read once, on the first import.
 
-settings = {port: 8080, retries: parse_int(env("RETRIES") ?? "3")!}
+settings = {port: 8080, retries: parse_int(env("RETRIES") ~ "3")!}
 ```
 
 ```fung run
@@ -172,7 +172,7 @@ print("port:", config.settings.port)
 
 fn _level(row) = split(row, " ")[0]
 
-fn count_levels(rows) = fold(rows, {}, (acc, row) => put(acc, _level(row), get(acc, _level(row), 0) + 1))
+fn count_levels(rows) = fold(rows, {}, (acc, row) => put(acc, _level(row), (get(acc, _level(row)) ~ 0) + 1))
 ```
 
 ```fung run

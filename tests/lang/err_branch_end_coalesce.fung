@@ -1,6 +1,0 @@
-# `??` after a value whose every end is a literal that is never nil
-# (D176).
-fn level(debug) = (debug then "debug" else "info") ?? "warn"
-print("ran")
-print(level(true))
-# expect-error: E0243

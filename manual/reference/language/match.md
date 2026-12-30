@@ -27,7 +27,7 @@ match value:
   <li>절의 본문은 비울 수 있다: 할 일이 없는 절은 <code>_ =&gt;</code> 뒤에 바로 다음 절이나 <code>;;</code>가 온다(<code>match x: 1 =&gt; print("a"); _ =&gt; ;;</code>). 값으로 쓰는 <code>match</code>의 빈 절은 다른 빈 블록처럼 E0224다.</li>
   <li>아무 패턴도 맞지 않으면 런타임 에러(E0601).</li>
   <li>패턴 안의 이름은 항상 새로 묶는다. 바깥 변수와 비교하려면 guard를 쓴다: <code>y when y == x =&gt; …</code>.</li>
-  <li>guard 없는 앞 절의 패턴이 <strong>덮는</strong> 절은 결코 돌지 않으므로 컴파일 에러다(E0235). 절의 <code>|</code> 대안 가운데 하나만 덮이면 그 대안이 E0241이다. 한 <code>|</code> 안에서 앞 대안이 덮는 뒤 대안도 E0241이다. 패턴 A가 B를 덮는다는 것은 B에 맞는 값이 모두 A에도 맞는다는 것을 모양만 보고 아는 것이다:
+  <li>guard 없는 앞 절의 패턴이 <strong>덮는</strong> 절은 결코 돌지 않으므로 컴파일 에러다(E0235). 절의 <code>|</code> 대안 가운데 하나만 덮이면 그 대안이 E0241이다. <code>|</code>가 패턴의 어느 깊이에 있든 같다: 그 대안을 고른 패턴이 앞 절에 덮이면 그 대안이 E0241이다(<code>("GET", "/")</code> 뒤의 <code>("GET" | "HEAD", "/")</code>에서 <code>"GET"</code>). 한 <code>|</code> 안에서 앞 대안이 덮는 뒤 대안도 E0241이다. 절에 guard가 붙어도 둘 다 같다. 다만 이름을 묶는 대안은 guard와 함께 하나씩 맞춰 보므로(아래), 같은 <code>|</code>의 앞 대안이 뒤 대안을 덮는지는 이름을 묶지 않는 대안에서만 본다. 패턴 A가 B를 덮는다는 것은 B에 맞는 값이 모두 A에도 맞는다는 것을 모양만 보고 아는 것이다:
     <ul>
       <li><code>_</code>와 맨 이름은 무엇이든 덮는다. 그래서 모든 값에 맞는 절은 마지막에 둔다(그 뒤에 절이 있으면 에러가 그 절을 가리킨다).</li>
       <li>리터럴은 같은 리터럴을 덮는다: 값이 같은 수(<code>1</code>과 <code>1.0</code>, <code>16</code>과 <code>0x10</code>), 쓴 그대로 같은 문자열·심볼·<code>nil</code> 등.</li>
@@ -40,13 +40,13 @@ match value:
   <li>절 본문의 문장이 <code>패턴 =&gt;</code>로 읽히면 새 절이다(파서는 문장마다 먼저 "<code>패턴 =&gt;</code>인가"를 본다). 절의 값인 람다는 괄호로 감싼다: <code>1 =&gt; (y =&gt; y + 1)</code>. 괄호 없이 쓴 람다 문장은 모든 값에 맞는 새 절이 되므로, 뒤에 절이 있으면 E0235로 드러난다.</li>
   <li>guard의 맨 바깥에 오는 <code>이름 =&gt;</code>·<code>(이름들) =&gt;</code>는 람다가 아니라 절의 화살표다: <code>y when y == x =&gt; …</code>. guard 안에서 람다가 필요하면 괄호 안(호출 인자 등)에 쓴다: <code>n when any(xs, x =&gt; x &gt; n) =&gt; …</code>.</li>
   <li>대안(<code>|</code>)에 붙은 guard는 맞는 대안마다 차례로 본다. <code>(a, _) | (_, a) when a &gt; 1</code>은 <code>(0, 5)</code>에서 첫 대안(<code>a</code>가 0)의 guard가 거짓이라 둘째 대안(<code>a</code>가 5)으로 맞는다. guard는 그만큼 여러 번 돌 수 있다. 이렇게 펼치는 것은 이름을 묶는 대안뿐이다: <code>1 | 2</code>처럼 이름을 묶지 않는 <code>|</code>는 guard가 보는 값을 바꾸지 못하므로 펼치지 않고, 몇 겹이든 한도가 없다. 이름을 묶는 대안을 펼친 조합은 256개까지 되고(중첩된 <code>|</code>마다 곱해진다), 넘으면 E0230이다.</li>
-  <li><code>|</code> 대안들은 같은 이름들을 묶어야 한다. 한 패턴에 같은 이름을 두 번 쓸 수 없다.</li>
+  <li><code>|</code> 대안들은 같은 이름들을 묶어야 한다. 한 패턴에 같은 이름을 두 번 쓸 수 없다: 이름은 한 번만 묶인다(E0238). 두 자리를 견주려면 가드를 쓴다(<code>[a, b] when a == b</code>).</li>
   <li>맵 패턴은 리스트 패턴과 같은 규칙이다: 적은 키와 정확히 맞는다. 다른 키도 받으려면 끝에 <code>...</code>를 한 번 쓴다. <code>{kind: k, ...}</code>는 다른 키를 무시하고, <code>{kind: k, ...rest}</code>는 나머지 항목을 맵 <code>rest</code>에 맵에 넣은 순서대로 묶는다. <code>{}</code>는 빈 맵에만, <code>{...}</code>는 모든 맵에 맞는다. 표준 라이브러리의 <code>Err</code> 내용에는 <code>kind</code> 말고도 <code>message</code> 등이 있으므로 <code>Err({kind: 'not_found, ...})</code>로 가른다. 대입·<code>for</code>·매개변수의 구조 분해도 같다.</li>
-  <li>맵 패턴의 축약 <code>{kind}</code>는 키와 같은 이름을 묶는다. <code>_</code>는 이름이 아니라 아무것도 묶지 않으므로 축약에 쓸 수 없다(<code>{_}</code>는 E0112). 키 <code>"_"</code>는 <code>{_: v}</code>, 키가 있는지만 보려면 <code>{key: _, ...}</code>, 모든 맵은 <code>{...}</code>로 쓴다.</li>
+  <li>맵 패턴의 축약 <code>{kind}</code>는 키와 같은 이름을 묶는다. <code>_</code>는 이름이 아니라 아무것도 묶지 않으므로 축약에 쓸 수 없다(<code>{_}</code>는 E0110). 키 <code>"_"</code>는 <code>{_: v}</code>, 키가 있는지만 보려면 <code>{key: _, ...}</code>, 모든 맵은 <code>{...}</code>로 쓴다.</li>
   <li>괄호 없는 태그 패턴 <code>Red</code>는 심볼 <code>Red</code>에만 맞고 <code>Red(1)</code> 같은 태그 값에는 맞지 않는다. 태그 값은 <code>Red(_)</code>처럼 인자 모양까지 쓴다. <code>Ok</code>·<code>Err</code>도 같다: 패턴 <code>Ok</code>는 심볼 <code>Ok</code>에만 맞고, 결과값에는 <code>Ok(_)</code>로 맞춘다.</li>
 </ul>
 <h3>구조 분해 대입</h3>
-<p>대입의 왼쪽에도 패턴을 쓴다. 맞지 않으면 런타임 에러(E0602). 대입·<code>for</code>·매개변수는 같은 <strong>구조 분해 패턴</strong>을 받는다: 이름, <code>_</code>, 튜플, 리스트, 맵, 값을 담은 태그, 또는 그것들의 <code>|</code> 대안이다(<code>Ok(x) | Err(x) = r</code>). 값을 고르기만 하는 리터럴(<code>1</code>, <code>"a"</code>, <code>'a</code>, <code>nil</code>)은 맨 바깥에 올 수 없고(E0112) 안쪽에는 온다(<code>(1, y) = p</code>). 맨 바깥의 인자 없는 태그(<code>Red = x</code>)는 대문자 이름을 묶는 것이라 E0225다.</p>
+<p>대입의 왼쪽에도 패턴을 쓴다. 맞지 않으면 런타임 에러(E0602). 에러의 위치는 패턴을 쓴 자리이고, 매개변수의 패턴이면 그 값을 넘긴 호출이다(<a href="functions.html">함수</a>). 대입·<code>for</code>·매개변수는 같은 <strong>구조 분해 패턴</strong>을 받는다: 이름, <code>_</code>, 튜플, 리스트, 맵, 값을 담은 태그, 또는 그것들의 <code>|</code> 대안이다(<code>Ok(x) | Err(x) = r</code>). 값을 고르기만 하는 리터럴(<code>1</code>, <code>"a"</code>, <code>'a</code>, <code>nil</code>)은 맨 바깥에 올 수 없고(E0110) 안쪽에는 온다(<code>(1, y) = p</code>). 맨 바깥의 인자 없는 태그(<code>Red = x</code>)는 대문자 이름을 묶는 것이라 E0225다.</p>
 
 ```fung run
 (q, r) = (7 // 2, 7 % 2)
@@ -115,6 +115,37 @@ fn f(code) = match code:
   _         => "other"
 ;;
 print(f(204))
+```
+
+대안이 튜플 안쪽에 있어도 같다. 둘째 절의 `"GET"`은 첫 절이 먼저 받는다.
+
+```fung run exit=2 error=E0241
+fn route(method, path) = match (method, path):
+  ("GET", "/")          => "home"
+  ("GET" | "HEAD", "/") => "home without a body"
+  _                     => "not found"
+;;
+print(route("HEAD", "/"))
+```
+
+guard가 붙은 절에서도 같다. 이름을 묶지 않는 대안은 guard가 있어도 한 번만 맞춰 보므로, 되풀이한 대안은 결코 맞지 않는다.
+
+```fung run exit=2 error=E0241
+fn yes(s, strict) = match s:
+  "y" | "yes" | "y" when strict => true
+  _                             => false
+;;
+print(yes("y", true))
+```
+
+이름을 묶는 대안은 guard와 함께 하나씩 맞춰 보므로 판정하지 않는다. 첫 대안의 guard가 거짓이면 다음 대안으로 간다.
+
+```fung run
+fn big(p) = match p:
+  (a, _) | (_, a) when a > 1 => a
+  _                          => 0
+;;
+print(big((5, 0)), big((0, 3)), big((0, 1)))
 ```
 
 모든 값에 맞는 절 뒤의 절도 같다. 패턴의 이름은 바깥 변수와 비교하지 않고 새로 묶으므로, 맨 이름 패턴도 모든 값에 맞는다. 비교는 guard로 한다.

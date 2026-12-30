@@ -1,0 +1,10 @@
+# Under a guard, alternatives that bind names are tried one by one with
+# the guard, so a later one may match where an earlier one did not (D131).
+fn big(p):
+  match p:
+    (a, _) | (_, a) when a > 1 => a
+    _                          => 0
+  ;;
+;;
+print(big((5, 0)), big((0, 3)), big((0, 1)))
+# expect: 5 3 0

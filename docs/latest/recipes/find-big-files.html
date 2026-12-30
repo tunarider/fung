@@ -93,7 +93,7 @@ fn parse_size(s):
     &quot;G&quot; =&gt; (s[..n], 1024 * 1024 * 1024)
     _   =&gt; (s, 1)
   ;;
-  (parse_int(num) ?? fail(&quot;not a size: ${s}&quot;)) * unit
+  (parse_int(num) ~! fail(&quot;not a size: ${s}&quot;)) * unit
 ;;
 
 # 1536 → &quot;1.5K&quot;.
@@ -110,9 +110,9 @@ fn size_of(p) = match fs.stat(p):
 ;;
 
 opts = cli.parse(args, values: [&quot;top&quot;, &quot;min&quot;])!
-dir = first(opts.rest) ?? &quot;.&quot;
-top = parse_int(get(opts.flags, &quot;top&quot;, &quot;10&quot;)) ?? fail(&quot;--top must be a number&quot;)
-min_size = parse_size(get(opts.flags, &quot;min&quot;, &quot;0&quot;))
+dir = first(opts.rest) ~ &quot;.&quot;
+top = parse_int(get(opts.flags, &quot;top&quot;) ~ &quot;10&quot;) ~! fail(&quot;--top must be a number&quot;)
+min_size = parse_size(get(opts.flags, &quot;min&quot;) ~ &quot;0&quot;)
 
 found = fs.walk(dir)!
   |&gt; map(p =&gt; {path: p, size: size_of(p)})
@@ -129,7 +129,7 @@ print(pad_left(human(found |&gt; map(f =&gt; f.size) |&gt; sum), 7), &quot;total
 <p>맨 위의 <code>example.fung</code>은 이 스크립트 자신이다. 50바이트보다 작은 <code>app.conf</code>는 빠졌다.</p>
 <h2 id="how">줄별 설명</h2>
 <ul>
-<li><code>parse_size</code>: 마지막 글자(<code>s[n..]</code>, <code>n</code>은 <code>len(s) - 1</code>)를 보고 단위를 정한다. <code>s[..n]</code>은 마지막 글자를 뺀 앞부분이다. 인덱스는 0부터만 세므로(음수는 범위 밖) 뒤에서의 자리는 <code>len</code>으로 계산한다. <code>match</code>가 <code>(숫자 부분, 곱할 수)</code> 튜플을 돌려주고, 대입의 왼쪽 <code>(num, unit)</code>이 그것을 둘로 나눠 받는다. 숫자가 아니면 <code>parse_int</code>가 <code>Err</code>를 주고, <code>?? fail(…)</code>이 알아보기 쉬운 메시지로 멈춘다.</li>
+<li><code>parse_size</code>: 마지막 글자(<code>s[n..]</code>, <code>n</code>은 <code>len(s) - 1</code>)를 보고 단위를 정한다. <code>s[..n]</code>은 마지막 글자를 뺀 앞부분이다. 인덱스는 0부터만 세므로(음수는 범위 밖) 뒤에서의 자리는 <code>len</code>으로 계산한다. <code>match</code>가 <code>(숫자 부분, 곱할 수)</code> 튜플을 돌려주고, 대입의 왼쪽 <code>(num, unit)</code>이 그것을 둘로 나눠 받는다. 숫자가 아니면 <code>parse_int</code>가 <code>Err</code>를 주고, <code>~! fail(…)</code>이 알아보기 쉬운 메시지로 멈춘다.</li>
 <li><code>human</code>: <code>then … else</code>를 사슬로 이어 세 경우를 고른다. <code>n * 10 // 1024</code>로 소수 첫째 자리까지 남긴 정수를 만든 뒤 <code>/ 10</code>으로 나누면 실수가 되어 <code>1.2</code>처럼 찍힌다(<code>/</code>는 늘 실수, <code>//</code>는 내림 나눗셈).</li>
 <li><code>size_of</code>: <code>fs.walk</code>로 목록을 받은 뒤 <code>fs.stat</code>을 부르기 전에 파일이 지워질 수 있다. 그런 파일 하나 때문에 전체가 멈추지 않도록 <code>Err</code>면 0으로 친다.</li>
 <li><code>fs.walk(dir)!</code>: 아래의 모든 파일 경로(디렉터리는 빼고)를 리스트로 준다. 디렉터리를 읽지 못하면 <code>!</code>가 멈춘다.</li>
@@ -137,7 +137,7 @@ print(pad_left(human(found |&gt; map(f =&gt; f.size) |&gt; sum), 7), &quot;total
 <li><code>pad_left(…, 7)</code>: 크기를 7칸 오른쪽 정렬로 맞춰 경로가 한 줄로 늘어서게 한다.</li>
 </ul>
 <div class="box mistake"><b><code>int</code>와 <code>parse_int</code></b>
-<p>명령줄 값은 언제나 문자열이다. <code>int</code>는 수 사이만 바꾸므로 <code>int(&quot;100&quot;)</code>은 런타임 에러 E0513이다. 글은 <code>parse_int</code>가 읽고 <code>Err({kind: 'parse, …})</code>로 실패를 알린다. 사용자가 잘못 넣을 수 있는 값에는 <code>parse_int(s) ?? fail(&quot;…&quot;)</code>처럼 써서 무엇이 잘못됐는지 직접 말해 준다. 이미 숫자임이 확실한 글(정규식으로 고른 숫자 등)은 <code>parse_int(s)!</code>로 꺼낸다.</p>
+<p>명령줄 값은 언제나 문자열이다. <code>int</code>는 수 사이만 바꾸므로 <code>int(&quot;100&quot;)</code>은 런타임 에러 E0513이다. 글은 <code>parse_int</code>가 읽고 <code>Err({kind: 'parse, …})</code>로 실패를 알린다. 사용자가 잘못 넣을 수 있는 값에는 <code>parse_int(s) ~! fail(&quot;…&quot;)</code>처럼 써서 무엇이 잘못됐는지 직접 말해 준다. 이미 숫자임이 확실한 글(정규식으로 고른 숫자 등)은 <code>parse_int(s)!</code>로 꺼낸다.</p>
 </div>
 <h2 id="vary">응용</h2>
 <p><strong>오래된 파일.</strong> <code>fs.stat</code>의 <code>mtime</code>은 마지막으로 고친 시각(<code>time</code> 값)이다. <code>time.now()</code>에서 빼면 기간(<code>dur</code>)이 되므로 <code>720h</code>(30일)와 견준다.</p>
@@ -145,7 +145,7 @@ print(pad_left(human(found |&gt; map(f =&gt; f.size) |&gt; sum), 7), &quot;total
 import fs
 import time
 
-dir = first(args) ?? &quot;.&quot;
+dir = first(args) ~ &quot;.&quot;
 now = time.now()
 old = fs.walk(dir)! |&gt; map(p =&gt; (p, fs.stat(p)!)) |&gt; filter(((_, st)) =&gt; now - st.mtime &gt; 720h)
 for (p, st) in old |&gt; sort_by(((_, st)) =&gt; -st.size):

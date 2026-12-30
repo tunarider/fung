@@ -89,7 +89,7 @@ impl Resolver<'_> {
     /// enclosing function, a function's own name, the file's names (its
     /// constants, for a top-level fn). A prelude function can be hidden
     /// (D138). Names of ended blocks and local fns defined later are not
-    /// visible (E0206, E0208).
+    /// visible (E0204, with its help).
     pub(super) fn outer_name(&self, name: &str) -> Option<Outer> {
         let last = self.fns.len() - 1;
         // Only the file's own block can bind a name no open block binds.

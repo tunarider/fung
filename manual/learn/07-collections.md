@@ -106,11 +106,11 @@ print(headers["content-type"])
 
 ### 없는 키 {#missing-keys}
 
-**없는 키를 읽으면 런타임 에러**다(E0508). `nil`을 돌려주는 언어가 많지만, 그러면 키 이름의 오타가 조용히 `nil`로 퍼진다. 없을 수도 있는 키는 `get(m, 키, 기본값)`으로 읽는다. 기본값을 주지 않으면 `nil`이다.
+**없는 키를 읽으면 런타임 에러**다(E0508). `nil`을 돌려주는 언어가 많지만, 그러면 키 이름의 오타가 조용히 `nil`로 퍼진다. 없을 수도 있는 키는 `get(m, 키)`로 읽는다. 키가 없으면 `nil`이고, 뒤에 `~ 기본값`을 붙여 기본값을 준다.
 
 ```fung run
 db = {host: "db-1", port: 5432}
-print(get(db, "user", "postgres"), get(db, "user"), get(db, "port", 0))
+print(get(db, "user") ~ "postgres", get(db, "user"), get(db, "port") ~ 0)
 ```
 
 ```fung run exit=1 error=E0508
@@ -193,7 +193,7 @@ print(zip(["web-1", "web-2"], [200, 503]))
 ```fung run
 log = ["INFO start", "ERROR disk full", "WARN slow", "ERROR timeout", "INFO done"]
 fn level(line) = split(line, " ")[0]
-counts = log |> fold({}, (acc, l) => put(acc, level(l), get(acc, level(l), 0) + 1))
+counts = log |> fold({}, (acc, l) => put(acc, level(l), (get(acc, level(l)) ~ 0) + 1))
 print(counts)
 ```
 
@@ -216,7 +216,7 @@ print(by_role.web)
 
 :::box mistake 없는 키 읽기 (E0508)
 
-JSON이나 설정에서 온 맵의 키는 있을 수도 없을 수도 있다. `cfg.timeout`처럼 바로 읽으면 키가 없을 때 E0508로 멈춘다. 없을 수 있는 키는 `get(cfg, "timeout", 30s)`로 읽고, 반드시 있어야 하는 키만 `cfg.timeout`으로 읽는다. 그러면 코드만 보고도 어느 키가 필수인지 알 수 있다.
+JSON이나 설정에서 온 맵의 키는 있을 수도 없을 수도 있다. `cfg.timeout`처럼 바로 읽으면 키가 없을 때 E0508로 멈춘다. 없을 수 있는 키는 `get(cfg, "timeout") ~ 30s`로 읽고, 반드시 있어야 하는 키만 `cfg.timeout`으로 읽는다. 그러면 코드만 보고도 어느 키가 필수인지 알 수 있다.
 
 :::
 
@@ -285,7 +285,7 @@ print(slow)
 ## 정리 {#summary}
 
 - 리스트 `[…]`는 순서 있는 목록, 맵 `{…}`은 문자열 키와 값의 짝, 튜플 `(…)`은 개수가 정해진 묶음이다.
-- 리스트는 `xs[i]`, `xs[a..b]`로 꺼내고, 맵은 `m.k`나 `m["k"]`로 읽는다. 없는 인덱스나 키는 에러다. 없을 수 있는 키는 `get(m, k, 기본값)`.
+- 리스트는 `xs[i]`, `xs[a..b]`로 꺼내고, 맵은 `m.k`나 `m["k"]`로 읽는다. 없는 인덱스나 키는 에러다. 없을 수 있는 키는 `get(m, k) ~ 기본값`.
 - 셋 다 바뀌지 않는다. `xs + [x]`, `put`, `merge`, `remove`, `map`, `filter`가 새 값을 만든다.
 - 맵 리터럴의 키 자리 이름은 글자 그대로다. 변수에 든 키는 `put`으로.
 - 튜플은 `(a, b) = t`처럼 풀어서 받는다. `pairs`, `zip`, `for (a, b) in …`이 튜플을 쓴다.

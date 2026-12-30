@@ -72,6 +72,7 @@ fn plain_param(name: String, pos: Pos) -> Param {
         has_default: false,
         rest: false,
         pattern: None,
+        shape: None,
     }
 }
 
@@ -437,7 +438,7 @@ impl Desugarer {
     /// Lowers the statement `for pat in e: body ;;` to
     /// `each(e, fn(pat): body ;;)` with the prelude's each, whatever the
     /// user has named `each` (01, D174). The lambda is marked for_body so
-    /// a return inside it is E0237 (D42). No list is built, and each
+    /// a return inside it is E0211 (D42). No list is built, and each
     /// rejects an Err the body returns (02: 버려지는 Err).
     fn for_loop(&mut self, n: &Node) -> R {
         let (pat, iter, body) = (&n.kids[0], &n.kids[1], &n.kids[2]);
@@ -473,7 +474,9 @@ impl Desugarer {
 
     /// Lowers a function: defaults and body are walked, and every
     /// destructuring parameter (03) gets a hidden name `$aN` whose value is
-    /// matched at the top of the body with fresh (shadowing) bindings.
+    /// matched at the top of the body with fresh (shadowing) bindings. A
+    /// call has tested the argument against the pattern's shape before
+    /// (`Param::shape`, D190), so that match binds and never fails.
     /// Defaults run before the body, so a default that uses names of an
     /// earlier pattern parameter matches that pattern first, in its own
     /// block, binding only the names it uses (03: a default sees the
@@ -534,6 +537,11 @@ impl Desugarer {
             let tmp = self.hidden("a");
             let pos = prm.pos;
             *prm = plain_param(tmp.clone(), pos);
+            // what the call tests the argument against (D190); `_` takes
+            // every value, so there is nothing to test
+            if pattern.head != Head::Pwild {
+                prm.shape = Some(Box::new(strip_names(&pattern, &|_| true, &mut false)));
+            }
             earlier.push(((*pattern).clone(), tmp.clone()));
             let body_pattern = without_names(&pattern, &only_defaults);
             prologue.push(Node::with_lit(

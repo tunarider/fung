@@ -2,4 +2,4 @@
 # expected, and a note shows where the bracket opened (FE26).
 ports = [80, 443
 print(ports)
-# expect-error: E0112
+# expect-error: E0110

@@ -6,8 +6,8 @@ import cli
 import "./staticfiles" (handler)
 
 opts = cli.parse(args, values: ["addr"])!
-root = first(opts.rest) ?? "."
-addr = get(opts.flags, "addr", "127.0.0.1:8000")
+root = first(opts.rest) ~ "."
+addr = get(opts.flags, "addr") ~ "127.0.0.1:8000"
 serve = handler(root)
 logged = fn(req):
   res = serve(req)

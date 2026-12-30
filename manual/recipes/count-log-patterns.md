@@ -56,8 +56,8 @@ fn parse(line) = match split(line, " "):
 fn shape(message) = regex.replace(message, `\b\d+\b`, "N")
 
 opts = cli.parse(args, values: ["top"])!
-pattern = first(opts.rest) ?? "*.log"
-top = parse_int(get(opts.flags, "top", "3")) ?? fail("--top must be a number")
+pattern = first(opts.rest) ~ "*.log"
+top = parse_int(get(opts.flags, "top") ~ "3") ~! fail("--top must be a number")
 files = fs.glob(pattern)!
 if len(files) == 0: fail("no files match ${pattern}") ;;
 
@@ -67,7 +67,7 @@ logs = files |> map(f => (f, fs.read_lines(f)! |> map(parse) |> filter(e => e !=
 print(pad_right("file", 10), levels |> map(l => pad_left(l, 6)) |> join(" "))
 for (file, entries) in logs:
   counts = group_by(entries, e => e.level)
-  cells = levels |> map(l => pad_left(str(len(get(counts, l, []))), 6))
+  cells = levels |> map(l => pad_left(str(len(get(counts, l) ~ [])), 6))
   print(pad_right(file, 10), join(cells, " "))
 ;;
 
@@ -97,7 +97,7 @@ for (n, msg) in errors:
 - `shape`: 정규식 `\b\d+\b`(단어 하나가 통째로 숫자인 것)를 `N`으로 바꾼다. 정규식은 백슬래시를 그대로 쓰도록 원시 문자열 `` `…` ``에 넣는다.
 - `fs.glob(pattern)!`: 쉘이 아니라 fung이 `*.log`를 펼친다. 그래서 따옴표 없이 `fung logcount.fung` 하고 불러도, `"/var/log/app/*.log"`를 인자로 주어도 똑같이 돈다. 맞는 파일이 없으면 빈 리스트이므로 직접 확인한다.
 - `logs`: 파일마다 `(파일 이름, 항목 리스트)` 튜플을 만든다. 파일을 한 번만 읽고 표와 에러 집계가 함께 쓴다.
-- 표: `group_by`가 레벨을 키로 하는 맵 `{ERROR: [...], INFO: [...]}`를 만든다. 한 번도 안 나온 레벨은 키가 없으므로 `get(counts, l, [])`로 빈 리스트를 기본값으로 준다. `pad_left`·`pad_right`로 칸을 맞춘다.
+- 표: `group_by`가 레벨을 키로 하는 맵 `{ERROR: [...], INFO: [...]}`를 만든다. 한 번도 안 나온 레벨은 키가 없으므로 `get(counts, l) ~ []`로 빈 리스트를 기본값으로 준다. `pad_left`·`pad_right`로 칸을 맞춘다.
 - `errors`: 모든 파일의 항목을 `flatten`으로 한 리스트로 펴고, ERROR만 골라, 모양(`shape`)별로 묶는다. `pairs`가 맵을 `(키, 값)` 튜플 리스트로 바꾸고, 람다의 매개변수 자리 패턴 `((msg, es))`가 튜플을 풀어 받는다. 개수의 음수로 정렬하면 많은 것부터다.
 
 :::box mistake 파일마다 더해 가는 합계
@@ -107,7 +107,7 @@ for (n, msg) in errors:
 ```fung run
 counts = [3, 2, 0]
 total = sum(counts)
-running = fold(counts, [], (acc, n) => acc + [(last(acc) ?? 0) + n])
+running = fold(counts, [], (acc, n) => acc + [(last(acc) ~ 0) + n])
 print(total, running)
 ```
 

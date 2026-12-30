@@ -196,7 +196,7 @@ print(sh("exit 2"))
 
 #### 설명
 
-값은 언제나 문자열이다. 수가 필요하면 [`parse_int`](convert.html#fn-parse_int)로 바꾼다. 없는 변수는 에러가 아니라 `nil`이므로 `??`로 기본값을 붙이기 좋다: `env("PORT") ?? "8080"`. 꼭 있어야 하는 변수면 `env("DB_HOST") ?? fail("DB_HOST is required")`.
+값은 언제나 문자열이다. 수가 필요하면 [`parse_int`](convert.html#fn-parse_int)로 바꾼다. 없는 변수는 에러가 아니라 `nil`이므로 `~`로 기본값을 붙이기 좋다: `env("PORT") ~ "8080"`. 꼭 있어야 하는 변수면 `env("DB_HOST") ~ fail("DB_HOST is required")`.
 
 모든 환경 변수가 필요하면 [`env_all`](#fn-env_all)을 쓴다.
 
@@ -217,20 +217,20 @@ print(sh("exit 2"))
 **기본값과 함께**
 
 ```fung run
-port = env("PORT") ?? "8080"
+port = env("PORT") ~ "8080"
 print(port)
 ```
 
 **값이 있을 때**
 
 ```fung run env="DEPLOY_ENV=staging RETRIES=3"
-print(env("DEPLOY_ENV"), parse_int(env("RETRIES") ?? "1")!)
+print(env("DEPLOY_ENV"), parse_int(env("RETRIES") ~ "1")!)
 print(env("NOT_SET_ANYWHERE"))
 ```
 
 #### 같이 보기
 
-[`env_all`](#fn-env_all), [`exec`](#fn-exec), [`args`](program.html#fn-args), [`??`](../language/results.html)
+[`env_all`](#fn-env_all), [`exec`](#fn-exec), [`args`](program.html#fn-args), [`~`](../language/results.html)
 
 :::
 

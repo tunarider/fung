@@ -581,18 +581,6 @@ pub(super) fn literal_type_error<'n>(n: &'n Node) -> Option<Diag> {
     if let Some(e) = operand_error(n, &|k| k) {
         return Some(e);
     }
-    if n.head == Head::Coalesce {
-        // never nil when every end is a literal that never is
-        let mut lits = Vec::new();
-        if !super::annot::ends(&n.kids[0], &mut lits) {
-            return None;
-        }
-        let what = lits
-            .iter()
-            .map(|l| never_nil(l))
-            .collect::<Option<Vec<_>>>()?;
-        return Some(error("E0243", n.pos, vec![Arg::Str(what[0].into())]).span(2));
-    }
     for slot in operands(n) {
         if !matches!(
             slot.head,
@@ -632,26 +620,10 @@ fn operands(n: &Node) -> Vec<&Node> {
         | Head::Unwrap
         | Head::Assert
         | Head::Concat => n.kids.iter().collect(),
+        // `~!` takes a result on its left; `~` takes any value
+        Head::Coalesce if lit_str(n) == "~!" => vec![&n.kids[0]],
         _ => Vec::new(),
     }
-}
-
-/// How E0243 names the literal `n` when it is never nil or a result.
-pub(super) fn never_nil(n: &Node) -> Option<&'static str> {
-    Some(match known_type(n)? {
-        "nil" | "Ok" | "Err" => return None,
-        "int" | "float" => "a number",
-        "str" => "a string",
-        "bool" => "a bool",
-        "sym" => "a symbol",
-        "dur" => "a duration",
-        "list" => "a list",
-        "map" => "a map",
-        "tuple" => "a tuple",
-        "range" => "a range",
-        "fn" => "a function",
-        _ => "a tag value",
-    })
 }
 
 /// `literal_type_error` for `n` with each operand as `seen` gives it:
@@ -736,7 +708,8 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
                 "+" => "add",
                 "-" => "subtract",
                 "*" => "multiply",
-                "/" | "//" => "divide",
+                "/" => "divide",
+                "//" => "floor-divide",
                 "%" => "take the remainder of",
                 "**" => "raise",
                 "<" | ">" | "<=" | ">=" => "compare",
@@ -758,6 +731,10 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
                 return Some(e.with_help(
                     "put the value into the text with `\"${…}\"`, or convert it with `str(…)`",
                 ));
+            }
+            // `1s // 3`: a duration is divided by a number, with `/` (VA85)
+            if op == "//" && a == "dur" && matches!(b, "int" | "float") {
+                return Some(e.with_help("a duration is divided by a number with `/`"));
             }
             Some(run_help(e, &[a, b]))
         }
@@ -796,8 +773,11 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
                 .find_map(|end| ty(end).filter(|et| *et != "int"))
                 .map(|et| index_error(n.pos, t, et))
         }
-        // `!` and `?` take a result
-        Head::Unwrap => {
+        // `!`, `?` and `~!` take a result
+        Head::Unwrap | Head::Coalesce => {
+            if n.head == Head::Coalesce && lit_str(n) != "~!" {
+                return None;
+            }
             let op = Arg::Str(lit_str(n).into());
             match ty(&n.kids[0])? {
                 "Ok" | "Err" => None,
@@ -831,11 +811,6 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
                 vec![Arg::Str(what.into()), place],
             ))
         }),
-        // `??` after a value that is never nil or a result
-        Head::Coalesce => {
-            let what = never_nil(seen(&n.kids[0]))?;
-            Some(error("E0243", n.pos, vec![Arg::Str(what.into())]).span(2))
-        }
         _ => None,
     }
 }

@@ -79,6 +79,18 @@ pub(super) struct Binder<'a> {
     pub pending: Vec<(usize, Value)>,
 }
 
+/// Whether `v` matches `p`, a pattern that binds no name: a parameter's
+/// (D190), tested by the call before the function has a frame.
+pub(super) fn fits(v: &Value, p: &RtPattern, globals: &Globals) -> bool {
+    let mut b = Binder {
+        stack: &mut [],
+        base: 0,
+        globals,
+        pending: Vec::new(),
+    };
+    b.matches(v, p)
+}
+
 impl Binder<'_> {
     /// Tests `v` against `p`, writing each bound slot as it goes and
     /// holding the globals in `pending` for `commit`. A failed match may

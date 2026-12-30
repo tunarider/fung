@@ -103,8 +103,8 @@ fn whole_trees() {
         "(program (assign s (interp \"hi \" (binary + 1 1))))"
     );
     assert_eq!(
-        ast("y = Ok(1)? ?? 0"),
-        "(program (assign y (coalesce (unwrap ? (tag Ok 1)) 0)))"
+        ast("y = Ok(1)? ~ 0"),
+        "(program (assign y (coalesce ~ (unwrap ? (tag Ok 1)) 0)))"
     );
     assert_eq!(
         ast(
@@ -189,7 +189,7 @@ fn syntax_errors() {
         ("1 < 2 < 3", "E0111"),
         ("a == b == c", "E0111"),
         ("1 +", "E0110"),
-        ("(1", "E0112"),
+        ("(1", "E0110"),
         ("1 2", "E0110"),
         (")", "E0110"),
         ("print(1,,2)", "E0110"),
@@ -276,7 +276,7 @@ fn then_else() {
             "(program (then c (binary or a b) d))",
         ),
     ]);
-    assert_eq!(perr("c then 1"), "E0112", "then without else");
+    assert_eq!(perr("c then 1"), "E0110", "then without else");
 }
 
 #[test]
@@ -311,9 +311,9 @@ fn if_blocks() {
         ),
     ]);
     check_errs(&[
-        ("if c 1 ;;", "E0112"),
-        ("if c: 1", "E0112"),
-        ("if c: 1 else 2 ;;", "E0112"),
+        ("if c 1 ;;", "E0110"),
+        ("if c: 1", "E0110"),
+        ("if c: 1 else 2 ;;", "E0110"),
         ("else: 1 ;;", "E0110"),
         (";;", "E0110"),
         ("if c: 1 ;; 2", "E0110"),
@@ -443,16 +443,16 @@ fn return_and_named_args() {
         ("fn (a) = a", "E0124"),
         ("fn f(a = 1, b) = a", "E0120"),
         ("fn f(a: ) = a", "E0110"),
-        ("fn f(a, a) = a", "E0119"),
+        ("fn f(a, a) = a", "E0238"),
         ("x =>", "E0110"),
         ("fn f() -> = 1", "E0110"),
-        ("fn f(...a, b) = a", "E0112"),
+        ("fn f(...a, b) = a", "E0110"),
     ]);
 }
 
 #[test]
 fn lambda_params_require_commas() {
-    assert_eq!(perr("(a b) => a + b"), "E0112");
+    assert_eq!(perr("(a b) => a + b"), "E0110");
 }
 
 #[test]
@@ -466,12 +466,12 @@ fn least_int_magnitude_needs_a_minus_in_patterns_too() {
 #[test]
 fn not_is_not_an_operand_of_tighter_operators() {
     // 01 EBNF: not_expr sits between `and` and comparison, so `not` cannot
-    // be an operand of `==`, `+`, `??`, `..` or unary `-` without
+    // be an operand of `==`, `+`, `~`, `..` or unary `-` without
     // parentheses (`1 == not 2 == 3` hid a comparison chain).
     for src in [
         "print(1 == not 2 == 3)",
         "x = 1 + not true",
-        "x = a ?? not b",
+        "x = a ~ not b",
         "x = a < not b",
         "x = -not b",
         "x = a |> not",
@@ -498,13 +498,23 @@ fn duplicate_names_across_parameters() {
     // A name bound by two parameters, plain or inside a pattern, is the
     // same error as `fn f(a, a)`.
     check_errs(&[
-        ("(a, a) => a", "E0119"),
-        ("fn g(a, (a, b)) = a", "E0119"),
-        ("fn g((a, b), (a, c)) = a", "E0119"),
-        ("fn g([x, ...r], r) = x", "E0119"),
-        ("((a, b), [b]) => a", "E0119"),
+        ("(a, a) => a", "E0238"),
+        ("fn g(a, (a, b)) = a", "E0238"),
+        ("fn g((a, b), (a, c)) = a", "E0238"),
+        ("fn g([x, ...r], r) = x", "E0238"),
+        ("((a, b), [b]) => a", "E0238"),
     ]);
-    // One pattern binding a name twice is the resolver's E0221.
+    // The rule is "a name is bound once" (D183; E0119 said so for
+    // parameters only): the note says where the first one is.
+    assert_eq!(
+        full_err("fn f(a, a) = a"),
+        "E0238 1:9 cannot bind `a` again: a name is bound once\nnote: `a` is already a parameter of this function\nhelp: give each parameter a name of its own"
+    );
+    assert_eq!(
+        full_err("g = (x, (y, x)) => y"),
+        "E0238 1:13 cannot bind `x` again: a name is bound once\nnote: `x` is already a parameter of this function\nhelp: give each parameter a name of its own"
+    );
+    // One pattern binding a name twice is the resolver's, the same E0238.
     p("((a, a)) => a");
     p("fn g((a, _), (_, b)) = a");
 }
@@ -570,11 +580,11 @@ fn newlines_inside_brackets_are_whitespace_between_items() {
     // `=>`, a tag's `(` and a named argument's `:` are on the line of
     // what they follow.
     check_errs(&[
-        ("map(xs, x\n  => x)", "E0112"),
-        ("map(xs, (a, b)\n  => a)", "E0112"),
-        ("x = [Red\n  (1)]", "E0112"),
-        ("match r: [Ok\n (v)] => v ;;", "E0112"),
-        ("f(a\n: 1)", "E0112"),
+        ("map(xs, x\n  => x)", "E0110"),
+        ("map(xs, (a, b)\n  => a)", "E0110"),
+        ("x = [Red\n  (1)]", "E0110"),
+        ("match r: [Ok\n (v)] => v ;;", "E0110"),
+        ("f(a\n: 1)", "E0110"),
     ]);
     assert_eq!(
         p("import fs (\n  read,\n  write\n)"),
@@ -615,7 +625,7 @@ fn nested_indexing_parses_in_linear_time() {
         ),
         ("xs[a..b + 1]", "(program (slice xs a (binary + b 1)))"),
         // an index is a whole expression; a slice's end is not (D36)
-        ("xs[a ?? 0]", "(program (index xs (coalesce a 0)))"),
+        ("xs[a ~ 0]", "(program (index xs (coalesce ~ a 0)))"),
         (
             "xs[f(x)[0]..]",
             "(program (slice xs (index (call f x) 0) (missing)))",
@@ -638,10 +648,10 @@ fn a_slice_is_a_range_directly_inside_the_brackets() {
             "xs[[0..2][0]]",
             "(program (index xs (index (list (range .. 0 2)) 0)))",
         ),
-        ("xs[(a ?? 1)..2]", "(program (slice xs (coalesce a 1) 2))"),
+        ("xs[(a ~ 1)..2]", "(program (slice xs (coalesce ~ a 1) 2))"),
         (
-            "xs[(a ?? 1)..=(b ?? 2)]",
-            "(program (slice ..= xs (coalesce a 1) (coalesce b 2)))",
+            "xs[(a ~ 1)..=(b ~ 2)]",
+            "(program (slice ..= xs (coalesce ~ a 1) (coalesce ~ b 2)))",
         ),
         (
             "xs[..(b |> f)]",
@@ -695,21 +705,29 @@ fn a_slice_end_cannot_hide_a_looser_operator() {
         ("xs[0..=a and b]", "E0125"),
         ("xs[not a..]", "E0125"),
         ("xs[a not in b..]", "E0125"),
-        // `??` and `|>` bind looser than `..` too (D36)
-        ("xs[a ?? 0..3]", "E0125"),
-        ("xs[a ?? 1..=b ?? 2]", "E0125"),
+        // `~` and `|>` bind looser than `..` too (D36)
+        ("xs[a ~ 0..3]", "E0125"),
+        ("xs[a ~ 1..=b ~ 2]", "E0125"),
         ("xs[..b |> f]", "E0125"),
-        ("xs[..=b ?? 2]", "E0125"),
+        ("xs[..=b ~ 2]", "E0125"),
         ("xs[n |> half..]", "E0125"),
     ]);
+    // the help shows an end that is one (FE96): `(a or b)` was a bool
+    let d = parse(&toks_of("xs[0..n ~ 2]")).unwrap_err();
+    assert!(d.help.is_none());
+    assert_eq!(
+        crate::diag::catalog::entry("E0125").map(|e| e.help.as_str()),
+        Some("put the end in parentheses: `xs[(a ~ 0)..]`")
+    );
+    assert!(parse(&toks_of("xs[(a ~ 0)..]")).is_ok());
     check(&[
         (
             "xs[(c then 0 else 1)..2]",
             "(program (slice xs (then c 0 1) 2))",
         ),
         (
-            "xs[(a ?? 0)..(b |> f)]",
-            "(program (slice xs (coalesce a 0) (pipe b f)))",
+            "xs[(a ~ 0)..(b |> f)]",
+            "(program (slice xs (coalesce ~ a 0) (pipe b f)))",
         ),
     ]);
 }
@@ -745,19 +763,19 @@ fn assignment_for_and_parameters_take_one_destructuring_pattern() {
         ),
     ]);
     check_errs(&[
-        ("1 = 1", "E0112"),
-        ("'a = 'a", "E0112"),
-        ("nil = nil", "E0112"),
-        ("\"a\" | \"b\" = \"a\"", "E0112"),
-        ("Ok(x) | 1 = r", "E0112"),
-        ("-1 = x", "E0112"),
-        ("for 1 in xs: 1 ;;", "E0112"),
+        ("1 = 1", "E0110"),
+        ("'a = 'a", "E0110"),
+        ("nil = nil", "E0110"),
+        ("\"a\" | \"b\" = \"a\"", "E0110"),
+        ("Ok(x) | 1 = r", "E0110"),
+        ("-1 = x", "E0110"),
+        ("for 1 in xs: 1 ;;", "E0110"),
         ("for Red in xs: 1 ;;", "E0225"),
-        ("for x | 1 in xs: 1 ;;", "E0112"),
+        ("for x | 1 in xs: 1 ;;", "E0110"),
         ("fn f(Red) = 1", "E0225"),
-        ("fn f(Ok(x) | 2) = 1", "E0112"),
-        ("f = (1) => 1", "E0112"),
-        ("f = ('a) => 1", "E0112"),
+        ("fn f(Ok(x) | 2) = 1", "E0110"),
+        ("f = (1) => 1", "E0110"),
+        ("f = ('a) => 1", "E0110"),
     ]);
 }
 
@@ -799,7 +817,7 @@ fn arm_head_errors_point_at_the_mistake() {
         "E0110 3:13"
     );
     // A broken first pattern is reported inside the pattern.
-    assert_eq!(ast("x = match 3:\n  Ok(y => 1\n;;"), "E0112 2:8");
+    assert_eq!(ast("x = match 3:\n  Ok(y => 1\n;;"), "E0110 2:8");
 }
 
 #[test]
@@ -821,16 +839,16 @@ fn postfix_and_new_infix() {
         ("xs[..3]", "(program (slice xs (missing) 3))"),
         ("xs[-4..]", "(program (slice xs (unary - 4) (missing)))"),
         ("xs[1..=3]", "(program (slice ..= xs 1 3))"),
-        ("xs[i ?? 0]", "(program (index xs (coalesce i 0)))"),
+        ("xs[i ~ 0]", "(program (index xs (coalesce ~ i 0)))"),
         ("xs[c then 0 else 1]", "(program (index xs (then c 0 1)))"),
         (
-            "xs[(i ?? 0)..]",
-            "(program (slice xs (coalesce i 0) (missing)))",
+            "xs[(i ~ 0)..]",
+            "(program (slice xs (coalesce ~ i 0) (missing)))",
         ),
         ("m.name.first", "(program (field first (field name m)))"),
         ("f(1)!", "(program (unwrap ! (call f 1)))"),
         ("f(1)?", "(program (unwrap ? (call f 1)))"),
-        ("a ?? b ?? c", "(program (coalesce (coalesce a b) c))"),
+        ("a ~ b ~ c", "(program (coalesce ~ (coalesce ~ a b) c))"),
         (
             "xs |> map(f) |> sum",
             "(program (pipe (pipe xs (call map f)) sum))",
@@ -845,8 +863,8 @@ fn postfix_and_new_infix() {
         ),
         ("a + b |> f", "(program (pipe (binary + a b) f))"),
         (
-            "(fs.read(p) ?? \"{}\") |> json.parse",
-            r#"(program (pipe (coalesce (call (field read fs) p) "{}") (field parse json)))"#,
+            "(fs.read(p) ~ \"{}\") |> json.parse",
+            r#"(program (pipe (coalesce ~ (call (field read fs) p) "{}") (field parse json)))"#,
         ),
         ("xs\n  |> map(f)", "(program (pipe xs (call map f)))"),
         ("m\n  .name", "(program (field name m))"),
@@ -921,10 +939,10 @@ fn patterns_and_match() {
         ),
     ]);
     check_errs(&[
-        ("match v: (x) => 1 ;;", "E0112"),
+        ("match v: (x) => 1 ;;", "E0110"),
         ("match v: [...a, b] => 1 ;;", "E0110"),
         ("match v: 1 + 2 => 1 ;;", "E0110"),
-        ("match v: ;;", "E0112"),
+        ("match v: ;;", "E0110"),
     ]);
 }
 
@@ -987,10 +1005,10 @@ fn for_type_and_destructuring() {
         ("x = 1", "(program (assign x 1))"),
         ("(a, b)", "(program (tuple a b))"),
     ]);
-    assert_eq!(perr("for x xs: 1 ;;"), "E0112", "for without in");
+    assert_eq!(perr("for x xs: 1 ;;"), "E0110", "for without in");
     assert_eq!(
         perr("type Shape = Circle"),
-        "E0112",
+        "E0110",
         "alias must be lowercase"
     );
 }
@@ -1046,12 +1064,12 @@ fn import_statement() {
         ),
     ]);
     check_errs(&[
-        ("import", "E0112"),
-        ("import 1", "E0112"),
-        ("import fs as", "E0112"),
-        ("import fs ()", "E0112"),
-        ("import \"x\" as Fs", "E0112"),
-        ("import \"${x}\"", "E0112"),
+        ("import", "E0110"),
+        ("import 1", "E0110"),
+        ("import fs as", "E0110"),
+        ("import fs ()", "E0110"),
+        ("import \"x\" as Fs", "E0110"),
+        ("import \"${x}\"", "E0110"),
     ]);
 }
 
@@ -1077,12 +1095,17 @@ fn a_result_pattern_takes_exactly_one_value() {
 }
 
 /// A name given twice in one call is caught before running, as a map
-/// literal's key is (E0116; a positional and a named argument for the same
-/// parameter is still E0405 at the call, which knows the parameters).
+/// literal's key is. It is E0405, the number of a positional and a named
+/// argument for one parameter: one rule, an argument is given once (D183;
+/// E0116 said so for two names).
 #[test]
 fn call_rejects_a_named_argument_given_twice() {
-    assert_eq!(perr("f(a: 1, a: 2)"), "E0116");
-    assert_eq!(perr("f(1, a: 1, b: 2, a: 3)"), "E0116");
+    assert_eq!(perr("f(a: 1, a: 2)"), "E0405");
+    assert_eq!(perr("f(1, a: 1, b: 2, a: 3)"), "E0405");
+    assert_eq!(
+        full_err("f(a: 1, a: 2)"),
+        "E0405 1:9 argument `a` given twice"
+    );
     assert_eq!(
         p("f(a: 1, b: 2)"),
         "(program (call f (named a 1) (named b 2)))"
@@ -1125,7 +1148,7 @@ fn raw_strings_fill_the_plain_string_positions() {
         ),
     ]);
     assert_eq!(perr("{`a`: 1, \"a\": 2}"), "E0113", "same key either way");
-    assert_eq!(perr("{`a` 1}"), "E0112", "a key still needs its colon");
+    assert_eq!(perr("{`a` 1}"), "E0110", "a key still needs its colon");
 }
 
 /// A key written decomposed is the composed key, in a map literal, a
@@ -1187,9 +1210,9 @@ fn test_and_assert_statements() {
         ),
     ]);
     check_errs(&[
-        ("test:", "E0112"),
-        ("test \"a\" 1", "E0112"),
-        ("test \"${x}\": 1 ;;", "E0112"),
+        ("test:", "E0110"),
+        ("test \"a\" 1", "E0110"),
+        ("test \"${x}\": 1 ;;", "E0110"),
         ("assert", "E0110"),
         ("fn f(): test \"a\": 1 ;; ;;", "E0114"),
         ("if true: test \"a\": 1 ;; ;;", "E0114"),
@@ -1262,9 +1285,9 @@ fn parameter_patterns() {
         ),
     ]);
     check_errs(&[
-        ("fn f((a, b) = 1) = a", "E0112"),
-        ("fn f((a, b): int) = a", "E0112"),
-        ("(1 + 2) => 3", "E0112"),
+        ("fn f((a, b) = 1) = a", "E0110"),
+        ("fn f((a, b): int) = a", "E0110"),
+        ("(1 + 2) => 3", "E0110"),
     ]);
 }
 
@@ -1407,8 +1430,8 @@ fn least_int_folds_only_as_a_whole_operand() {
 /// are refused, not dropped (FE10).
 #[test]
 fn test_names_and_import_paths_are_text() {
-    assert_eq!(ast("test \"a\\xffb\": assert true ;;"), "E0112 1:6");
-    assert_eq!(ast("import \"./x\\xff\""), "E0112 1:8");
+    assert_eq!(ast("test \"a\\xffb\": assert true ;;"), "E0110 1:6");
+    assert_eq!(ast("import \"./x\\xff\""), "E0110 1:8");
     assert_eq!(
         p("test \"caf\\xc3\\xa9\": assert true ;;"),
         "(program (test \"café\" (block (assert true))))"
@@ -1475,7 +1498,8 @@ fn the_parser_continues_after_every_open_line_end() {
         (Kind::Le, "x = 1 <=\n2"),
         (Kind::Ge, "x = 1 >=\n2"),
         (Kind::KwIn, "for x in\nxs: x ;;"),
-        (Kind::Coalesce, "x = a ??\n2"),
+        (Kind::Tilde, "x = a ~\n2"),
+        (Kind::TildeBang, "x = a ~!\n2"),
         (Kind::Pipe, "x = a |>\nf"),
         (Kind::DotDot, "x = 1..\n2"),
         (Kind::DotDotEq, "x = 1..=\n2"),
@@ -1517,10 +1541,10 @@ fn lambda_and_fn_parameters_take_the_same_patterns() {
         "f = (\"a\") => 0",
         "f = (-1) => 0",
     ] {
-        assert_eq!(perr(src), "E0112", "{src}");
+        assert_eq!(perr(src), "E0110", "{src}");
     }
     for src in ["fn f(1) = 0", "fn f('a) = 0"] {
-        assert_eq!(perr(src), "E0112", "{src}");
+        assert_eq!(perr(src), "E0110", "{src}");
     }
     p("f = (_, [a], {b}, (c, d), Ok(e), x) => x");
     p("fn f(_, [a], {b}, (c, d), Ok(e), x) = x");
@@ -1531,7 +1555,7 @@ fn an_import_list_takes_a_trailing_comma() {
     // SP8: every comma-separated list takes a trailing comma.
     p("import path (base,)");
     p("import path (\n  base,\n  ext,\n)");
-    assert_eq!(perr("import path ()"), "E0112");
+    assert_eq!(perr("import path ()"), "E0110");
 }
 
 /// A lex or parse error as `CODE line:col message`, its notes and its
@@ -1571,43 +1595,43 @@ fn common_syntax_errors_say_what_was_expected() {
     let cases = [
         (
             "x = [1, 2\nprint(x)",
-            "E0112 2:1 expected `,` or `]`, found name `print`\nnote: the `[` opened at 1:5",
+            "E0110 2:1 unexpected name `print`\nnote: expected `,` or `]`\nnote: the `[` opened at 1:5",
         ),
         (
             "x = [1, 2",
-            "E0112 1:10 expected `,` or `]`, found end of file\nnote: the `[` opened at 1:5",
+            "E0110 1:10 unexpected end of file\nnote: expected `,` or `]`\nnote: the `[` opened at 1:5",
         ),
         (
             "x = {a: 1 b: 2}",
-            "E0112 1:11 expected `,` or `}`, found name `b`\nnote: the `{` opened at 1:5",
+            "E0110 1:11 unexpected name `b`\nnote: expected `,` or `}`\nnote: the `{` opened at 1:5",
         ),
         (
             "print(\"a\" \"b\")",
-            "E0112 1:11 expected `,` or `)`, found string `\"b\"`\nnote: the `(` opened at 1:6",
+            "E0110 1:11 unexpected string `\"b\"`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:6",
         ),
         (
             "f(1, 2",
-            "E0112 1:7 expected `,` or `)`, found end of file\nnote: the `(` opened at 1:2",
+            "E0110 1:7 unexpected end of file\nnote: expected `,` or `)`\nnote: the `(` opened at 1:2",
         ),
         (
             "x = (1, 2 3)",
-            "E0112 1:11 expected `,` or `)`, found integer `3`\nnote: the `(` opened at 1:5",
+            "E0110 1:11 unexpected integer `3`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5",
         ),
         (
             "x = (1 2)",
-            "E0112 1:8 expected `,` or `)`, found integer `2`\nnote: the `(` opened at 1:5",
+            "E0110 1:8 unexpected integer `2`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5",
         ),
         (
             "[a, b c] = xs",
-            "E0112 1:7 expected `,` or `]`, found name `c`\nnote: the `[` opened at 1:1",
+            "E0110 1:7 unexpected name `c`\nnote: expected `,` or `]`\nnote: the `[` opened at 1:1",
         ),
         (
             "f = (a b) => a",
-            "E0112 1:8 expected `,` or `)`, found name `b`\nnote: the `(` opened at 1:5",
+            "E0110 1:8 unexpected name `b`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5",
         ),
         (
             "fn f(a b) = a",
-            "E0112 1:8 expected `,` or `)`, found name `b`\nnote: the `(` opened at 1:5",
+            "E0110 1:8 unexpected name `b`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5",
         ),
         // a positional argument after a named one has its own error
         (
@@ -1620,15 +1644,15 @@ fn common_syntax_errors_say_what_was_expected() {
         ),
         (
             "fn f(a, ...r, b = 1) = a",
-            "E0112 1:15 expected `)` after the rest parameter, found name `b`\nhelp: the rest parameter `...r` takes the surplus arguments, so it comes last",
+            "E0110 1:15 unexpected name `b`\nnote: expected `)` after the rest parameter\nhelp: the rest parameter `...r` takes the surplus arguments, so it comes last",
         ),
         (
             "fn f((a, b) = (1, 2)) = a",
-            "E0112 1:13 expected `,` or `)`, found `=`\nnote: the `(` opened at 1:5\nhelp: a destructuring parameter takes no type and no default",
+            "E0110 1:13 unexpected `=`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5\nhelp: a destructuring parameter takes no type and no default",
         ),
         (
             "fn f(...r = 1) = r",
-            "E0112 1:11 expected `,` or `)`, found `=`\nnote: the `(` opened at 1:5\nhelp: a rest parameter takes no default: it is `[]` when no arguments are left",
+            "E0110 1:11 unexpected `=`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5\nhelp: a rest parameter takes no default: it is `[]` when no arguments are left",
         ),
         // a string in single quotes
         (
@@ -1638,7 +1662,7 @@ fn common_syntax_errors_say_what_was_expected() {
         // the code of an interpolation ends at its `}`
         (
             "x = \"${}\"",
-            "E0112 1:8 expected an expression inside `${…}`, found `}`",
+            "E0110 1:8 unexpected `}`\nnote: expected an expression inside `${…}`",
         ),
         ("x = \"${1 +}\"", "E0110 1:11 unexpected `}`"),
         ("x = \"${1 2}\"", "E0110 1:10 unexpected integer `2`"),
@@ -1740,38 +1764,133 @@ fn nested_fn_definitions_are_bounded() {
 fn coalesce_and_pipe_do_not_mix_without_parentheses() {
     // D35: either precedence would silently flip one natural reading.
     check_errs(&[
-        ("y = x |> f ?? d", "E0127"),
-        ("y = a ?? b |> f", "E0127"),
-        ("y = a ?? b ?? c |> f", "E0127"),
-        ("y = x |> f |> g ?? d", "E0127"),
-        ("print(x |> f ?? d)", "E0127"),
+        ("y = x |> f ~ d", "E0127"),
+        ("y = a ~ b |> f", "E0127"),
+        ("y = a ~ b ~ c |> f", "E0127"),
+        ("y = x |> f |> g ~ d", "E0127"),
+        ("print(x |> f ~ d)", "E0127"),
     ]);
     // the help shows the two readings of what was written
     let help = |src: &str| parse(&toks_of(src)).unwrap_err().help.unwrap_or_default();
-    assert!(help("y = x |> f ?? d").contains("`(x |> f) ?? d`"));
-    assert!(help("y = a ?? b |> f").contains("`(a ?? b) |> f`"));
+    assert!(help("y = x |> f ~ d").contains("`(x |> f) ~ d`"));
+    assert!(help("y = a ~ b |> f").contains("`(a ~ b) |> f`"));
     check(&[
         (
-            "y = (x |> f) ?? d",
-            "(program (assign y (coalesce (pipe x f) d)))",
+            "y = (x |> f) ~ d",
+            "(program (assign y (coalesce ~ (pipe x f) d)))",
         ),
         (
-            "y = x |> (f ?? d)",
-            "(program (assign y (pipe x (coalesce f d))))",
+            "y = x |> (f ~ d)",
+            "(program (assign y (pipe x (coalesce ~ f d))))",
         ),
         (
-            "y = (a ?? b) |> f",
-            "(program (assign y (pipe (coalesce a b) f)))",
+            "y = (a ~ b) |> f",
+            "(program (assign y (pipe (coalesce ~ a b) f)))",
         ),
         (
-            "y = a ?? (b |> f)",
-            "(program (assign y (coalesce a (pipe b f))))",
+            "y = a ~ (b |> f)",
+            "(program (assign y (coalesce ~ a (pipe b f))))",
         ),
         (
-            "y = a ?? b ?? c",
-            "(program (assign y (coalesce (coalesce a b) c)))",
+            "y = a ~ b ~ c",
+            "(program (assign y (coalesce ~ (coalesce ~ a b) c)))",
         ),
     ]);
+}
+
+/// The two defaults, `~` for nil and `~!` for an `Err`, sit on one level
+/// and group from the left (D186). A postfix `!` or `?` before one reads
+/// the same with and without spaces, and two `?` unwrap two layers
+/// (D185).
+#[test]
+fn the_two_defaults_share_a_level() {
+    check(&[
+        ("y = a ~! b", "(program (assign y (coalesce ~! a b)))"),
+        ("y = a~!b", "(program (assign y (coalesce ~! a b)))"),
+        (
+            "y = a ~! b ~ c",
+            "(program (assign y (coalesce ~ (coalesce ~! a b) c)))",
+        ),
+        (
+            "y = a ~ b ~! c",
+            "(program (assign y (coalesce ~! (coalesce ~ a b) c)))",
+        ),
+        (
+            "y = r!~5",
+            "(program (assign y (coalesce ~ (unwrap ! r) 5)))",
+        ),
+        (
+            "y = r! ~ 5",
+            "(program (assign y (coalesce ~ (unwrap ! r) 5)))",
+        ),
+        (
+            "y = r?~!5",
+            "(program (assign y (coalesce ~! (unwrap ? r) 5)))",
+        ),
+        ("y = r??", "(program (assign y (unwrap ? (unwrap ? r))))"),
+        // tighter than a comparison, looser than `+` and `..`
+        (
+            "y = a ~! 0 == 0",
+            "(program (assign y (binary == (coalesce ~! a 0) 0)))",
+        ),
+        (
+            "y = 1 + a ~! 5",
+            "(program (assign y (coalesce ~! (binary + 1 a) 5)))",
+        ),
+        (
+            "y = (x |> f) ~! d",
+            "(program (assign y (coalesce ~! (pipe x f) d)))",
+        ),
+        // the right side is a branch (D167)
+        (
+            "fn f(a):\n  x = a ~! return 1\n  x\n;;",
+            "(program (fn f(a) (block (assign x (coalesce ~! a (return 1))) x)))",
+        ),
+        // a line that starts with a default goes on with the one before
+        (
+            "x = [a\n  ~! b]",
+            "(program (assign x (list (coalesce ~! a b))))",
+        ),
+    ]);
+    check_errs(&[
+        ("y = x |> f ~! d", "E0127"),
+        ("y = a ~! b |> f", "E0127"),
+        ("xs[a ~! 0..3]", "E0125"),
+        // `!` before a value is no operator
+        ("y = a ~ !b", "E0110"),
+        ("fn f():\n  return\n    ~! 1\n;;", "E0131"),
+    ]);
+    let err = |src: &str| parse(&toks_of(src)).unwrap_err();
+    // each error names the default that was written
+    let d = err("y = x |> f ~! d");
+    assert!(crate::diag::headline(&d).contains("`~!` and `|>`"));
+    assert!(d.help.unwrap_or_default().contains("`(x |> f) ~! d`"));
+    assert!(crate::diag::headline(&err("y = x |> f ~ d")).contains("`~` and `|>`"));
+    assert!(crate::diag::headline(&err("xs[a ~! 0..3]")).contains("`~!` binds looser"));
+}
+
+/// `??` is two postfix `?`, so `a ?? b` is an error; its help gives the
+/// two defaults (D185).
+#[test]
+fn the_old_default_is_an_error_with_help() {
+    for src in [
+        "y = a ?? b",
+        "y = f(x) ?? 0",
+        "print(a ?? 0)",
+        "fn f(a) = a ?? return 1",
+    ] {
+        let d = parse(&toks_of(src)).unwrap_err();
+        let help = d.help.clone().unwrap_or_default();
+        assert!(
+            help.contains("`a ~ b`") && help.contains("`a ~! b`"),
+            "{src}: {d:?}"
+        );
+    }
+    // two `?` that end the expression are two unwraps, no error
+    check(&[(
+        "fn f(r) = r??",
+        "(program (fn f(r) (block (unwrap ? (unwrap ? r)))))",
+    )]);
 }
 
 #[test]
@@ -1784,7 +1903,7 @@ fn a_lambda_is_no_operand_without_parentheses() {
         ("f = 2 ** x => x", "E0110"),
         ("f = not x => x", "E0110"),
         ("f = -(a, b) => a", "E0110"),
-        ("f = c ?? x => x", "E0110"),
+        ("f = c ~ x => x", "E0110"),
     ]);
     let d = parse(&toks_of("f = 1 + x => x * 2")).unwrap_err();
     assert!(
@@ -1822,7 +1941,7 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
         ("fn f(): {a: return} ;;", "E0132"),
         ("fn f(): f(return, 1) ;;", "E0132"),
         ("fn f(a):\n  x = return a\n  x\n;;", "E0132"),
-        ("fn f(a) = (return 1) ?? a", "E0132"),
+        ("fn f(a) = (return 1) ~ a", "E0132"),
         ("fn f(a) = a |> return", "E0132"),
         ("fn f(a) = a + return 1", "E0132"),
         ("fn f(a) = a == return 1", "E0132"),
@@ -1854,7 +1973,7 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
             "fn f(c) = (c then return 1 else return 2) then 3 else 4",
             "E0132",
         ),
-        ("fn f(c) = (c then return 1 else return 2) ?? 3", "E0132"),
+        ("fn f(c) = (c then return 1 else return 2) ~ 3", "E0132"),
         (
             "fn f(c, d) = (if c: return 1 else: d then return 2 else return 3 ;;) + 1",
             "E0132",
@@ -1871,21 +1990,21 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
     // on the next line does not make it an operand (FE64). The line is a
     // statement after a `return` (E0131), or no expression at all.
     check_errs(&[
-        ("fn f():\n  return\n    ?? 1\n;;", "E0131"),
+        ("fn f():\n  return\n    ~ 1\n;;", "E0131"),
         ("fn f():\n  return\n    |> g\n;;", "E0131"),
         ("fn f():\n  return\n    .foo\n;;", "E0131"),
         ("fn f(c):\n  return\n    and c\n;;", "E0131"),
-        ("fn f(c) = c then return\n  ?? 1 else 2", "E0112"),
+        ("fn f(c) = c then return\n  ~ 1 else 2", "E0110"),
     ]);
     check(&[
         (
             "fn f() = return",
             "(program (fn f() (block (return (nil)))))",
         ),
-        // the right side of `??`, `and` and `or` is a branch (D167)
+        // the right side of `~`, `and` and `or` is a branch (D167)
         (
-            "fn f(a):\n  x = a ?? return 1\n  x\n;;",
-            "(program (fn f(a) (block (assign x (coalesce a (return 1))) x)))",
+            "fn f(a):\n  x = a ~ return 1\n  x\n;;",
+            "(program (fn f(a) (block (assign x (coalesce ~ a (return 1))) x)))",
         ),
         (
             "fn f(a) = a and return 1",
@@ -1896,8 +2015,8 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
             "(program (fn f(a) (block (binary or a (return (nil))))))",
         ),
         (
-            "fn f(a) = g(a ?? return 1 + 2)",
-            "(program (fn f(a) (block (call g (coalesce a (return (binary + 1 2)))))))",
+            "fn f(a) = g(a ~ return 1 + 2)",
+            "(program (fn f(a) (block (call g (coalesce ~ a (return (binary + 1 2)))))))",
         ),
         (
             "fn f(a) = a then return\n  else 2",
@@ -1930,12 +2049,12 @@ fn return_stands_as_a_statement_or_ends_a_branch() {
             "(program (fn f() (block (return (nil)))))",
         ),
         (
-            "fn f(a) = a ?? (return 1)",
-            "(program (fn f(a) (block (coalesce a (return 1)))))",
+            "fn f(a) = a ~ (return 1)",
+            "(program (fn f(a) (block (coalesce ~ a (return 1)))))",
         ),
         (
-            "fn f(a, c) = a ?? (c then return 1 else return 2)",
-            "(program (fn f(a, c) (block (coalesce a (then c (return 1) (return 2))))))",
+            "fn f(a, c) = a ~ (c then return 1 else return 2)",
+            "(program (fn f(a, c) (block (coalesce ~ a (then c (return 1) (return 2))))))",
         ),
         (
             "fn f(a, c) = c then (a then return 1 else return 2) else 3",
@@ -2157,14 +2276,14 @@ fn habits_from_other_languages_get_their_help() {
         (
             "if true {\n  print(1)\n}",
             format!(
-                "E0112 1:9 expected `:` after the if condition, found `{{`\nhelp: {}",
+                "E0110 1:9 unexpected `{{`\nnote: expected `:` after the if condition\nhelp: {}",
                 crate::habits::operator("{").unwrap()
             ),
         ),
         (
             "if true:\n  print(1)\nelse {\n  print(2)\n}",
             format!(
-                "E0112 3:6 expected `:` or `if` after else, found `{{`\nhelp: {}",
+                "E0110 3:6 unexpected `{{`\nnote: expected `:` or `if` after else\nhelp: {}",
                 crate::habits::operator("{").unwrap()
             ),
         ),
@@ -2179,20 +2298,43 @@ fn habits_from_other_languages_get_their_help() {
         (
             "x = 1\nif x = 1:\n  print(1)\n;;",
             format!(
-                "E0112 2:6 expected `:` after the if condition, found `=`\nhelp: {}",
+                "E0110 2:6 unexpected `=`\nnote: expected `:` after the if condition\nhelp: {}",
                 crate::habits::COMPARE
             ),
         ),
         (
             "print(x = 1)",
             format!(
-                "E0112 1:9 expected `,` or `)`, found `=`\nnote: the `(` opened at 1:6\nhelp: {}",
+                "E0110 1:9 unexpected `=`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:6\nhelp: {}",
                 crate::habits::NAMED_ARG
+            ),
+        ),
+        // only a call has named arguments (FE96): the help says what the
+        // brackets it stands in take
+        (
+            "g = (a, b = 2) => a + b",
+            format!(
+                "E0110 1:11 unexpected `=`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5\nhelp: {}",
+                crate::habits::LAMBDA_DEFAULT
+            ),
+        ),
+        (
+            "y = (x = 1)",
+            format!(
+                "E0110 1:8 unexpected `=`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5\nhelp: {}",
+                crate::habits::COMPARE
+            ),
+        ),
+        (
+            "xs = [b = 2]",
+            format!(
+                "E0110 1:9 unexpected `=`\nnote: expected `,` or `]`\nnote: the `[` opened at 1:6\nhelp: {}",
+                crate::habits::COMPARE
             ),
         ),
         (
             "fn f():\n  print(1)\nend",
-            "E0112 3:4 expected `;;` to close the function, found end of file\nnote: the `fn` opened at 1:1\nhelp: a block closes with `;;`; the `end` on line 3 is read as a name".to_string(),
+            "E0110 3:4 unexpected end of file\nnote: expected `;;` to close the function\nnote: the `fn` opened at 1:1\nhelp: a block closes with `;;`; the `end` on line 3 is read as a name".to_string(),
         ),
     ];
     let mut bad = Vec::new();
@@ -2224,27 +2366,27 @@ fn an_unclosed_block_says_where_it_opened() {
     for (src, want) in [
         (
             "fn f(x):\n  if x:\n    print(1)\n\nprint(2)",
-            "E0112 5:9 expected `;;` to close the if, found end of file\nnote: the `if` opened at 2:3\nnote: line 5 is not indented under the `if`: was the block meant to close before it?",
+            "E0110 5:9 unexpected end of file\nnote: expected `;;` to close the if\nnote: the `if` opened at 2:3\nnote: line 5 is not indented under the `if`: was the block meant to close before it?",
         ),
         (
             "x = 1\nif x == 1:\n  print(1)\nelse if x == 2:\n  print(2)",
-            "E0112 5:11 expected `;;` to close the if, found end of file\nnote: the `if` opened at 2:1",
+            "E0110 5:11 unexpected end of file\nnote: expected `;;` to close the if\nnote: the `if` opened at 2:1",
         ),
         (
             "x = match 1:\n  1 => 2\n",
-            "E0112 3:1 expected `;;` to close the match, found end of file\nnote: the `match` opened at 1:5",
+            "E0110 3:1 unexpected end of file\nnote: expected `;;` to close the match\nnote: the `match` opened at 1:5",
         ),
         (
             "for x in [1]:\n  print(x)",
-            "E0112 2:11 expected `;;` to close the for, found end of file\nnote: the `for` opened at 1:1",
+            "E0110 2:11 unexpected end of file\nnote: expected `;;` to close the for\nnote: the `for` opened at 1:1",
         ),
         (
             "test \"a\":\n  assert true",
-            "E0112 2:14 expected `;;` to close the test, found end of file\nnote: the `test` opened at 1:1",
+            "E0110 2:14 unexpected end of file\nnote: expected `;;` to close the test\nnote: the `test` opened at 1:1",
         ),
         (
             "f = fn(x):\n  x",
-            "E0112 2:4 expected `;;` to close the function, found end of file\nnote: the `fn` opened at 1:5",
+            "E0110 2:4 unexpected end of file\nnote: expected `;;` to close the function\nnote: the `fn` opened at 1:5",
         ),
     ] {
         assert_eq!(full_err(src), want, "{src:?}");
@@ -2281,7 +2423,7 @@ fn small_parse_diagnostics_of_the_third_review() {
     );
     assert_eq!(
         full_err("import \"./a\" as _"),
-        "E0112 1:17 expected a name after `as`, found name `_`\nhelp: `as _` binds nothing, so the module could not be used; give it a name"
+        "E0110 1:17 unexpected name `_`\nnote: expected a name after `as`\nhelp: `as _` binds nothing, so the module could not be used; give it a name"
     );
     // a duplicate key says where the first one is
     assert_eq!(
@@ -2303,15 +2445,15 @@ fn small_parse_diagnostics_of_the_third_review() {
 #[test]
 fn brackets_do_not_join_two_lines_into_one_expression() {
     check_errs(&[
-        ("xs = [\n  1\n  -1\n]", "E0112"),
-        ("xs = [a\n  [1]]", "E0112"),
-        ("xs = [f\n  (3)]", "E0112"),
-        ("xs = [Red\n  (3)]", "E0112"),
-        ("x = g(\n  5\n  -2\n)", "E0112"),
-        ("m = {a: 1\n  -1}", "E0112"),
-        ("t = (1,\n  2\n  -3)", "E0112"),
-        ("x = (a\n  + b)", "E0112"),
-        ("x = [a\n  == b]", "E0112"),
+        ("xs = [\n  1\n  -1\n]", "E0110"),
+        ("xs = [a\n  [1]]", "E0110"),
+        ("xs = [f\n  (3)]", "E0110"),
+        ("xs = [Red\n  (3)]", "E0110"),
+        ("x = g(\n  5\n  -2\n)", "E0110"),
+        ("m = {a: 1\n  -1}", "E0110"),
+        ("t = (1,\n  2\n  -3)", "E0110"),
+        ("x = (a\n  + b)", "E0110"),
+        ("x = [a\n  == b]", "E0110"),
     ]);
     check(&[
         (
@@ -2324,8 +2466,8 @@ fn brackets_do_not_join_two_lines_into_one_expression() {
             "(program (assign x (call f (pipe a g))))",
         ),
         (
-            "x = [a\n  ?? b]",
-            "(program (assign x (list (coalesce a b))))",
+            "x = [a\n  ~ b]",
+            "(program (assign x (list (coalesce ~ a b))))",
         ),
         ("x = (m\n  .k)", "(program (assign x (field k m)))"),
         (
@@ -2347,18 +2489,18 @@ fn brackets_do_not_join_two_lines_into_one_expression() {
 #[test]
 fn brackets_keep_newlines_inside_an_item() {
     check_errs(&[
-        ("x = {a\n: 1}", "E0112"),
-        ("{a\n: b} = {a: 1}", "E0112"),
-        ("x = xs[1\n..]", "E0112"),
-        ("x = xs[0\n..=\n1]", "E0112"),
-        ("x = [if true\n: 1 else: 2 ;;]", "E0112"),
-        ("f(\n  fn():\n    for x\n    in [1]: x ;;\n  ;;\n)", "E0112"),
+        ("x = {a\n: 1}", "E0110"),
+        ("{a\n: b} = {a: 1}", "E0110"),
+        ("x = xs[1\n..]", "E0110"),
+        ("x = xs[0\n..=\n1]", "E0110"),
+        ("x = [if true\n: 1 else: 2 ;;]", "E0110"),
+        ("f(\n  fn():\n    for x\n    in [1]: x ;;\n  ;;\n)", "E0110"),
         ("x = [fn(x)\n: x ;;]", "E0110"),
-        ("x = [fn(a\n: int): a ;;]", "E0112"),
-        ("x = [fn(a\n= 1): a ;;]", "E0112"),
-        ("fn f(a\n: int) = a", "E0112"),
-        ("fn f(a\n= 1) = a", "E0112"),
-        ("x = [match 1\n: _ => 1 ;;]", "E0112"),
+        ("x = [fn(a\n: int): a ;;]", "E0110"),
+        ("x = [fn(a\n= 1): a ;;]", "E0110"),
+        ("fn f(a\n: int) = a", "E0110"),
+        ("fn f(a\n= 1) = a", "E0110"),
+        ("x = [match 1\n: _ => 1 ;;]", "E0110"),
     ]);
     // Next to the brackets and around `,` it is still space.
     for (a, b) in [
@@ -2387,18 +2529,18 @@ fn brackets_keep_newlines_inside_an_item() {
 }
 
 /// A map pattern's shorthand binds the name it is written with, so `{_}`
-/// would bind nothing and stand for the key `"_"` (FE79): E0112. The key
+/// would bind nothing and stand for the key `"_"` (FE79): E0110. The key
 /// `_` written out, `{_: v}`, is a key like any other.
 #[test]
 fn a_map_pattern_shorthand_is_not_the_wildcard() {
     assert_eq!(
         full_err("{_} = m"),
-        "E0112 1:2 expected a name to bind, found `_`\nhelp: `{_}` binds nothing; write `{key: _}`, or `{...}` for any map"
+        "E0110 1:2 unexpected `_`\nnote: expected a name to bind\nhelp: `{_}` binds nothing; write `{key: _}`, or `{...}` for any map"
     );
     check_errs(&[
-        ("x = match v: {_} => 1; _ => 2 ;;", "E0112"),
-        ("x = match v: {a, _} => 1; _ => 2 ;;", "E0112"),
-        ("for {_} in xs: print(1) ;;", "E0112"),
+        ("x = match v: {_} => 1; _ => 2 ;;", "E0110"),
+        ("x = match v: {a, _} => 1; _ => 2 ;;", "E0110"),
+        ("for {_} in xs: print(1) ;;", "E0110"),
     ]);
     check(&[(
         "{_: v} = m",
@@ -2472,8 +2614,8 @@ fn an_unnamed_rest_is_written_without_a_name() {
         "(program (assign (plist (pbind x) (prest)) xs))",
     )]);
     check_errs(&[
-        ("[x, ..._] = xs", "E0112"),
-        ("match xs: [x, ..._] => x ;;", "E0112"),
+        ("[x, ..._] = xs", "E0110"),
+        ("match xs: [x, ..._] => x ;;", "E0110"),
     ]);
 }
 
@@ -2508,7 +2650,7 @@ fn a_map_pattern_opens_with_dots() {
     ]);
     assert_eq!(
         full_err("{a, ..._} = m"),
-        "E0112 1:8 expected a name after `...`, found `_`\nhelp: a rest that is not named is written `...` alone"
+        "E0110 1:8 unexpected `_`\nnote: expected a name after `...`\nhelp: a rest that is not named is written `...` alone"
     );
 }
 

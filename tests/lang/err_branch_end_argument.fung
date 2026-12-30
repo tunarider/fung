@@ -1,6 +1,6 @@
 # A literal at the end of a branch is a literal written where the
-# expression stands (D176): the default after `??` is the argument.
+# expression stands (D176): the default after `~` is the argument.
 cfg = {}
 print("ran")
-sleep(get(cfg, "wait") ?? 5)
+sleep(get(cfg, "wait") ~ 5)
 # expect-error: E0403

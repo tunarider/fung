@@ -1,0 +1,3 @@
+# `get` takes the map and the key (D187): a default is `get(m, k) ~ d`.
+print(get({}, "port", 8080))
+# expect-error: E0402

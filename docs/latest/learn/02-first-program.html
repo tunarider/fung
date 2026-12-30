@@ -110,15 +110,15 @@ hello, world!
 <div class="run"><pre><code>print(&quot;arguments:&quot;, args)
 print(&quot;how many:&quot;, len(args))</code></pre><pre class="out plain"><code>arguments: [&quot;web-1&quot;, &quot;db-1&quot;]
 how many: 2</code></pre></div>
-<p>위 예제는 <code>fung example.fung web-1 db-1</code>처럼 실행한 결과다. 인자가 없을 때를 대비해 기본값을 주려면 <code>??</code>를 쓴다. <code>first(args)</code>는 첫 인자이고, 인자가 하나도 없으면 "없음"을 뜻하는 <code>nil</code>이다. <code>a ?? b</code>는 <code>a</code>가 <code>nil</code>이면 <code>b</code>다(3장과 9장에서 더 다룬다).</p>
-<div class="run"><pre><code>name = first(args) ?? &quot;world&quot;
+<p>위 예제는 <code>fung example.fung web-1 db-1</code>처럼 실행한 결과다. 인자가 없을 때를 대비해 기본값을 주려면 <code>~</code>를 쓴다. <code>first(args)</code>는 첫 인자이고, 인자가 하나도 없으면 "없음"을 뜻하는 <code>nil</code>이다. <code>a ~ b</code>는 <code>a</code>가 <code>nil</code>이면 <code>b</code>다(3장과 9장에서 더 다룬다).</p>
+<div class="run"><pre><code>name = first(args) ~ &quot;world&quot;
 print(&quot;hello, ${name}!&quot;)</code></pre><pre class="out plain"><code>hello, world!</code></pre></div>
 <p><code>&quot;…${name}…&quot;</code>은 문자열 안에 값을 끼워 넣는 문법이다(6장).</p>
 <h3 id="shebang">실행 파일로 만들기</h3>
 <p>파일 첫 줄에 <code>#!/usr/bin/env fung</code>을 적고 실행 권한을 주면, 쉘 스크립트처럼 이름만으로 실행할 수 있다. fung에게 이 줄은 그냥 주석이다.</p>
 <pre class="plain"><code>$ cat greet.fung
 #!/usr/bin/env fung
-name = first(args) ?? &quot;world&quot;
+name = first(args) ~ &quot;world&quot;
 print(&quot;hello, ${name}!&quot;)
 $ chmod +x greet.fung
 $ ./greet.fung ops
@@ -230,14 +230,15 @@ error[E0502]: division by zero
 <p>많은 언어가 에러를 두 때로 나눈다. <strong>실행 전에</strong> 글만 보고 알 수 있는 것(괄호가 안 닫힘, 없는 이름)과, <strong>실행해 봐야</strong> 알 수 있는 것(파일에서 읽은 값이 숫자가 아님, 0으로 나눔)이다. 앞의 것은 일찍 잡을수록 좋다. 그래서 fung은 실행 전에 할 수 있는 검사를 최대한 하고, <code>fung check</code>로 그 검사만 따로 돌릴 수 있게 했다.</p>
 </div>
 <div class="box mistake"><b>닫는 괄호나 ;;를 빠뜨림</b>
-<p>닫는 괄호나 블록의 닫는 <code>;;</code>를 빠뜨리면 fung은 파일 끝까지 읽은 뒤에야 알아챈다. 그래서 에러 위치가 파일의 <strong>마지막 줄 다음</strong>으로 찍힌다. <code>print(&quot;checking ${host}&quot;</code>처럼 닫는 괄호를 빠뜨리면 <code>E0112 expected `,` or `)`, found end of file</code>이고, <code>note</code>가 괄호를 연 자리를 알려 준다. 위치가 파일 끝을 가리키면 그 위쪽에서 열고 닫지 않은 것을 찾는다. 문자열의 닫는 <code>&quot;</code>는 다르다: 문자열은 줄을 넘지 못하므로 그 줄에서 바로 E0104 <code>unterminated string</code>이고, 위치는 여는 따옴표다.</p>
+<p>닫는 괄호나 블록의 닫는 <code>;;</code>를 빠뜨리면 fung은 파일 끝까지 읽은 뒤에야 알아챈다. 그래서 에러 위치가 파일의 <strong>마지막 줄 다음</strong>으로 찍힌다. <code>print(&quot;checking ${host}&quot;</code>처럼 닫는 괄호를 빠뜨리면 <code>E0110 unexpected end of file</code>이고, <code>note</code>가 그 자리에 와야 했던 것(<code>expected `,` or `)` </code>)과 괄호를 연 자리를 알려 준다. 위치가 파일 끝을 가리키면 그 위쪽에서 열고 닫지 않은 것을 찾는다. 문자열의 닫는 <code>&quot;</code>는 다르다: 문자열은 줄을 넘지 못하므로 그 줄에서 바로 E0104 <code>unterminated string</code>이고, 위치는 여는 따옴표다.</p>
 <div class="run"><pre><code>host = &quot;web-1&quot;
-print(&quot;checking ${host}&quot;</code></pre><pre class="out err plain" data-code="2"><code>error[E0112]: expected `,` or `)`, found end of file
+print(&quot;checking ${host}&quot;</code></pre><pre class="out err plain" data-code="2"><code>error[E0110]: unexpected end of file
   --&gt; example.fung:3:1
   |
 3 | 
   | ^
   |
+  note: expected `,` or `)`
   note: the `(` opened at 2:6</code></pre></div>
 </div>
 <div class="box other"><b>Python과 쉘에서는</b>
@@ -250,7 +251,7 @@ print(&quot;checking ${host}&quot;</code></pre><pre class="out err plain" data-c
 <details class="fixture"><summary>실행 방법</summary>
 <pre class="plain shell"><code>fung example.fung alice</code></pre>
 </details>
-<div class="run"><pre><code>name = first(args) ?? &quot;stranger&quot;
+<div class="run"><pre><code>name = first(args) ~ &quot;stranger&quot;
 print(&quot;hello, ${name}! you have&quot;, len(args), &quot;argument(s)&quot;)</code></pre><pre class="out plain"><code>hello, alice! you have 1 argument(s)</code></pre></div>
 </details>
 </div>

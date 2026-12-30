@@ -105,16 +105,16 @@ text = match first(opts.rest):
   nil =&gt; join(read_lines()!, &quot;\n&quot;)
   url =&gt; fetch(url)!
 ;;
-items = dig(json.parse(text)!, [&quot;items&quot;]) ?? []
+items = dig(json.parse(text)!, [&quot;items&quot;]) ~ []
 wanted = get(opts.flags, &quot;state&quot;)
 
 rows = items
   |&gt; filter(s =&gt; wanted == nil or dig(s, [&quot;status&quot;, &quot;state&quot;]) == wanted)
   |&gt; map(s =&gt; [
     s.name,
-    dig(s, [&quot;status&quot;, &quot;state&quot;]) ?? &quot;?&quot;,
-    &quot;${dig(s, [&quot;status&quot;, &quot;replicas&quot;, &quot;ready&quot;]) ?? 0}/${dig(s, [&quot;status&quot;, &quot;replicas&quot;, &quot;want&quot;]) ?? 0}&quot;,
-    dig(s, [&quot;labels&quot;, &quot;team&quot;]) ?? &quot;-&quot;,
+    dig(s, [&quot;status&quot;, &quot;state&quot;]) ~ &quot;?&quot;,
+    &quot;${dig(s, [&quot;status&quot;, &quot;replicas&quot;, &quot;ready&quot;]) ~ 0}/${dig(s, [&quot;status&quot;, &quot;replicas&quot;, &quot;want&quot;]) ~ 0}&quot;,
+    dig(s, [&quot;labels&quot;, &quot;team&quot;]) ~ &quot;-&quot;,
   ])
 for [name, state, ready, team] in rows:
   print(pad_right(name, 8), pad_right(state, 9), pad_left(ready, 5), &quot; &quot;, team)
@@ -126,8 +126,8 @@ search   stopped     0/0   core</code></pre></div>
 <h2 id="how">줄별 설명</h2>
 <ul>
 <li><code>json.parse(text)!</code>: JSON 텍스트를 fung 값으로 바꾼다. 객체는 맵, 배열은 리스트, 숫자는 정수나 실수, <code>null</code>은 <code>nil</code>이 된다. 잘못된 JSON이면 <code>Err({kind: 'parse, line, col, message})</code>이고, <code>!</code>가 줄과 칸을 알려 주며 멈춘다.</li>
-<li><code>dig</code>: jq의 <code>.status.replicas.ready</code>에 해당한다. 키 리스트를 따라 한 단계씩 들어가다가 중간에 맵이 아닌 것(없는 키의 <code>nil</code>, JSON의 <code>null</code>)을 만나면 <code>nil</code>을 돌려준다. <code>s.status.replicas.ready</code>처럼 바로 쓰면 없는 키에서 런타임 에러로 멈추므로, 있을 수도 없을 수도 있는 필드에는 <code>dig</code>나 <code>get(m, k, 기본값)</code>을 쓴다.</li>
-<li><code>?? &quot;?&quot;</code>, <code>?? 0</code>, <code>?? &quot;-&quot;</code>: <code>dig</code>가 <code>nil</code>이면 기본값을 쓴다. jq의 <code>//</code>와 같은 일이다.</li>
+<li><code>dig</code>: jq의 <code>.status.replicas.ready</code>에 해당한다. 키 리스트를 따라 한 단계씩 들어가다가 중간에 맵이 아닌 것(없는 키의 <code>nil</code>, JSON의 <code>null</code>)을 만나면 <code>nil</code>을 돌려준다. <code>s.status.replicas.ready</code>처럼 바로 쓰면 없는 키에서 런타임 에러로 멈추므로, 있을 수도 없을 수도 있는 필드에는 <code>dig</code>나 <code>get(m, k) ~ 기본값</code>을 쓴다.</li>
+<li><code>~ &quot;?&quot;</code>, <code>~ 0</code>, <code>~ &quot;-&quot;</code>: <code>dig</code>가 <code>nil</code>이면 기본값을 쓴다. jq의 <code>//</code>와 같은 일이다.</li>
 <li><code>fetch</code>: <code>http.get</code>은 네트워크가 실패하면(이름 조회, 접속, 시간 초과) <code>Err</code>를, 서버가 대답하면 상태 코드와 상관없이 <code>Ok({status, headers, header_lines, body})</code>를 준다. 그래서 <code>200</code>이 아니면 직접 <code>Err</code>를 만든다. <code>?</code>는 <code>Err</code>면 그것을 그대로 호출한 쪽으로 돌려보내고, 바깥의 <code>fetch(url)!</code>이 메시지를 찍고 멈춘다. <code>curl -f</code>를 잊는 실수가 생기지 않는다.</li>
 <li><code>text = match first(opts.rest): …</code>: 주소가 없으면(<code>nil</code>) 표준 입력 전부를, 있으면 HTTP로 받는다. <code>match</code>도 값을 돌려주는 식이라 결과를 바로 대입한다.</li>
 <li><code>map(s =&gt; [ … ])</code>: 서비스 하나를 문자열 네 칸의 리스트로 만든다. 괄호 안에서는 줄을 바꿔 써도 된다. 문자열 보간 <code>&quot;${…}/${…}&quot;</code> 안에는 어떤 식이든 쓸 수 있다.</li>
@@ -144,8 +144,8 @@ false</code></pre></div>
 </div>
 <h2 id="vary">응용</h2>
 <ul>
-<li><strong>인증 헤더</strong>: <code>http.get(url, headers: {authorization: &quot;Bearer ${env(&quot;API_TOKEN&quot;) ?? fail(&quot;API_TOKEN is not set&quot;)}&quot;})</code>. 토큰은 스크립트에 쓰지 않고 환경 변수로 받는다.</li>
-<li><strong>kubectl 출력</strong>: <code>kubectl get pods -o json | fung pods.fung</code>도 같은 방식이다. <code>dig(p, [&quot;status&quot;, &quot;phase&quot;])</code>, 컨테이너별 재시작 횟수는 <code>(dig(p, [&quot;status&quot;, &quot;containerStatuses&quot;]) ?? []) |&gt; map(c =&gt; c.restartCount) |&gt; sum</code>.</li>
+<li><strong>인증 헤더</strong>: <code>http.get(url, headers: {authorization: &quot;Bearer ${env(&quot;API_TOKEN&quot;) ~ fail(&quot;API_TOKEN is not set&quot;)}&quot;})</code>. 토큰은 스크립트에 쓰지 않고 환경 변수로 받는다.</li>
+<li><strong>kubectl 출력</strong>: <code>kubectl get pods -o json | fung pods.fung</code>도 같은 방식이다. <code>dig(p, [&quot;status&quot;, &quot;phase&quot;])</code>, 컨테이너별 재시작 횟수는 <code>(dig(p, [&quot;status&quot;, &quot;containerStatuses&quot;]) ~ []) |&gt; map(c =&gt; c.restartCount) |&gt; sum</code>.</li>
 <li><strong>JSON으로 다시 내보내기</strong>: 골라낸 것을 다음 도구에 넘기려면 <code>print(json.stringify(rows))</code>. 들여쓰기는 <code>json.stringify(v, indent: 2)</code>. <a href="save-csv-json.html">CSV와 JSON으로 저장하기</a>.</li>
 <li><strong>여러 페이지</strong>: 응답의 <code>next</code>가 다음 주소를 가리키면 <a href="pagination.html">페이지 넘기며 모두 받기</a>처럼 끝까지 따라간다.</li>
 <li><strong>여러 API 동시에</strong>: 지역마다 API가 따로 있으면 <code>conc.pmap(urls, fetch)</code>로 한 번에 받는다.</li>

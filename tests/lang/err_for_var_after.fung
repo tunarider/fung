@@ -3,4 +3,4 @@ for item in [1, 2]:
   print(item)
 ;;
 print(item)
-# expect-error: E0206
+# expect-error: E0204

@@ -130,7 +130,7 @@ prelude native flatten(xs: list | range | receiver) pure
 prelude native float(x) pure
 prelude native fold(xs: list | range | receiver, init, f: fn) pure
 prelude native from_bytes(xs: list | range | receiver) pure
-prelude native get(m: map, k, default=?) pure
+prelude native get(m: map, k) pure
 prelude native group_by(xs: list | range | receiver, f: fn) pure
 prelude native index_of(s: str, sub: str) pure
 prelude native int(x) pure

@@ -1,0 +1,70 @@
+# A long string that another value holds is not copied when a piece is
+# added to it (D192): the pieces go on a tail and the bytes are laid out
+# by the first read. A program sees the strings a copy at every step
+# would have made.
+base = repeat("ab", 3000)
+
+# the text of a state map, read after the loop
+fn step(st, x) = {text: st.text + "line ${x}\n", n: st.n + 1}
+r = fold(0..300, {text: base, n: 0}, step)
+print(len(r.text), r.n, r.text[6000..6006], ends_with(r.text, "line 299\n"))
+# expect: 8590 300 line 0 true
+
+# every older text is still its own text
+fn keep(st, x) = {text: st.text + "<${x}>", old: st.old + [st.text]}
+k = fold(0..40, {text: base, old: []}, keep)
+print(map([0, 1, 20, 39], i => len(k.old[i])), k.old[20][5998..], k.old[1][6000..])
+# expect: [6000, 6003, 6070, 6146] ab<0><1><2><3><4><5><6><7><8><9><10><11><12><13><14><15><16><17><18><19> <0>
+print(len(k.text), k.text[len(k.text) - 8..])
+# expect: 6150 <38><39>
+
+# two strings grown from one
+a = base + "x"
+b = base + "y"
+c = a + "1"
+d = a + "2"
+print(a[5999..], b[5999..], c[5999..], d[5999..], a == b, c < d, len(base))
+# expect: bx by bx1 bx2 false true 6000
+
+# compared, hashed, found
+m = put({}, base + "key", 1)
+print(get(m, base + "key"), get(m, base + "kex"), base + "z" == base + "z", index_of(base + "!?", "!"))
+# expect: 1 nil true 6000
+
+# pieces outside ASCII, and a byte outside UTF-8
+h = fold(0..5, {text: base, n: 0}, (st, x) => {text: st.text + "줄${x} ", n: st.n})
+print(len(h.text), byte_len(h.text), h.text[6000..6002], h.text[len(h.text) - 3..len(h.text) - 1])
+# expect: 6015 6025 줄0 줄4
+raw = base + "\xff"
+print(is_utf8(raw), byte_len(raw), len(raw), bytes(raw[5999..]))
+# expect: false 6001 6001 [98, 255]
+
+# interpolation, an atom, and a list as the state
+i = fold(0..50, {text: base}, (st, x) => {text: "${st.text}[${x}]"})
+print(len(i.text), i.text[6000..6009])
+# expect: 6190 [0][1][2]
+cell = atom(base)
+for x in 0..50:
+  _ = swap(cell, s => s + "(${x})")
+;;
+print(len(deref(cell)), deref(cell)[len(deref(cell)) - 8..])
+# expect: 6190 (48)(49)
+l = fold(0..50, [base, 0], (st, x) => [st[0] + "-${x}", st[1] + x])
+print(len(l[0]), l[1], split(l[0][6000..6012], "-"))
+# expect: 6140 1225 ["", "0", "1", "2", "3", "4", "5"]
+
+# the old text read before the piece, and the new one right after it
+fn old_read(st, x) = {text: st.text + "+${x}", n: st.n + (ends_with(st.text, "${x - 1}") then 1 else 0)}
+o = fold(0..60, {text: base, n: 0}, old_read)
+fn new_read(st, x):
+  t = st.text + "+${x}"
+  {text: t, n: st.n + (ends_with(t, "+${x}") then 1 else 0)}
+;;
+n = fold(0..60, {text: base, n: 0}, new_read)
+print(o.n, n.n, o.text == n.text, upper(o.text[5998..6006]))
+# expect: 59 60 true AB+0+1+2
+
+# the lengths are known without a read
+z = fold(0..10, {text: base, sizes: []}, (st, _x) => {text: st.text + "12345", sizes: st.sizes + [byte_len(st.text)]})
+print(z.sizes[0], z.sizes[9], len(z.text), z.text == "")
+# expect: 6000 6045 6050 false

@@ -88,26 +88,25 @@ print(server.host, server[&quot;port&quot;], len(server))</code></pre><pre class
 <ul>
 <li><strong>키는 언제나 문자열이다.</strong> <code>{host: &quot;a&quot;}</code>는 <code>{&quot;host&quot;: &quot;a&quot;}</code>의 축약이다. 수나 심볼은 키가 될 수 없으므로 수는 <code>str</code>로, 심볼은 <code>sym_name</code>으로 바꿔 쓴다. 값은 아무 타입이나 된다.</li>
 <li><strong>넣은 순서를 지킨다.</strong> 출력, <code>keys</code>, <code>pairs</code>, <code>for</code>가 모두 넣은 순서대로 나온다. <code>==</code>는 순서를 보지 않는다(키와 값이 같으면 같다).</li>
-<li><strong>없는 키를 읽으면 런타임 에러다</strong>(E0508). <code>m.port</code>는 "반드시 있다"는 뜻이다. 없을 수 있으면 <a href="#fn-get"><code>get</code></a>으로 기본값을 준다.</li>
+<li><strong>없는 키를 읽으면 런타임 에러다</strong>(E0508). <code>m.port</code>는 "반드시 있다"는 뜻이다. 없을 수 있으면 <a href="#fn-get"><code>get</code></a>으로 읽고 <code>~</code>로 기본값을 준다.</li>
 </ul>
 <p>맵도 리스트처럼 <strong>불변</strong>이다. <code>put(m, &quot;port&quot;, 8080)</code>은 <code>m</code>을 바꾸지 않고 <code>port</code>가 바뀐 새 맵을 돌려준다. 그래서 바뀐 맵을 쓰려면 새 이름에 담는다. 사본은 원본과 구조를 나눠 쓰므로 큰 맵에 하나를 바꿔도 전체를 복사하지 않는다.</p>
 <p>모든 맵 함수가 맵을 첫 인자로 받으므로 파이프로 잇는다: <code>cfg |&gt; put(&quot;port&quot;, 8080) |&gt; remove(&quot;debug&quot;)</code>.</p>
 <h2 id="functions">함수</h2>
 <section class="entry" id="fn-get">
 <h3>get</h3>
-<p>키 <code>k</code>가 있으면 그 값을, 없으면 <code>default</code>를 돌려준다.</p>
-<div class="sig"><code>get(m: map, k, default = nil)</code></div>
+<p>키 <code>k</code>가 있으면 그 값을, 없으면 <code>nil</code>을 돌려준다.</p>
+<div class="sig"><code>get(m: map, k)</code></div>
 <h4>설명</h4>
-<p><code>m[k]</code>나 <code>m.k</code>는 키가 없으면 런타임 에러지만 <code>get</code>은 기본값을 준다. 설정 파일이나 JSON처럼 칸이 빠져 있을 수 있는 데이터를 읽을 때 쓴다. 기본값을 주지 않으면 <code>nil</code>이다.</p>
-<p>키가 있고 값이 <code>nil</code>이면 기본값이 아니라 <code>nil</code>을 돌려준다(키가 <strong>있는가</strong>를 보기 때문이다). 키가 있는지만 알고 싶으면 <code>k in m</code>을 쓴다.</p>
+<p><code>m[k]</code>나 <code>m.k</code>는 키가 없으면 런타임 에러지만 <code>get</code>은 <code>nil</code>을 준다. 설정 파일이나 JSON처럼 칸이 빠져 있을 수 있는 데이터를 읽을 때 쓴다. 기본값은 <a href="../language/results.html"><code>~</code></a>로 준다: <code>get(m, k) ~ 기본값</code>. 기본값은 키가 없을 때만 계산한다.</p>
+<p><code>get</code>만으로는 없는 키와 값이 <code>nil</code>인 키를 가릴 수 없다. 둘 다 <code>nil</code>이고, <code>~</code>도 둘 다 기본값으로 바꾼다. 키가 있는지를 알아야 하면 <code>k in m</code>을 쓴다.</p>
 <h4>매개변수</h4>
 <ul>
 <li><code>m</code>: 맵.</li>
 <li><code>k</code>: 문자열 키.</li>
-<li><code>default</code>: 키가 없을 때 돌려줄 값. 기본은 <code>nil</code>.</li>
 </ul>
 <h4>돌려주는 값</h4>
-<p>값 또는 <code>default</code>.</p>
+<p>값 또는 <code>nil</code>.</p>
 <h4>에러</h4>
 <ul>
 <li><code>m</code>이 맵이 아니면 E0403(<code>argument `m` must be map, got list</code>). 리스트는 인덱스로 읽는다.</li>
@@ -116,9 +115,12 @@ print(server.host, server[&quot;port&quot;], len(server))</code></pre><pre class
 <h4>예제</h4>
 <p><strong>기본값</strong></p>
 <div class="run"><pre><code>cfg = {host: &quot;localhost&quot;}
-print(get(cfg, &quot;host&quot;, &quot;0.0.0.0&quot;), get(cfg, &quot;port&quot;, 8080), get(cfg, &quot;user&quot;))</code></pre><pre class="out plain"><code>localhost 8080 nil</code></pre></div>
-<p><strong>값이 nil인 키</strong></p>
-<div class="run"><pre><code>print(get({a: nil}, &quot;a&quot;, 5), &quot;a&quot; in {a: nil})</code></pre><pre class="out plain"><code>nil true</code></pre></div>
+print(get(cfg, &quot;host&quot;) ~ &quot;0.0.0.0&quot;, get(cfg, &quot;port&quot;) ~ 8080, get(cfg, &quot;user&quot;))</code></pre><pre class="out plain"><code>localhost 8080 nil</code></pre></div>
+<p><strong>값이 nil인 키와 없는 키</strong></p>
+<div class="run"><pre><code>m = {a: nil}
+print(get(m, &quot;a&quot;), get(m, &quot;b&quot;), get(m, &quot;a&quot;) ~ 5, get(m, &quot;b&quot;) ~ 5)
+print(&quot;a&quot; in m, &quot;b&quot; in m)</code></pre><pre class="out plain"><code>nil nil 5 5
+true false</code></pre></div>
 <p><strong>없는 키를 바로 읽으면 에러</strong></p>
 <div class="run"><pre><code>cfg = {host: &quot;localhost&quot;}
 print(cfg.port)</code></pre><pre class="out err plain" data-code="1"><code>error[E0508]: key `port` not found
@@ -129,9 +131,9 @@ print(cfg.port)</code></pre><pre class="out err plain" data-code="1"><code>error
   |
  call path (innermost first):
    example.fung:2 &lt;entry&gt;
- help: use get(m, key, default) for a default</code></pre></div>
+ help: use `get(m, key) ~ default` for a default</code></pre></div>
 <h4>같이 보기</h4>
-<p><a href="../language/operators.html"><code>in</code></a>, <a href="../language/results.html"><code>??</code></a>, <a href="../language/access.html">인덱스·필드</a></p>
+<p><a href="../language/operators.html"><code>in</code></a>, <a href="../language/results.html"><code>~</code></a>, <a href="../language/access.html">인덱스·필드</a></p>
 </section>
 <section class="entry" id="fn-put">
 <h3>put</h3>

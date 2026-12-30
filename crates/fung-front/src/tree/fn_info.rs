@@ -52,6 +52,10 @@ pub struct Param {
     pub rest: bool,
     /// A destructuring parameter: desugar gives it a hidden name.
     pub pattern: Option<Box<Node>>,
+    /// That pattern without its names, once desugar took it: what a call
+    /// tests the argument against (D190). The names are bound by the
+    /// match at the top of the body.
+    pub shape: Option<Box<Node>>,
 }
 
 /// Where a closure copies a captured value from when it is created.
@@ -139,7 +143,7 @@ pub struct FnInfo {
     /// `None` means unchecked.
     pub ret: Option<Vec<TypeTerm>>,
     /// The synthetic function of a `for`: `return` and `?` inside are
-    /// E0237 (D143).
+    /// E0211 (D143).
     pub for_body: bool,
     /// Written as a lambda `=>` (the formatter and messages show it so;
     /// it means what an anonymous `fn` does, D142).

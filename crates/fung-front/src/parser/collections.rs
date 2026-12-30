@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use super::{PResult, Parser, describe, err, s, tag_as_name};
+use super::{PResult, Parser, describe, err, s, tag_as_name, wanted};
 use crate::lexer::Kind;
 use crate::source::Pos;
 use crate::tree::{Head, Lit, Node};
@@ -65,7 +65,7 @@ impl Parser<'_> {
                 };
                 text
             } else {
-                return Err(err("E0112", t.pos, vec![s("a map key"), s(describe(t))]));
+                return Err(wanted(t.pos, "a map key", &describe(t)));
             };
             let bytes = match &key {
                 Ok(k) => k.as_bytes(),

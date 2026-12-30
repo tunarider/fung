@@ -9,7 +9,7 @@ use fung_front::diag::{Arg, Diag, error};
 use super::arith::{no_pos, overflow};
 use fung_front::text;
 
-use super::{List, Text, Value, type_name};
+use super::{List, Range, Text, Value, type_name};
 
 fn err(code: &str, args: Vec<Arg>) -> Diag {
     error(code, no_pos(), args)
@@ -108,7 +108,7 @@ fn norm_index(i: i64, n: usize) -> Result<usize, Diag> {
 /// E0304, a missing one E0303). Out of range is an error.
 pub fn index(x: &Value, i: &Value) -> Result<Value, Diag> {
     // A range value indexes a list or a string as the slice of the same
-    // ends does, E0516 included (D7): `xs[r]` is `xs[a..b]`.
+    // ends does (D7): `xs[r]` is `xs[a..b]`.
     if let (Value::List(_) | Value::Str(_), Value::Range(r)) = (x, i) {
         return slice(
             x,
@@ -226,8 +226,10 @@ fn bound(x: &Value, v: Option<&Value>) -> Result<Option<i64>, Diag> {
     }
 }
 
-/// Resolves the ends against length `n`. Both ends may equal `n`; start
-/// may not exceed end (E0516). Ends count from the start, so a negative
+/// Resolves the ends against length `n`. Both ends may equal `n`. Two
+/// written ends are a range's: a start after its end is the error of a
+/// range value (E0522, D183), asked before the length is, as `xs[(a..b)]`
+/// asks it. Ends count from the start, so a negative
 /// one is out of range (D37). An inclusive end is the half-open end one
 /// past it, and nothing else (D117): `xs[a..=b]` is `xs[a..b+1]`, so
 /// `xs[0..=-1]` is empty. An end out of range is reported as the program
@@ -243,6 +245,11 @@ fn slice_bounds(
     let resolve = i128::from;
     let start = bound(x, start)?;
     let end = bound(x, end)?;
+    if let (Some(a), Some(b)) = (start, end)
+        && !Range::in_order(a, b, inclusive)
+    {
+        return Err(Range::backwards(a, b, inclusive));
+    }
     let lo = start.map_or(0, resolve);
     let written = |b: Option<i64>, dflt: i128| b.unwrap_or(dflt as i64);
     if !(0..=len).contains(&lo) {
@@ -255,17 +262,7 @@ fn slice_bounds(
     if !(0..=len).contains(&hi) {
         return Err(out_of_range("slice end", written(end, len), n));
     }
-    if lo > hi {
-        // Both ends were written: an open one cannot cross the other.
-        return Err(err(
-            "E0516",
-            vec![
-                Arg::Int(written(start, 0)),
-                Arg::Int(written(end, len)),
-                Arg::Int(n as i64),
-            ],
-        ));
-    }
+    // An open end cannot cross the other: both are within `0..=n`.
     Ok((lo as usize, hi as usize))
 }
 

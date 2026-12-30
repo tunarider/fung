@@ -1,5 +1,5 @@
 ---
-lede: 실패할 수 있는 함수는 <code>Ok(값)</code>이나 <code>Err(내용)</code>을 돌려준다. <code>Ok</code>·<code>Err</code>는 평범한 태그다. 풀 때는 주로 <code>!</code> <code>?</code> <code>??</code>나 <code>match</code>를 쓰고(<a href="../language/results.html">문법</a>), 이 페이지의 두 함수는 결과값을 가릴 때 쓴다.
+lede: 실패할 수 있는 함수는 <code>Ok(값)</code>이나 <code>Err(내용)</code>을 돌려준다. <code>Ok</code>·<code>Err</code>는 평범한 태그다. 풀 때는 주로 <code>!</code> <code>?</code> <code>~!</code>나 <code>match</code>를 쓰고(<a href="../language/results.html">문법</a>), 이 페이지의 두 함수는 결과값을 가릴 때 쓴다.
 description: fung prelude 결과값: Ok와 Err, is_ok, is_err.
 ---
 # 결과값
@@ -24,7 +24,7 @@ print(parse_int("abc"))
   <tbody>
     <tr><td><code>r!</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 프로그램을 멈춘다(E0603)</td><td>스크립트의 맨 위: 실패하면 더 할 일이 없을 때</td></tr>
     <tr><td><code>r?</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 지금 함수가 그 <code>Err</code>를 돌려준다</td><td>함수 안: 실패를 부른 쪽에 넘길 때</td></tr>
-    <tr><td><code>r ?? 기본값</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>(나 <code>nil</code>)면 기본값</td><td>실패해도 쓸 값이 있을 때</td></tr>
+    <tr><td><code>r ~! 기본값</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 기본값</td><td>실패해도 쓸 값이 있을 때</td></tr>
     <tr><td><code>match r:</code></td><td><code>Ok(v) =&gt;</code>와 <code>Err(e) =&gt;</code>로 가른다</td><td>실패의 종류마다 다르게 할 때</td></tr>
   </tbody>
 </table>
@@ -35,7 +35,7 @@ fn port_of(s):
   n > 0 and n < 65536 then Ok(n) else Err({kind: 'invalid, message: "out of range: ${n}"})
 ;;
 
-print(port_of("8080"), port_of("x") ?? 80)
+print(port_of("8080"), port_of("x") ~! 80)
 match port_of("70000"):
   Ok(p)  => print("port", p)
   Err(e) => print("bad:", e.message)
@@ -80,7 +80,7 @@ match port_of("70000"):
 
 #### 설명
 
-`match x: Ok(_) => true; _ => false ;;`와 같다. 결과값이 아닌 값(`nil`, 수 등)에도 에러 없이 `false`를 돌려준다. 하나의 결과값을 다룰 때는 `match`나 `!`·`?`·`??`가 낫다. `is_ok`는 결과값의 **리스트**를 거를 때 빛난다: `rs |> filter(is_ok)`.
+`match x: Ok(_) => true; _ => false ;;`와 같다. 결과값이 아닌 값(`nil`, 수 등)에도 에러 없이 `false`를 돌려준다. 하나의 결과값을 다룰 때는 `match`나 `!`·`?`·`~!`가 낫다. `is_ok`는 결과값의 **리스트**를 거를 때 빛난다: `rs |> filter(is_ok)`.
 
 #### 매개변수
 

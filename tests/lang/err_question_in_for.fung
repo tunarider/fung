@@ -1,6 +1,6 @@
-# A `for` body cannot return early: `?` there is E0237 (D42).
+# A `for` body cannot return early: `?` there is E0211 (D42).
 fn f(xs):
   for x in xs: x? ;;
   nil
 ;;
-# expect-error: E0237
+# expect-error: E0211

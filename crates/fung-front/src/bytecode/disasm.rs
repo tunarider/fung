@@ -11,9 +11,12 @@ use crate::consts::{format, format_for_print, type_text};
 
 /// Renders a proto and its child functions, depth first, each after a
 /// blank line.
+///
+/// `p` is a file's main proto: the globals its functions read are named
+/// from its `global_names`, at any depth (VM67).
 pub fn disassemble(p: &Proto) -> String {
     let mut b = String::new();
-    disasm(p, &mut b);
+    disasm(p, &p.global_names, &mut b);
     b
 }
 
@@ -22,7 +25,7 @@ pub fn disassemble(p: &Proto) -> String {
 /// left out; `slots` (the frame's size) is always there.
 pub fn describe(p: &Proto) -> String {
     let mut b = String::new();
-    tables(p, &mut b);
+    tables(p, &p.global_names, &mut b);
     b
 }
 
@@ -42,7 +45,7 @@ fn table<T>(b: &mut String, title: &str, items: &[T], text: impl Fn(usize, &T) -
     }
 }
 
-fn tables(p: &Proto, b: &mut String) {
+fn tables(p: &Proto, globals: &[String], b: &mut String) {
     use crate::tree::CaptureKind;
     let _ = writeln!(b, "== {} ==", display_name(&p.name));
     table(b, "params", &p.params, |i, _| param_text(p, i));
@@ -87,10 +90,10 @@ fn tables(p: &Proto, b: &mut String) {
         let _ = writeln!(b, "body: {:04}", p.body);
     }
     b.push_str("code:\n");
-    code(p, b);
+    code(p, globals, b);
     for child in &p.protos {
         b.push('\n');
-        tables(child, b);
+        tables(child, globals, b);
     }
 }
 
@@ -98,18 +101,20 @@ fn display_name(name: &str) -> &str {
     if name.is_empty() { "<lambda>" } else { name }
 }
 
-fn disasm(p: &Proto, b: &mut String) {
+fn disasm(p: &Proto, globals: &[String], b: &mut String) {
     let _ = writeln!(b, "== {} ==", display_name(&p.name));
     summary(p, b);
-    code(p, b);
+    code(p, globals, b);
     for child in &p.protos {
         b.push('\n');
-        disasm(child, b);
+        disasm(child, globals, b);
     }
 }
 
 /// `x`, `by: int = ?`, `...rest`: a parameter as the source declares it,
 /// its default as `?` (the code that fills it is the function's start).
+/// A destructuring parameter is its hidden name and the shape a call
+/// tests the argument against: `$a0 as (_, _)` (D190).
 fn param_text(p: &Proto, i: usize) -> String {
     let prm = &p.params[i];
     let mut t = String::new();
@@ -119,6 +124,9 @@ fn param_text(p: &Proto, i: usize) -> String {
     t.push_str(&prm.name);
     if let Some(ty) = usize::try_from(prm.ty).ok().and_then(|ty| p.types.get(ty)) {
         let _ = write!(t, ": {}", type_text(ty));
+    }
+    if let Some(pat) = prm.pat.and_then(|i| p.patterns.get(i)) {
+        let _ = write!(t, " as {pat}");
     }
     if prm.has_default {
         t.push_str(" = ?");
@@ -153,8 +161,9 @@ fn capture_name(p: &Proto, i: usize) -> &str {
 }
 
 /// The instructions, one per line. The names of the local slots are
-/// followed along: `locals` is in the order of the code.
-fn code(p: &Proto, b: &mut String) {
+/// followed along: `locals` is in the order of the code. `globals`: the
+/// names of the file's globals, which only its main proto has.
+fn code(p: &Proto, globals: &[String], b: &mut String) {
     let mut names: Vec<Option<&str>> = vec![None; p.num_locals];
     let mut next = 0;
     for (i, ins) in p.code.iter().enumerate() {
@@ -175,13 +184,21 @@ fn code(p: &Proto, b: &mut String) {
         if op.second() != Operand::None {
             let _ = write!(b, " {}", ins.b());
         }
-        comment(p, &names, op, arg, ins.b(), b);
+        comment(p, &names, globals, op, arg, ins.b(), b);
         b.push('\n');
     }
 }
 
 /// The `    ; …` explanation after an operand, if the opcode has one.
-fn comment(p: &Proto, names: &[Option<&str>], op: Op, arg: usize, second: usize, b: &mut String) {
+fn comment(
+    p: &Proto,
+    names: &[Option<&str>],
+    globals: &[String],
+    op: Op,
+    arg: usize,
+    second: usize,
+    b: &mut String,
+) {
     let local = |slot: usize| names.get(slot).copied().flatten();
     let text = match op {
         Op::LoadLocal | Op::StoreLocal | Op::MoveLocal | Op::ClearLocal => match local(arg) {
@@ -197,7 +214,7 @@ fn comment(p: &Proto, names: &[Option<&str>], op: Op, arg: usize, second: usize,
             _ => return,
         },
         Op::Const | Op::Test => format(&p.consts[arg]),
-        Op::LoadGlobal | Op::StoreGlobal => match p.global_names.get(arg) {
+        Op::LoadGlobal | Op::StoreGlobal => match globals.get(arg) {
             Some(n) => n.clone(),
             None => return,
         },

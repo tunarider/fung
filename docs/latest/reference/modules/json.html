@@ -126,7 +126,7 @@ import json
 
 data = json.parse(fs.read(&quot;user.json&quot;)!)!
 print(data.user.name, data.user.roles[0], data.active)
-print(get(data.user, &quot;email&quot;, &quot;(none)&quot;))</code></pre><pre class="out plain"><code>kim admin true
+print(get(data.user, &quot;email&quot;) ~ &quot;(none)&quot;)</code></pre><pre class="out plain"><code>kim admin true
 (none)</code></pre></div>
 <p><strong>숫자의 타입</strong></p>
 <div class="run"><pre><code>import json

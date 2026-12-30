@@ -4,9 +4,6 @@ use super::{Kind, Lexer, is_digit, is_hex_digit, is_ident_part, is_ident_start};
 use crate::diag::{Arg, Diag};
 use crate::source::Pos;
 
-/// Largest value an `i64` nanosecond count can hold, as a float (2^63).
-const I64_LIMIT: f64 = 9_223_372_036_854_775_808.0;
-
 /// Duration units: (text, descending rank, nanoseconds).
 fn duration_unit(s: &str) -> Option<(u8, i64)> {
     match s {
@@ -16,6 +13,25 @@ fn duration_unit(s: &str) -> Option<(u8, i64)> {
         "ms" => Some((0, 1_000_000)),
         _ => None,
     }
+}
+
+/// The nanoseconds of one part of a duration, `whole.digits` of a unit:
+/// exact, the fraction rounded once to the nearest nanosecond (half away
+/// from zero). `None` when an i64 cannot hold it.
+fn part_ns(whole: &str, digits: &str, unit_ns: i64) -> Option<i64> {
+    let mut ns: i64 = 0;
+    for d in whole.bytes() {
+        ns = ns.checked_mul(10)?.checked_add(i64::from(d - b'0'))?;
+    }
+    let ns = ns.checked_mul(unit_ns)?;
+    // Twice the unit times `0.digits`, by long multiplication from the last
+    // digit: what is carried out of the point is its whole part, and half
+    // of that, rounded up, is the nanoseconds. However many digits there are.
+    let mut carry: i64 = 0;
+    for d in digits.bytes().rev() {
+        carry = (i64::from(d - b'0') * 2 * unit_ns + carry) / 10;
+    }
+    ns.checked_add((carry + 1) / 2)
 }
 
 /// The help of E0135 for an int literal (FE61).
@@ -201,7 +217,13 @@ impl Lexer<'_> {
             self.advance();
             if self.peek() == Some('_') {
                 if !is_digit(self.peek_at(1)) {
-                    self.advance(); // consume so the error text shows it
+                    // The error shows the number as it was written (FE96):
+                    // `1__0` whole, not cut at the first `_`.
+                    while is_ident_part(self.peek())
+                        || (self.peek() == Some('.') && is_digit(self.peek_at(1)))
+                    {
+                        self.advance();
+                    }
                     return false;
                 }
                 self.advance();
@@ -298,25 +320,22 @@ impl Lexer<'_> {
             if rank >= prev_rank {
                 return Err(self.bad_number("E0105", p, start));
             }
-            let Ok(f) = num_text.parse::<f64>() else {
-                return Err(self.bad_number("E0105", p, start));
+            // The part is read as it is written (FE90): the whole digits
+            // times the unit, and the fraction rounded once to a nanosecond.
+            // No float stands between: one would lose nanoseconds from
+            // `600000000001ms` on.
+            let digits = num_text.split('.').nth(1).unwrap_or("");
+            let Some(ns) = part_ns(whole, digits, unit_ns) else {
+                // Well formed and too long: out of range, as an int is (FE71).
+                return Err(self.bad_number("E0135", p, start).with_help(DUR_RANGE));
             };
-            // Round to the nearest nanosecond (4.35h is exactly 15660s, but
-            // the float product lands one ns short) and refuse anything the
-            // i64 duration cannot hold: an out-of-range float to int
-            // conversion must never be relied on.
-            let ns = (f * unit_ns as f64).round();
             // A part that is not zero must not round to 0 ns (FE31).
-            if f != 0.0 && ns == 0.0 {
+            if ns == 0 && num_text.bytes().any(|b| matches!(b, b'1'..=b'9')) {
                 return Err(self.bad_number("E0105", p, start).with_help(
                     "a duration is counted in whole nanoseconds; this part rounds to 0",
                 ));
             }
-            // Well formed and too long: out of range, as an int is (FE71).
-            if ns >= I64_LIMIT || ns > (i64::MAX - total) as f64 {
-                return Err(self.bad_number("E0135", p, start).with_help(DUR_RANGE));
-            }
-            let Some(sum) = total.checked_add(ns as i64) else {
+            let Some(sum) = total.checked_add(ns) else {
                 return Err(self.bad_number("E0135", p, start).with_help(DUR_RANGE));
             };
             total = sum;
@@ -559,6 +578,16 @@ mod tests {
         }
         // a malformed number is underlined whole too
         assert_eq!(lex_src("30abc").unwrap_err().len, 5);
+        // and shown whole (FE96): a doubled `_` does not cut it at the first
+        for src in ["1__0", "1_", "1__0.5", "1_x", "1.5__0", "0x1__f"] {
+            let d = lex_src(src).unwrap_err();
+            assert_eq!(
+                message(&d.code, &d.args),
+                format!("malformed number \"{src}\""),
+                "{src}"
+            );
+            assert_eq!(d.len, src.len(), "{src}");
+        }
     }
 
     #[test]
@@ -600,6 +629,42 @@ mod tests {
     fn duration_rounds_to_nearest_nanosecond() {
         // 4.35h = 15660s exactly; naive float multiplication lands one ns short.
         assert_eq!(one("4.35h").dur, 4 * H + 21 * M);
+    }
+
+    /// A part is read as written, digit by digit, and rounded once to a
+    /// nanosecond: no float stands between the text and the value (FE90).
+    #[test]
+    fn a_duration_part_of_any_size_is_read_exactly() {
+        let cases: [(&str, i64); 9] = [
+            ("600000000001ms", 600_000_000_001 * MS),
+            ("9223372036854ms", 9_223_372_036_854 * MS),
+            ("10000000.000000001s", 10_000_000 * S + 1),
+            ("90000000.123456789s", 90_000_000 * S + 123_456_789),
+            ("2562047h47m16.854775807s", i64::MAX),
+            ("9223372036.854775807s", i64::MAX),
+            // half a nanosecond rounds away from zero, whatever follows
+            ("0.0000005ms", 1),
+            ("0.00000149999999999999999999999999999999999999ms", 1),
+            ("0.00000150000000000000000000000000000000000000ms", 2),
+        ];
+        for (src, want) in cases {
+            let t = one(src);
+            assert_eq!((t.kind, t.dur), (Kind::Duration, want), "{src}");
+        }
+        assert_eq!(lex_src("0.0000004ms").unwrap_err().code, "E0105");
+        assert_eq!(
+            lex_src("0.00000049999999999999999999999999ms")
+                .unwrap_err()
+                .code,
+            "E0105"
+        );
+        for src in [
+            "9223372036.854775808s",
+            "2562047h47m16.8547758075s",
+            "99999999999999999999999999999999999999999999ms",
+        ] {
+            assert_eq!(lex_src(src).unwrap_err().code, "E0135", "{src}");
+        }
     }
 
     #[test]

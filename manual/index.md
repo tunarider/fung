@@ -74,7 +74,7 @@ match logs:
 <h3>엄격함이 우선이다</h3>
 <p>조용히 넘어가는 동작은 에러다. 암묵적 형변환(<code>"5" + 3</code>), 참·거짓 흉내(<code>if []:</code>), 정수 오버플로의 감김, 없는 키를 <code>nil</code>로 읽기, <code>NaN</code>·<code>Inf</code>, 아무도 보지 않고 버려지는 <code>Err</code>는 모두 에러다. PHP의 "문법 에러만 아니면 일단 돈다"는 편안함은 부작용 때문에 버렸다.</p>
 <h3>짧은 축약 문법을 좋아한다</h3>
-<p>자주 쓰는 일에는 짧은 표기가 있다: 에러 처리 <code>!</code> <code>?</code> <code>??</code>, 한 줄 조건 <code>c then a else b</code>, 짧은 함수 <code>fn f(x) = …</code>, 람다 <code>x =&gt; …</code>, 파이프 <code>|&gt;</code>, 맵 축약 <code>{name, port}</code>.</p>
+<p>자주 쓰는 일에는 짧은 표기가 있다: 에러 처리 <code>!</code> <code>?</code>, 기본값 <code>~</code> <code>~!</code>, 한 줄 조건 <code>c then a else b</code>, 짧은 함수 <code>fn f(x) = …</code>, 람다 <code>x =&gt; …</code>, 파이프 <code>|&gt;</code>, 맵 축약 <code>{name, port}</code>.</p>
 <h3>들여쓰기를 강제하지 않는다</h3>
 <p>블록은 <code>:</code>로 열고 <code>;;</code>로 닫는다. 들여쓰기는 의미가 없어서 무엇이든 한 줄로도 쓸 수 있다: <code>if ok: a() else: b() ;;</code>. 모양은 포맷터 <code>fung fmt</code>가 맞춘다.</p>
 <h3>구현 언어는 안에서 쓰고 밖으로 드러내지 않는다</h3>
@@ -140,7 +140,7 @@ cargo install --locked --git https://github.com/tunarider/fung --tag v0.6.0 fung
 import fs
 import path
 
-dir = first(args) ?? fail("usage: biggest.fung <dir> [n]")
+dir = first(args) ~ fail("usage: biggest.fung <dir> [n]")
 n = parse_int(get_arg(1, "5"))!
 
 fn get_arg(i, default) = i < len(args) then args[i] else default

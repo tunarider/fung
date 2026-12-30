@@ -87,7 +87,7 @@ for e in errors:
 ;;</code></pre><pre class="out plain"><code>2 errors in 5 lines
   2026-10-20T09:03:12Z ERROR disk /data is 95% full
   2026-10-20T09:05:00Z ERROR upstream timeout: payments</code></pre></div>
-<p>없는 파일을 읽으면 <code>Err</code>가 온다. <code>!</code>를 붙였다면 거기서 멈추고, 처리하고 싶다면 <code>match</code>나 <code>??</code>를 쓴다(9장).</p>
+<p>없는 파일을 읽으면 <code>Err</code>가 온다. <code>!</code>를 붙였다면 거기서 멈추고, 처리하고 싶다면 <code>match</code>나 <code>~!</code>를 쓴다(9장).</p>
 <div class="run"><pre><code>import fs
 
 match fs.read(&quot;settings.ini&quot;):
@@ -189,19 +189,19 @@ hi ops
 opts = cli.parse(args, bools: [&quot;dry-run&quot;], values: [&quot;dir&quot;, &quot;min&quot;])!
 print(opts)
 
-dir = get(opts.flags, &quot;dir&quot;, &quot;.&quot;)
-min_size = parse_int(get(opts.flags, &quot;min&quot;, &quot;0&quot;))!
-dry_run = get(opts.flags, &quot;dry_run&quot;, false)
+dir = get(opts.flags, &quot;dir&quot;) ~ &quot;.&quot;
+min_size = parse_int(get(opts.flags, &quot;min&quot;) ~ &quot;0&quot;)!
+dry_run = get(opts.flags, &quot;dry_run&quot;) ~ false
 print(dir, min_size, dry_run, opts.rest)</code></pre><pre class="out plain"><code>{flags: {dir: &quot;logs&quot;, min: &quot;100&quot;, dry_run: true}, rest: [&quot;a.log&quot;, &quot;b.log&quot;]}
 logs 100 true [&quot;a.log&quot;, &quot;b.log&quot;]</code></pre></div>
 <p>옵션 값은 늘 문자열이라 숫자가 필요하면 직접 바꾼다. 주지 않았을 수도 있는 옵션은 <code>get</code>으로 기본값을 준다(<code>opts.flags.dir</code>은 옵션이 없으면 런타임 에러다, 9장).</p>
 <h2 id="env">환경 변수</h2>
-<p><strong>환경 변수</strong>(environment variable)는 프로그램을 띄운 쪽(쉘, systemd, 컨테이너)이 넘겨주는 이름-값 쌍이다. <code>env(&quot;이름&quot;)</code>은 값을 문자열로, 없으면 <code>nil</code>을 돌려준다. 그래서 <code>??</code>로 기본값을 붙이는 모양이 흔하다. 전체를 맵으로 받으려면 <code>env_all()</code>을 쓴다.</p>
+<p><strong>환경 변수</strong>(environment variable)는 프로그램을 띄운 쪽(쉘, systemd, 컨테이너)이 넘겨주는 이름-값 쌍이다. <code>env(&quot;이름&quot;)</code>은 값을 문자열로, 없으면 <code>nil</code>을 돌려준다. 그래서 <code>~</code>로 기본값을 붙이는 모양이 흔하다. 전체를 맵으로 받으려면 <code>env_all()</code>을 쓴다.</p>
 <details class="fixture"><summary>실행 방법</summary>
 <pre class="plain shell"><code>APP_ENV=staging fung example.fung</code></pre>
 </details>
-<div class="run"><pre><code>app_env = env(&quot;APP_ENV&quot;) ?? &quot;production&quot;
-port = parse_int(env(&quot;PORT&quot;) ?? &quot;8080&quot;)!
+<div class="run"><pre><code>app_env = env(&quot;APP_ENV&quot;) ~ &quot;production&quot;
+port = parse_int(env(&quot;PORT&quot;) ~ &quot;8080&quot;)!
 print(app_env, port)</code></pre><pre class="out plain"><code>staging 8080</code></pre></div>
 <h2 id="stdin">표준 입력</h2>
 <p>파이프 중간에서 쓰는 스크립트(<code>cat app.log | fung count.fung</code>)는 <strong>표준 입력</strong>(standard input)을 읽는다. <code>read_lines()</code>는 인자 없이 부르면 표준 입력 전체를 줄 리스트로, <code>read_line()</code>은 한 줄을 <code>Ok(줄)</code>로, 끝에 닿으면 <code>Ok(nil)</code>로 준다. 아래 예제는 준비물 <code>in.txt</code>를 표준 입력으로 넣어 돌렸다.</p>
@@ -252,8 +252,8 @@ import fs
 import path
 
 opts = cli.parse(args, values: [&quot;dir&quot;, &quot;min&quot;])!
-dir = get(opts.flags, &quot;dir&quot;, &quot;.&quot;)
-min_size = parse_int(get(opts.flags, &quot;min&quot;, &quot;0&quot;))!
+dir = get(opts.flags, &quot;dir&quot;) ~ &quot;.&quot;
+min_size = parse_int(get(opts.flags, &quot;min&quot;) ~ &quot;0&quot;)!
 
 found = fs.walk(dir)!
   |&gt; filter(p =&gt; path.ext(p) == &quot;.log&quot;)
@@ -320,7 +320,7 @@ print(trim(r.out), r.code)</code></pre><pre class="out plain"><code>hello 0</cod
 <li><code>fs.read</code>·<code>fs.read_lines</code>로 읽고, <code>fs.write</code>·<code>fs.append</code>로 쓴다. 모두 결과값이라 스크립트에서는 <code>!</code>를 붙인다.</li>
 <li><code>fs.list</code>·<code>fs.walk</code>·<code>fs.glob</code>로 파일을 찾고, <code>fs.stat</code>로 크기를 본다. 경로 계산은 <code>path</code>.</li>
 <li><code>exec([프로그램, 인자…])</code>는 쉘 없이 명령을 돌리고 <code>Ok({out, err, code, signal})</code>을 준다. 0이 아닌 종료는 <code>Err({kind: 'exit, …})</code>. 쉘 기능이 필요할 때만 <code>sh</code>.</li>
-<li>인자는 <code>args</code>, 옵션은 <code>cli.parse(args, bools: […], values: […])!</code>, 환경 변수는 <code>env(&quot;이름&quot;) ?? 기본값</code>, 표준 입력은 <code>read_lines()</code>.</li>
+<li>인자는 <code>args</code>, 옵션은 <code>cli.parse(args, bools: […], values: […])!</code>, 환경 변수는 <code>env(&quot;이름&quot;) ~ 기본값</code>, 표준 입력은 <code>read_lines()</code>.</li>
 <li>결과는 <code>print</code>, 경고와 에러는 <code>eprint</code>, 끝내는 코드는 <code>exit(n)</code>.</li>
 </ul>
 <p>함수마다의 자세한 설명은 레퍼런스의 <a href="../reference/modules/fs.html">fs</a>, <a href="../reference/modules/path.html">path</a>, <a href="../reference/modules/cli.html">cli</a>, <a href="../reference/prelude/process.html">프로세스와 환경</a>, <a href="../reference/prelude/io.html">입출력</a>, <a href="../reference/prelude/program.html">에러와 종료</a>에 있다. 명령줄 도구의 종료 코드 표는 <a href="../reference/cli.html#exit-codes">명령줄 도구</a>에 있다. 실무 예는 예제 모음의 <a href="../recipes/find-big-files.html">큰 파일 찾기</a>, <a href="../recipes/exit-codes.html">종료 코드와 stderr</a>를 보라.</p>

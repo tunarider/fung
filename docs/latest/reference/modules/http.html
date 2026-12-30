@@ -139,7 +139,7 @@ print(r.status, r.headers[&quot;content-type&quot;], len(r.body) &gt; 0)</code><
 <pre><code>import http
 import json
 
-token = env(&quot;API_TOKEN&quot;) ?? fail(&quot;API_TOKEN is not set&quot;)
+token = env(&quot;API_TOKEN&quot;) ~ fail(&quot;API_TOKEN is not set&quot;)
 r = http.get(&quot;https://api.example.com/v1/hosts?env=prod&quot;, headers: {&quot;Authorization&quot;: &quot;Bearer ${token}&quot;})!
 if r.status != 200:
   eprint(&quot;HTTP ${r.status}: ${r.body}&quot;)
@@ -219,7 +219,7 @@ print(r.status, json.parse(r.body)!.json)</code></pre>
 import json
 
 fn notify(text):
-  url = env(&quot;WEBHOOK_URL&quot;) ?? fail(&quot;WEBHOOK_URL is not set&quot;)
+  url = env(&quot;WEBHOOK_URL&quot;) ~ fail(&quot;WEBHOOK_URL is not set&quot;)
   r = http.post(url, json.stringify({text}), headers: {&quot;Content-Type&quot;: &quot;application/json&quot;}, timeout: 5s)?
   r.status &lt; 300 then Ok(nil) else Err({kind: 'http, message: &quot;webhook answered ${r.status}&quot;})
 ;;
@@ -350,7 +350,7 @@ fn handle(req):
       Ok(data) =&gt; json_response(200, {received: data, from: get(req.headers, &quot;user-agent&quot;)})
       Err(e)   =&gt; {status: 400, body: &quot;bad json: ${e.message}&quot;}
     ;;
-    (&quot;GET&quot;, &quot;/hello&quot;) =&gt; &quot;hello, ${get(req.query, &quot;name&quot;, &quot;stranger&quot;)}&quot;
+    (&quot;GET&quot;, &quot;/hello&quot;) =&gt; &quot;hello, ${get(req.query, &quot;name&quot;) ~ &quot;stranger&quot;}&quot;
     _                 =&gt; {status: 404, body: &quot;not found: ${req.path}&quot;}
   ;;
 ;;

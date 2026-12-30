@@ -422,14 +422,14 @@ fn _proxies():
   https = _parse_proxy(_env_any("HTTPS_PROXY", "https_proxy"))
   (_, no_text) = _env_any("NO_PROXY", "no_proxy")
   no = http == nil and https == nil then nil else _no_proxy(no_text)
-  {http, https, no, cgi: (_proc.env("REQUEST_METHOD") ?? "") != ""}
+  {http, https, no, cgi: (_proc.env("REQUEST_METHOD") ~ "") != ""}
 ;;
 
 # The upper-case variable when it is set and not empty, else the
 # lower-case one: (its name, its value).
 fn _env_any(upper_name, lower_name):
-  x = _proc.env(upper_name) ?? ""
-  x != "" then (upper_name, x) else (lower_name, _proc.env(lower_name) ?? "")
+  x = _proc.env(upper_name) ~ ""
+  x != "" then (upper_name, x) else (lower_name, _proc.env(lower_name) ~ "")
 ;;
 
 # A proxy variable's URL: nil when it is empty, the URL, or Err(why) when
@@ -646,7 +646,7 @@ fn _parse_cidr(p):
     return nil
   ;;
   # leading zeros are taken; a number too big to read is too big
-  n = _wire_int(n_text) ?? 1000
+  n = _wire_int(n_text) ~! 1000
   v4 = ":" not in addr
   if n > (v4 then 32 else 128):
     return nil
@@ -776,7 +776,7 @@ fn _request_text(method, u, body, hs, via):
   rest = pairs(hs) |> filter(((k, _)) => k not in _not_written) |> map(((k, v)) => "${k}: ${_trim_ows(v)}")
   auth = via == nil then nil else _proxy_auth(via, hs)
   auth_line = auth == nil then [] else ["Proxy-Authorization: ${auth}"]
-  join(start + agent + length + rest + auth_line, "\r\n") + "\r\n\r\n" + (body ?? "")
+  join(start + agent + length + rest + auth_line, "\r\n") + "\r\n\r\n" + (body ~ "")
 ;;
 
 # Headers the request writes itself: Host and User-Agent from the user's
@@ -1695,7 +1695,7 @@ fn _request_head(c, line, budget):
   query = fold(listed, {}, (m, (k, v)) => put(m, k, v))
   # the target's host for an absolute form (RFC 9112 3.2.2: Host is then
   # ignored, LB32), else Host's
-  host = u.host ?? ("host" in h then h["host"][0] else nil)
+  host = u.host ~ ("host" in h then h["host"][0] else nil)
   length = chunked then -1 else max([n, 0])
   Ok({method, target, major, minor, path: u.path, host, query: _sorted(query), query_pairs: listed, headers: _header_map(h), header_lines: fields, h, length, chunked})
 ;;
@@ -1732,7 +1732,7 @@ fn _request_target(method, target):
     return scheme != "" then {path: "", query, host: nil} else nil
   ;;
   (host, rest) = if scheme != "" and starts_with(rest1, "//"):
-    _after_authority(rest1[2..], bare) ?? (nil, nil)
+    _after_authority(rest1[2..], bare) ~ (nil, nil)
   else:
     (nil, rest1)
   ;;

@@ -5,4 +5,4 @@ fn f(v) = match v:
   _ => 2
 ;;
 print(f({a: 1}))
-# expect-error: E0112
+# expect-error: E0110

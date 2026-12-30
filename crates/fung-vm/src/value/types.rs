@@ -15,7 +15,6 @@ pub struct TypeSet {
 const INT: u32 = 1 << 0;
 const FLOAT: u32 = 1 << 1;
 const SYM: u32 = 1 << 5;
-const ALL: u32 = u32::MAX;
 
 /// The kind bit of each type name `type_name` gives (a tag aside).
 fn kind_of_name(name: &str) -> Option<u32> {
@@ -107,7 +106,7 @@ pub fn has_kind(kinds: u32, v: &Value) -> bool {
 }
 
 impl TypeSet {
-    /// `any` takes everything, `num` an int or a float; a name that starts
+    /// `num` takes an int or a float; a name that starts
     /// with an uppercase letter is a tag (01). Any other name matches
     /// nothing, as no value has it.
     pub fn new(alts: &[String]) -> TypeSet {
@@ -118,7 +117,6 @@ impl TypeSet {
         };
         for a in alts {
             match a.as_str() {
-                "any" => t.kinds = ALL,
                 "num" => t.kinds |= INT | FLOAT,
                 name if name.chars().next().is_some_and(char::is_uppercase) => {
                     t.tags.push(intern(name));
@@ -132,7 +130,7 @@ impl TypeSet {
     /// A tag name also takes its symbol (07, T1), `Ok` and `Err` too (D123).
     pub fn matches(&self, v: &Value) -> bool {
         match v {
-            Value::Tag(tag) => self.kinds == ALL || self.tags.contains(&tag.name),
+            Value::Tag(tag) => self.tags.contains(&tag.name),
             Value::Sym(s) => self.kinds & SYM != 0 || self.tags.contains(s),
             _ => self.kinds & kind_of(v) != 0,
         }
@@ -175,7 +173,7 @@ mod tests {
         assert!(matches_type(&err1, Some(&res)));
         assert!(matches_type(&ok_sym, Some(&res)));
         assert!(matches_type(&ok_sym, Some(&t(&["Ok", "sym"]))));
-        assert!(matches_type(&ok1, Some(&t(&["any"]))));
+        assert!(!matches_type(&ok1, Some(&t(&["any"]))));
         let red = intern("Red");
         assert!(matches_type(&Value::Sym(red), Some(&t(&["Red"]))));
         assert!(matches_type(
@@ -189,7 +187,7 @@ mod tests {
     #[test]
     fn type_names_match_the_front_end() {
         for name in fung_front::resolve::BUILTIN_TYPES {
-            let known = kind_of_name(name).is_some() || matches!(*name, "any" | "num");
+            let known = kind_of_name(name).is_some() || *name == "num";
             assert!(known, "{name} has no kind bit");
         }
         for name in ["conn", "listener", "tag", "native"] {

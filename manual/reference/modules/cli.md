@@ -29,7 +29,7 @@ description: fung 모듈 cli — 명령줄 인자를 옵션과 나머지로 나�
 
 :::box choice 왜 이렇게 작은가
 
-`cli`는 도움말 생성, 필수 옵션 검사, 타입 변환을 하지 않는다. 그런 기능은 규칙이 많아 배울 것이 늘고, 스크립트마다 원하는 모양이 다르다. 대신 결과가 평범한 맵과 리스트이므로 `get(flags, "port", "8080")`, `parse_int(...)`, [`parse_dur`](../prelude/convert.html#fn-parse_dur), `match`로 필요한 만큼 직접 쓴다.
+`cli`는 도움말 생성, 필수 옵션 검사, 타입 변환을 하지 않는다. 그런 기능은 규칙이 많아 배울 것이 늘고, 스크립트마다 원하는 모양이 다르다. 대신 결과가 평범한 맵과 리스트이므로 `get(flags, "port") ~ "8080"`, `parse_int(...)`, [`parse_dur`](../prelude/convert.html#fn-parse_dur), `match`로 필요한 만큼 직접 쓴다.
 
 :::
 
@@ -41,7 +41,7 @@ description: fung 모듈 cli — 명령줄 인자를 옵션과 나머지로 나�
 
 `argv`를 앞에서부터 읽으며 [위의 표](#concepts)대로 나눈다. 옵션은 닫힌 집합이다. `bools`에 적은 이름(앞의 `--` 없이)은 값을 받지 않는 스위치, `values`에 적은 이름은 값 하나를 받는 옵션이고, 어디에도 없는 `--이름`은 실패다. 그래서 `--dry-rnu` 같은 오타가 말없이 "진짜로 실행"이 되지 않는다. 이름은 명령줄에 쓴 꼴(`"dry-run"`)로도 결과의 키 꼴(`"dry_run"`)로도 적을 수 있다. `values`의 값은 언제나 **문자열**이므로 숫자나 기간이 필요하면 직접 바꾼다. 스위치는 `--dry-run=false`처럼 `=true`·`=false`로 값을 줄 수 있고, 그 밖의 값은 실패다.
 
-없는 옵션을 `flags.port`로 읽으면 E0508(없는 키)이다. 선택 옵션은 [`get`](../prelude/maps.html#fn-get)의 기본값으로 읽는다(`get(opts.flags, "port", "8080")`). `opts.flags.port ?? "8080"`은 `??`에 닿기 전에 E0508로 멈춘다.
+없는 옵션을 `flags.port`로 읽으면 E0508(없는 키)이다. 선택 옵션은 [`get`](../prelude/maps.html#fn-get)으로 읽고 `~`로 기본값을 준다(`get(opts.flags, "port") ~ "8080"`). `opts.flags.port ~ "8080"`은 `~`에 닿기 전에 E0508로 멈춘다.
 
 #### 매개변수
 
@@ -104,9 +104,9 @@ print(cli.parse(["-v", "web-1"], bools: ["dry-run"]))
 import cli
 
 opts = cli.parse(args, bools: ["verbose"], values: ["retries", "timeout"])!
-retries = parse_int(get(opts.flags, "retries", "3"))!
-wait = parse_dur(get(opts.flags, "timeout", "30s"))!
-verbose = get(opts.flags, "verbose", false)
+retries = parse_int(get(opts.flags, "retries") ~ "3")!
+wait = parse_dur(get(opts.flags, "timeout") ~ "30s")!
+verbose = get(opts.flags, "verbose") ~ false
 print(retries + 1, wait, verbose, opts.rest)
 ```
 

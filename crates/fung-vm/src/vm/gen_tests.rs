@@ -4,7 +4,7 @@
 //! that knows the grammar makes small functions out of the shapes whose
 //! lifetimes and jumps the compiler works hardest on: branches as
 //! statements and as values, `match` with guards, alternatives and list
-//! patterns, `??`, `and`/`or`/`not` conditions, lambdas that capture,
+//! patterns, `~`, `and`/`or`/`not` conditions, lambdas that capture,
 //! reassignment, `return` from inside branches, tail calls and return
 //! types, parameter defaults that bind names of their own (VM48) and
 //! calls that skip, give or name them. Every value that matters is printed on the way (`t(x)`), and a
@@ -104,7 +104,7 @@ enum Expr {
     Then(Box<Expr>, Box<Expr>, Box<Expr>),
     /// A match on an int, and one on a list.
     Match(Box<Expr>, Vec<Arm>),
-    /// `m(a) ?? b`: `m` gives nil for an even number.
+    /// `m(a) ~ b`: `m` gives nil for an even number.
     Coalesce(Box<Expr>, Box<Expr>),
     /// A call: positional arguments, then named ones.
     Call(String, Vec<Expr>, Vec<(String, Expr)>),
@@ -700,7 +700,7 @@ fn show_expr(e: &Expr) -> String {
             }
             s + ";;"
         }
-        Expr::Coalesce(a, b) => format!("(m({}) ?? {})", show_expr(a), show_expr(b)),
+        Expr::Coalesce(a, b) => format!("(m({}) ~ {})", show_expr(a), show_expr(b)),
         Expr::Call(f, args, named) => {
             let mut all: Vec<String> = args.iter().map(show_expr).collect();
             all.extend(named.iter().map(|(k, e)| format!("{k}: {}", show_expr(e))));

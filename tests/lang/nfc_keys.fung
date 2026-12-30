@@ -17,7 +17,7 @@ print({é: 1} == {"é": 1})
 # A shorthand: the key and the variable's name are both NFC.
 café = 5
 k = {café}
-print(k["café"], café, get(k, "café", "none"))
+print(k["café"], café, get(k, "café") ~ "none")
 # expect: 5 5 5
 {café: v} = k
 print(v)

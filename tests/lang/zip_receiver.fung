@@ -32,3 +32,15 @@ print(zip(rx3, rx4), recv(rx3))
 # A range wider than the int range pairs on either side.
 print(zip(-9223372036854775807..9223372036854775807, [1]), zip([1], -9223372036854775807..9223372036854775807))
 # expect: [(-9223372036854775807, 1)] [(1, -9223372036854775807)]
+# A range of any width numbers a receiving end on either side (VA82):
+# the end gives first, and the range is cut to what it gave.
+(tx5, rx5) = channel(8)
+each(["build", "test", "deploy"], x => send(tx5, x)!)
+close(tx5)!
+print(zip(1..=9223372036854775807, rx5))
+# expect: [(1, "build"), (2, "test"), (3, "deploy")]
+(tx6, rx6) = channel(8)
+each(["build", "test"], x => send(tx6, x)!)
+close(tx6)!
+print(zip(rx6, 1..=9223372036854775807))
+# expect: [("build", 1), ("test", 2)]

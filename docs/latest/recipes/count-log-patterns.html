@@ -101,8 +101,8 @@ fn parse(line) = match split(line, &quot; &quot;):
 fn shape(message) = regex.replace(message, `\b\d+\b`, &quot;N&quot;)
 
 opts = cli.parse(args, values: [&quot;top&quot;])!
-pattern = first(opts.rest) ?? &quot;*.log&quot;
-top = parse_int(get(opts.flags, &quot;top&quot;, &quot;3&quot;)) ?? fail(&quot;--top must be a number&quot;)
+pattern = first(opts.rest) ~ &quot;*.log&quot;
+top = parse_int(get(opts.flags, &quot;top&quot;) ~ &quot;3&quot;) ~! fail(&quot;--top must be a number&quot;)
 files = fs.glob(pattern)!
 if len(files) == 0: fail(&quot;no files match ${pattern}&quot;) ;;
 
@@ -112,7 +112,7 @@ logs = files |&gt; map(f =&gt; (f, fs.read_lines(f)! |&gt; map(parse) |&gt; filt
 print(pad_right(&quot;file&quot;, 10), levels |&gt; map(l =&gt; pad_left(l, 6)) |&gt; join(&quot; &quot;))
 for (file, entries) in logs:
   counts = group_by(entries, e =&gt; e.level)
-  cells = levels |&gt; map(l =&gt; pad_left(str(len(get(counts, l, []))), 6))
+  cells = levels |&gt; map(l =&gt; pad_left(str(len(get(counts, l) ~ [])), 6))
   print(pad_right(file, 10), join(cells, &quot; &quot;))
 ;;
 
@@ -145,14 +145,14 @@ top errors:
 <li><code>shape</code>: 정규식 <code>\b\d+\b</code>(단어 하나가 통째로 숫자인 것)를 <code>N</code>으로 바꾼다. 정규식은 백슬래시를 그대로 쓰도록 원시 문자열 <code>`…`</code>에 넣는다.</li>
 <li><code>fs.glob(pattern)!</code>: 쉘이 아니라 fung이 <code>*.log</code>를 펼친다. 그래서 따옴표 없이 <code>fung logcount.fung</code> 하고 불러도, <code>&quot;/var/log/app/*.log&quot;</code>를 인자로 주어도 똑같이 돈다. 맞는 파일이 없으면 빈 리스트이므로 직접 확인한다.</li>
 <li><code>logs</code>: 파일마다 <code>(파일 이름, 항목 리스트)</code> 튜플을 만든다. 파일을 한 번만 읽고 표와 에러 집계가 함께 쓴다.</li>
-<li>표: <code>group_by</code>가 레벨을 키로 하는 맵 <code>{ERROR: [...], INFO: [...]}</code>를 만든다. 한 번도 안 나온 레벨은 키가 없으므로 <code>get(counts, l, [])</code>로 빈 리스트를 기본값으로 준다. <code>pad_left</code>·<code>pad_right</code>로 칸을 맞춘다.</li>
+<li>표: <code>group_by</code>가 레벨을 키로 하는 맵 <code>{ERROR: [...], INFO: [...]}</code>를 만든다. 한 번도 안 나온 레벨은 키가 없으므로 <code>get(counts, l) ~ []</code>로 빈 리스트를 기본값으로 준다. <code>pad_left</code>·<code>pad_right</code>로 칸을 맞춘다.</li>
 <li><code>errors</code>: 모든 파일의 항목을 <code>flatten</code>으로 한 리스트로 펴고, ERROR만 골라, 모양(<code>shape</code>)별로 묶는다. <code>pairs</code>가 맵을 <code>(키, 값)</code> 튜플 리스트로 바꾸고, 람다의 매개변수 자리 패턴 <code>((msg, es))</code>가 튜플을 풀어 받는다. 개수의 음수로 정렬하면 많은 것부터다.</li>
 </ul>
 <div class="box mistake"><b>파일마다 더해 가는 합계</b>
 <p>쉘이나 <code>awk</code>에서는 <code>total += n</code>처럼 반복하면서 합계를 키운다. fung에서는 <code>for</code> 안에서 바깥의 <code>total</code>에 다시 대입하면 E0238이다. 합계는 다 모은 리스트에서 식 하나로 만든다.</p>
 <div class="run"><pre><code>counts = [3, 2, 0]
 total = sum(counts)
-running = fold(counts, [], (acc, n) =&gt; acc + [(last(acc) ?? 0) + n])
+running = fold(counts, [], (acc, n) =&gt; acc + [(last(acc) ~ 0) + n])
 print(total, running)</code></pre><pre class="out plain"><code>5 [3, 5, 5]</code></pre></div>
 <p>중간 합계가 필요하면 위처럼 <code>fold</code>로 리스트를 쌓는다.</p>
 </div>

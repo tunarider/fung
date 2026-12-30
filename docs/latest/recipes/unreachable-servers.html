@@ -100,7 +100,7 @@ fn try_once(host):
 
 fn check(host) = conc.retry(() =&gt; try_once(host), times: 3, delay: 2s)
 
-file = first(args) ?? fail(&quot;usage: reachable.fung hosts.txt&quot;)
+file = first(args) ~ fail(&quot;usage: reachable.fung hosts.txt&quot;)
 hosts = fs.read_lines(file)! |&gt; filter(h =&gt; h != &quot;&quot;)
 down = zip(hosts, conc.pmap(hosts, check, limit: 20))
   |&gt; filter(((_, r)) =&gt; is_err(r))

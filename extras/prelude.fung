@@ -70,13 +70,21 @@ fn _zip_ends(a, b, acc) = match _next(a):
 
 # A side that counts says how many pairs there can be, and a receiving
 # end gives only that many (D105, D119): the rest stays in the channel.
+# The receiving end gives first, whichever side it is on, and the other
+# side is cut to what it gave (VA82): a range of any width beside it is
+# never laid out.
 fn zip(xs: list | range | receiver, ys: list | range | receiver):
   m = _zip_count(xs)
   n = _zip_count(ys)
   if m == nil and n == nil: return _zip_ends(xs, ys, []) ;;
-  left = _zip_take(xs, n == nil or (m != nil and m < n) then m else n)
+  if n == nil:
+    right = _zip_take(ys, m)
+    left = _zip_take(xs, len(right))
+    return map(0..len(right), i => (left[i], right[i]))
+  ;;
+  left = _zip_take(xs, m == nil or n < m then n else m)
   right = _zip_take(ys, len(left))
-  map(0..len(right), i => (left[i], right[i]))
+  map(0..len(left), i => (left[i], right[i]))
 ;;
 
 fn first(xs: list | range | receiver):

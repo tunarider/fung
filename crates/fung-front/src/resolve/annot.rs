@@ -16,12 +16,11 @@ use crate::diag::{Arg, Diag, error};
 use crate::tree::{Head, Node, Param, TypeTerm};
 
 /// The type `lit`'s syntax shows, when the union `types` does not take
-/// it (as `fung-vm`'s `TypeSet::matches`): `any` takes everything, `num`
-/// an int or a float, a tag name the tag's values and its symbol.
+/// it (as `fung-vm`'s `TypeSet::matches`): `num` takes an int or a
+/// float, a tag name the tag's values and its symbol.
 fn refused<'n>(types: &[String], lit: &'n Node) -> Option<&'n str> {
     let t = known_type(lit)?;
     let takes = |a: &str| match a {
-        "any" => true,
         "num" => matches!(t, "int" | "float"),
         _ => a == t || (lit.head == Head::Symbol && lit_str(lit) == a),
     };
@@ -123,9 +122,9 @@ pub(super) fn return_errors(ret: &[TypeTerm], body: &Node, errs: &mut Vec<Diag>)
 /// The literals `n`'s value ends in, a literal written there or at the
 /// end of a branch (D176): the last expression of a block, each branch
 /// of an `if` with `else`, of `then … else` and of `match`, and the right
-/// side of `??`, `and` and `or` (D167). Whether every end is one: a value
-/// that passes through (the left side of `??`) or an end that is no
-/// literal says no.
+/// side of `~`, `~!`, `and` and `or` (D167). Whether every end is one: a
+/// value that passes through (the left side of a default) or an end that
+/// is no literal says no.
 pub(super) fn ends<'n>(n: &'n Node, out: &mut Vec<&'n Node>) -> bool {
     if known_type(n).is_some() {
         out.push(n);
@@ -165,33 +164,14 @@ pub(super) fn ends<'n>(n: &'n Node, out: &mut Vec<&'n Node>) -> bool {
             }
             all
         }
-        // the right side is a branch only when the left can be nil or
-        // an `Err`
+        // the right side of a default is a branch; its left side passes
+        // through
         Head::Coalesce => {
-            if !passes(&n.kids[0]) {
-                ends(&n.kids[1], out);
-            }
+            ends(&n.kids[1], out);
             false
         }
         _ => false,
     }
-}
-
-/// Whether `left ?? …` is always `left`'s own value: every end of
-/// `left` is a literal that is neither nil nor an `Err`, so nothing
-/// reaches the right side (when none of them is an `Ok` either, the
-/// `??` is E0243).
-fn passes(left: &Node) -> bool {
-    // a `??` on the left never has only literal ends (its own left
-    // passes through): not asked, so a chain `a ?? b ?? c` stays linear
-    if left.head == Head::Coalesce {
-        return false;
-    }
-    let mut lits = Vec::new();
-    ends(left, &mut lits)
-        && lits
-            .iter()
-            .all(|l| known_type(l).is_some_and(|t| t != "nil" && t != "Err"))
 }
 
 /// `(bool b)`: the check `and`/`or` put on their right side.

@@ -23,6 +23,8 @@ mod types;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use fung_front::diag::{Arg, Diag, error};
+
 pub use crate::native::file::File;
 pub use crate::native::net::{Conn, Listener};
 use crate::vm::{Atom, Receiver, RtProto, ScopeHandle, Sender, Stop, Task, TaskHandle};
@@ -532,6 +534,25 @@ impl Range {
         i128::from(start) <= i128::from(end) + i128::from(inclusive)
     }
 
+    /// E0522 for ends that are not in order. `..=` says where its line is
+    /// drawn (FE96): `1..=0` is the empty range, so the start being after
+    /// the end is not by itself the error there.
+    #[cold]
+    pub fn backwards(start: i64, end: i64, inclusive: bool) -> Diag {
+        let mut d = error(
+            "E0522",
+            arith::no_pos(),
+            vec![Arg::Int(start), Arg::Int(end)],
+        );
+        if inclusive {
+            let most = i128::from(end) + 1;
+            d.notes.push(format!(
+                "note: `..=` takes the end in, so the start may be {most} at most"
+            ));
+        }
+        d
+    }
+
     /// The first and the last number, `None` for an empty range: what
     /// `==` and the hash compare (D19).
     pub fn ends(&self) -> Option<(i64, i64)> {
@@ -701,7 +722,8 @@ impl Native {
     fn wrong_type(&self, i: usize, v: &Value) -> fung_front::diag::Diag {
         use fung_front::diag::Arg;
         let p = &self.params[i];
-        let types = p.types.unwrap_or("any");
+        // called for a parameter that has types
+        let types = p.types.unwrap_or_default();
         let d = fung_front::diag::error(
             "E0403",
             crate::vm::no_pos(),

@@ -54,7 +54,7 @@ fn row(host):
   match r:
     Ok(Ok(res))         =>
       facts = parse_facts(res.out)
-      [host] + map(columns, c => get(facts, c, "-")) + ["ok"]
+      [host] + map(columns, c => get(facts, c) ~ "-") + ["ok"]
     Ok(Err(e)) | Err(e) => [host] + map(columns, _ => "-") + [why(e)]
   ;;
 ;;
@@ -75,7 +75,7 @@ fn table(grid):
   ;;)
 ;;
 
-file = first(args) ?? fail("usage: inventory.fung hosts.txt")
+file = first(args) ~ fail("usage: inventory.fung hosts.txt")
 hosts = fs.read_lines(file)! |> filter(h => h != "")
 rows = conc.pmap(hosts, row, limit: 10)
 each(table([["host"] + columns + ["status"]] + rows), print)
@@ -98,7 +98,7 @@ old1  4.18.0-553.el8_10.x86_64  2     0.02  -     ok
 
 - `probe`: 원격 서버의 쉘이 돌릴 명령들이다. 원시 문자열 `` `…` ``은 여러 줄을 그대로 담고 `$(…)`나 `$5`를 fung의 보간으로 읽지 않는다(fung의 보간은 `"…"` 안의 `${…}`뿐이다). `ssh host probe`처럼 인자 하나로 넘기면 원격 쉘이 줄마다 실행한다. 한 번의 접속으로 네 항목을 모두 받는다.
 - `parse_facts`: 출력 줄을 `=`로 쪼개 맵에 모은다. `fold`의 람다는 매개변수 자리에서 리스트 패턴 `[k, ...v]`로 키와 나머지를 바로 나눈다. 값에 `=`가 있어도 `join(v, "=")`로 되살린다. 이 함수는 원격 쪽에서 무엇을 더 찍든(로그인 배너 등) `=`가 없는 줄은 버린다.
-- `row`: 서버 하나의 표 한 줄을 문자열 리스트로 만든다. 성공하면 항목마다 `get(facts, c, "-")`로 값을 꺼내 빠진 항목은 `-`로 채우고, 실패하면 항목 칸을 모두 `-`로 채우고 마지막 칸에 이유를 쓴다. 성공과 실패가 같은 모양의 줄이 되므로 표가 깨지지 않는다.
+- `row`: 서버 하나의 표 한 줄을 문자열 리스트로 만든다. 성공하면 항목마다 `get(facts, c) ~ "-"`로 값을 꺼내 빠진 항목은 `-`로 채우고, 실패하면 항목 칸을 모두 `-`로 채우고 마지막 칸에 이유를 쓴다. 성공과 실패가 같은 모양의 줄이 되므로 표가 깨지지 않는다.
 - `why`: `Err` 안의 맵을 모양으로 가른다. `timeout`이 주는 `Err`의 `message`는 `timed out after 20s`뿐이라, 표에 맞는 말로 바꾸려고 먼저 맞춘다. `ssh`가 접속에 실패하면 종료 코드 255와 함께 표준 에러에 이유를 남기므로 `err`를 쓴다.
 - `table`: 열마다 가장 긴 칸의 길이를 구한다. `0..len(grid[0])`은 열 번호 범위이고, 그 위의 `map`이 열마다 `max`를 낸다. 마지막 열은 길이가 들쭉날쭉한 메시지가 오므로 채우지 않아 줄 끝에 공백이 남지 않게 한다. `map`에 여러 문장이 필요하면 람다 대신 익명 함수 `fn(r): … ;;`를 넘긴다.
 - `conc.pmap(hosts, row, limit: 10)`: 10대씩 동시에 묻는다. 결과는 `hosts` 순서 그대로라 표의 줄 순서가 목록 파일과 같다.
@@ -133,7 +133,7 @@ each(table([["host", "kernel", "cpus"], ["web1", facts.kernel, facts.cpus], ["db
 
 ## 응용 {#vary}
 
-- **정렬**: 가장 찬 디스크를 위로 올리려면 `rows |> sort_by(r => -(parse_int(replace(r[4], "%", "")) ?? -1))`처럼 열 값을 숫자로 바꿔 정렬한다. `-` 칸은 `?? -1`로 맨 아래로 보낸다.
+- **정렬**: 가장 찬 디스크를 위로 올리려면 `rows |> sort_by(r => -(parse_int(replace(r[4], "%", "")) ~! -1))`처럼 열 값을 숫자로 바꿔 정렬한다. `-` 칸은 `~! -1`로 맨 아래로 보낸다.
 - **항목 더하기**: `probe`에 `echo mem=$(free -m | awk '/Mem:/ {print $2}')` 줄을 넣고 `columns`에 `"mem"`을 더하면 끝이다. 원격 쪽 출력 형식을 `key=value`로 정해 두었기 때문이다.
 - **CSV나 JSON으로**: 같은 `rows`를 [CSV와 JSON으로 저장하기](save-csv-json.html)의 방법으로 파일에 남기면 스프레드시트나 다른 도구에서 연다.
 - **기준을 넘은 서버만**: `filter(rows, r => …)`로 디스크 90% 이상만 남기거나, 실패한 서버만 알리려면 [실패·무응답 서버만 알리기](unreachable-servers.html).

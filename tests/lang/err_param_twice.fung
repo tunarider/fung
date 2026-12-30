@@ -1,0 +1,4 @@
+# A name is bound once, in a parameter list too (D183).
+fn area(w, w) = w * w
+print(area(2, 3))
+# expect-error: E0238

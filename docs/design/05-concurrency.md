@@ -172,7 +172,7 @@ fn load(id) = scope(fn(s):
   - 취소됨: `Err({kind: 'cancelled})`
   - 시간 초과: `Err({kind: 'timeout})`
   - 이 문서에서 `kind`만 적은 `Err`는 패턴의 모양이다. 실제 맵에는 다른 `Err`처럼 `message`도 있다(2026-10-24): `"cancelled"`, `"timed out after 2s"`(`timeout`에 준 기간), 닫힌 채널은 `"channel closed"`.
-- `await(t)!`, `await(t)?`, `await(t) ?? v` 사용 가능(함수가 무엇을 돌려주든).
+- `await(t)!`, `await(t)?`, `await(t) ~! v` 사용 가능(함수가 무엇을 돌려주든).
 - **읽지 않은 `Err`는 함수의 값으로 본다**(D65 뒤에도 같다): 태스크의 결과는 `Ok(v)`로 저장되지만 E0607은 `v`(함수의 값) 안의 `Err`를 본다. 런타임이 만든 결과
   (죽음은 범위의 실패나 `on_fail`로, 취소는 세지 않음)는 그대로 세지 않는다. `await`로 읽은 `Ok(Err(e))`는 읽은 쪽의 값이라, 버리면 E0606이다.
 - `await`를 두 번 하면 같은 결과를 돌려준다 (결과는 저장된다). 닫힌 태스크 범위의 태스크를 `await`해도 저장된 결과를 준다.

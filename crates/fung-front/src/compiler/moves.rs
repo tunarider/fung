@@ -7,7 +7,7 @@
 //!   gets the only reference can change a map or list in place
 //!   (`Rc::make_mut`) instead of copying it;
 //! - which slots to let go (CLEARLOCAL) once a block's statement is done,
-//!   as a branch starts (an `if`'s, a `??`'s, an `and`'s or `or`'s right
+//!   as a branch starts (an `if`'s, a default's, an `and`'s or `or`'s right
 //!   side, a `match` arm's body once its pattern and guard passed), and
 //!   right after a CLOSURE whose capture was a slot's last read;
 //! - which always-matching `name =>` arms move the subject into the name.
@@ -65,8 +65,8 @@ pub(super) struct Lives {
     pub after: HashMap<u32, Vec<usize>>,
     /// The slots to let go as a branch starts, by the branch's node: an
     /// `if`'s `then` or `else` node (also the right side of `and`/`or`),
-    /// a `??`'s right side, a match arm's body; and for the path on which
-    /// a `??`'s left side's value is kept, the left side. Each is a child
+    /// a default's right side, a match arm's body; and for the path on which
+    /// a default's left side's value is kept, the left side. Each is a child
     /// of its choice in its own place, so no two branches share a key.
     pub entry: HashMap<u32, Vec<usize>>,
     /// The slots to let go right after a CLOSURE, by the `fn` node: its

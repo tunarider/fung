@@ -6,4 +6,4 @@ m = {
     : 1
 }
 print(m)
-# expect-error: E0112
+# expect-error: E0110

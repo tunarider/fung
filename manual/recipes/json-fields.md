@@ -57,16 +57,16 @@ text = match first(opts.rest):
   nil => join(read_lines()!, "\n")
   url => fetch(url)!
 ;;
-items = dig(json.parse(text)!, ["items"]) ?? []
+items = dig(json.parse(text)!, ["items"]) ~ []
 wanted = get(opts.flags, "state")
 
 rows = items
   |> filter(s => wanted == nil or dig(s, ["status", "state"]) == wanted)
   |> map(s => [
     s.name,
-    dig(s, ["status", "state"]) ?? "?",
-    "${dig(s, ["status", "replicas", "ready"]) ?? 0}/${dig(s, ["status", "replicas", "want"]) ?? 0}",
-    dig(s, ["labels", "team"]) ?? "-",
+    dig(s, ["status", "state"]) ~ "?",
+    "${dig(s, ["status", "replicas", "ready"]) ~ 0}/${dig(s, ["status", "replicas", "want"]) ~ 0}",
+    dig(s, ["labels", "team"]) ~ "-",
   ])
 for [name, state, ready, team] in rows:
   print(pad_right(name, 8), pad_right(state, 9), pad_left(ready, 5), " ", team)
@@ -78,8 +78,8 @@ for [name, state, ready, team] in rows:
 ## 줄별 설명 {#how}
 
 - `json.parse(text)!`: JSON 텍스트를 fung 값으로 바꾼다. 객체는 맵, 배열은 리스트, 숫자는 정수나 실수, `null`은 `nil`이 된다. 잘못된 JSON이면 `Err({kind: 'parse, line, col, message})`이고, `!`가 줄과 칸을 알려 주며 멈춘다.
-- `dig`: jq의 `.status.replicas.ready`에 해당한다. 키 리스트를 따라 한 단계씩 들어가다가 중간에 맵이 아닌 것(없는 키의 `nil`, JSON의 `null`)을 만나면 `nil`을 돌려준다. `s.status.replicas.ready`처럼 바로 쓰면 없는 키에서 런타임 에러로 멈추므로, 있을 수도 없을 수도 있는 필드에는 `dig`나 `get(m, k, 기본값)`을 쓴다.
-- `?? "?"`, `?? 0`, `?? "-"`: `dig`가 `nil`이면 기본값을 쓴다. jq의 `//`와 같은 일이다.
+- `dig`: jq의 `.status.replicas.ready`에 해당한다. 키 리스트를 따라 한 단계씩 들어가다가 중간에 맵이 아닌 것(없는 키의 `nil`, JSON의 `null`)을 만나면 `nil`을 돌려준다. `s.status.replicas.ready`처럼 바로 쓰면 없는 키에서 런타임 에러로 멈추므로, 있을 수도 없을 수도 있는 필드에는 `dig`나 `get(m, k) ~ 기본값`을 쓴다.
+- `~ "?"`, `~ 0`, `~ "-"`: `dig`가 `nil`이면 기본값을 쓴다. jq의 `//`와 같은 일이다.
 - `fetch`: `http.get`은 네트워크가 실패하면(이름 조회, 접속, 시간 초과) `Err`를, 서버가 대답하면 상태 코드와 상관없이 `Ok({status, headers, header_lines, body})`를 준다. 그래서 `200`이 아니면 직접 `Err`를 만든다. `?`는 `Err`면 그것을 그대로 호출한 쪽으로 돌려보내고, 바깥의 `fetch(url)!`이 메시지를 찍고 멈춘다. `curl -f`를 잊는 실수가 생기지 않는다.
 - `text = match first(opts.rest): …`: 주소가 없으면(`nil`) 표준 입력 전부를, 있으면 HTTP로 받는다. `match`도 값을 돌려주는 식이라 결과를 바로 대입한다.
 - `map(s => [ … ])`: 서비스 하나를 문자열 네 칸의 리스트로 만든다. 괄호 안에서는 줄을 바꿔 써도 된다. 문자열 보간 `"${…}/${…}"` 안에는 어떤 식이든 쓸 수 있다.
@@ -101,8 +101,8 @@ print(svc.state == 'running)
 
 ## 응용 {#vary}
 
-- **인증 헤더**: `http.get(url, headers: {authorization: "Bearer ${env("API_TOKEN") ?? fail("API_TOKEN is not set")}"})`. 토큰은 스크립트에 쓰지 않고 환경 변수로 받는다.
-- **kubectl 출력**: `kubectl get pods -o json | fung pods.fung`도 같은 방식이다. `dig(p, ["status", "phase"])`, 컨테이너별 재시작 횟수는 `(dig(p, ["status", "containerStatuses"]) ?? []) |> map(c => c.restartCount) |> sum`.
+- **인증 헤더**: `http.get(url, headers: {authorization: "Bearer ${env("API_TOKEN") ~ fail("API_TOKEN is not set")}"})`. 토큰은 스크립트에 쓰지 않고 환경 변수로 받는다.
+- **kubectl 출력**: `kubectl get pods -o json | fung pods.fung`도 같은 방식이다. `dig(p, ["status", "phase"])`, 컨테이너별 재시작 횟수는 `(dig(p, ["status", "containerStatuses"]) ~ []) |> map(c => c.restartCount) |> sum`.
 - **JSON으로 다시 내보내기**: 골라낸 것을 다음 도구에 넘기려면 `print(json.stringify(rows))`. 들여쓰기는 `json.stringify(v, indent: 2)`. [CSV와 JSON으로 저장하기](save-csv-json.html).
 - **여러 페이지**: 응답의 `next`가 다음 주소를 가리키면 [페이지 넘기며 모두 받기](pagination.html)처럼 끝까지 따라간다.
 - **여러 API 동시에**: 지역마다 API가 따로 있으면 `conc.pmap(urls, fetch)`로 한 번에 받는다.

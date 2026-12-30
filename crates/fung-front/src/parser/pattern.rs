@@ -1,6 +1,6 @@
 //! Patterns, `match` and `for`.
 
-use super::{MAX_DEPTH, PResult, Parser, describe, err, s, tag_as_name};
+use super::{MAX_DEPTH, PResult, Parser, describe, err, s, tag_as_name, wanted};
 use crate::diag::Arg;
 use crate::lexer::{Kind, Token};
 use crate::source::Pos;
@@ -57,10 +57,10 @@ impl Parser<'_> {
             return Err(super::tag_as_name(t));
         }
         if !ok {
-            return Err(err(
-                "E0112",
+            return Err(wanted(
                 t.pos,
-                vec![s("a name or a destructuring pattern"), s(describe(t))],
+                "a name or a destructuring pattern",
+                &describe(t),
             ));
         }
         self.pat_term()
@@ -206,16 +206,12 @@ impl Parser<'_> {
         self.gap();
         if !self.at(Kind::Comma) {
             let p = self.peek();
-            return Err(err(
-                "E0112",
-                p.pos,
-                vec![
-                    s(
-                        "`,` in a tuple pattern (a parenthesized pattern is not a pattern; write `(p,)` for a one-item tuple)",
-                    ),
-                    s(describe(p)),
-                ],
-            ));
+            let mut e = wanted(p.pos, "`,` in a tuple pattern", &describe(p));
+            e.help = Some(
+                "a parenthesized pattern is not a pattern; write `(p,)` for a one-item tuple"
+                    .into(),
+            );
+            return Err(e);
         }
         self.next();
         self.gap();
@@ -255,7 +251,7 @@ impl Parser<'_> {
             rest.pos = name.pos;
             // `..._` would be a second way to write `...` (D93).
             if name.text == "_" {
-                let mut e = err("E0112", name.pos, vec![s("a name after `...`"), s("`_`")]);
+                let mut e = wanted(name.pos, "a name after `...`", "`_`");
                 e.help = Some("a rest that is not named is written `...` alone".into());
                 return Err(e);
             }
@@ -293,7 +289,7 @@ impl Parser<'_> {
                     None => return Err(err("E0122", p.pos, vec![s("a map pattern's key")])),
                 }
             } else {
-                return Err(err("E0112", p.pos, vec![s("a map key"), s(describe(p))]));
+                return Err(wanted(p.pos, "a map key", &describe(p)));
             };
             let bytes = match &text {
                 Ok(k) => k.as_bytes(),
@@ -318,7 +314,7 @@ impl Parser<'_> {
                 return Err(tag_as_name(key));
             } else if key.kind == Kind::Name && shorthand && key.text == "_" {
                 // `{_}` would bind nothing and match the key "_" (FE79).
-                let mut e = err("E0112", key.pos, vec![s("a name to bind"), s("`_`")]);
+                let mut e = wanted(key.pos, "a name to bind", "`_`");
                 e.help =
                     Some("`{_}` binds nothing; write `{key: _}`, or `{...}` for any map".into());
                 return Err(e);
@@ -454,7 +450,7 @@ impl Parser<'_> {
         self.skip_seps();
         if self.at(Kind::DoubleSemi) {
             let p = self.peek();
-            return Err(err("E0112", p.pos, vec![s("a match arm"), s(describe(p))]));
+            return Err(wanted(p.pos, "a match arm", &describe(p)));
         }
         if self.at(Kind::Eof) {
             return Err(self.unclosed("match", open));

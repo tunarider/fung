@@ -1,0 +1,6 @@
+# `~!` takes a result, as `!` and `?` do (D184): a left side that ends
+# in a literal that is none is an error before the program runs (D176).
+fn level(debug) = (debug then "debug" else "info") ~! "warn"
+print("ran")
+print(level(true))
+# expect-error: E0605

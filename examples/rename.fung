@@ -19,5 +19,5 @@ fn rename_all(folder, dry):
 ;;
 
 opts = cli.parse(args, bools: ["dry-run"])!
-dir = first(opts.rest) ?? fail("usage: rename.fung <dir> [--dry-run]")
-rename_all(dir, get(opts.flags, "dry_run", false))
+dir = first(opts.rest) ~ fail("usage: rename.fung <dir> [--dry-run]")
+rename_all(dir, get(opts.flags, "dry_run") ~ false)

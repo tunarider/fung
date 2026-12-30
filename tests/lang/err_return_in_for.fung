@@ -2,4 +2,4 @@ fn f(xs):
   for x in xs: return x ;;
   nil
 ;;
-# expect-error: E0237
+# expect-error: E0211

@@ -86,7 +86,7 @@
 <p>변환 함수는 두 무리로 나뉜다.</p>
 <ul>
 <li><code>int</code>·<code>float</code>·<code>str</code>·<code>sym</code>: 값의 꼴을 바꾼다. <code>int</code>·<code>float</code>는 수 사이(<code>int(3.9)</code>, <code>float(2)</code>)만, <code>str</code>은 어떤 값이든 글로, <code>sym</code>은 이름 모양의 글을 심볼로. 바꿀 수 없으면 <strong>런타임 에러</strong>(E0513)로 프로그램을 멈춘다.</li>
-<li><code>parse_int</code>·<code>parse_float</code>·<code>parse_dur</code>: 글에서 수와 기간을 <strong>읽는다</strong>. 글은 틀릴 수 있으므로 실패를 <strong>값</strong>으로 돌려준다(<code>Ok</code>/<code>Err</code>). 틀렸다면 코드가 틀린 자리면 <code>!</code>로 멈추고(<code>parse_int(s)!</code>), 사용자 입력처럼 틀릴 수 있으면 <code>?</code>·<code>??</code>·<code>match</code>로 다룬다(<a href="results.html">결과값</a>).</li>
+<li><code>parse_int</code>·<code>parse_float</code>·<code>parse_dur</code>: 글에서 수와 기간을 <strong>읽는다</strong>. 글은 틀릴 수 있으므로 실패를 <strong>값</strong>으로 돌려준다(<code>Ok</code>/<code>Err</code>). 틀렸다면 코드가 틀린 자리면 <code>!</code>로 멈추고(<code>parse_int(s)!</code>), 사용자 입력처럼 틀릴 수 있으면 <code>?</code>·<code>~!</code>·<code>match</code>로 다룬다(<a href="results.html">결과값</a>).</li>
 </ul>
 <h2 id="functions">함수</h2>
 <section class="entry" id="fn-type_of">
@@ -327,9 +327,9 @@ Err({kind: 'parse, message: &quot;not an integer: \&quot; 1\&quot;&quot;})</code
 <p><strong>틀릴 리 없는 글: <code>!</code>로 꺼내기</strong></p>
 <div class="run"><pre><code>print(parse_int(&quot;0o755&quot;)! + 1, parse_int(trim(&quot; 4\n&quot;))!)</code></pre><pre class="out plain"><code>494 4</code></pre></div>
 <p><strong>기본값으로 물러나기</strong></p>
-<div class="run"><pre><code>port = parse_int(env(&quot;PORT&quot;) ?? &quot;&quot;) ?? 8080
+<div class="run"><pre><code>port = parse_int(env(&quot;PORT&quot;) ~ &quot;&quot;) ~! 8080
 print(port)</code></pre><pre class="out plain"><code>8080</code></pre></div>
-<p><code>PORT</code>가 없거나 수가 아니면 <code>8080</code>이다. <code>??</code>는 모든 <code>Err</code>를 기본값으로 바꾼다.</p>
+<p><code>PORT</code>가 없거나 수가 아니면 <code>8080</code>이다. <code>~</code>가 없는 변수를 빈 글로 바꾸고, <code>~!</code>가 모든 <code>Err</code>를 기본값으로 바꾼다.</p>
 <p><strong>여러 개를 한 번에: 하나라도 틀리면 Err</strong></p>
 <div class="run"><pre><code>print([&quot;1&quot;, &quot;2&quot;, &quot;3&quot;] |&gt; try_map(parse_int))
 print([&quot;1&quot;, &quot;two&quot;, &quot;3&quot;] |&gt; try_map(parse_int))</code></pre><pre class="out plain"><code>Ok([1, 2, 3])

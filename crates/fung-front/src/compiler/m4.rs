@@ -1,4 +1,4 @@
-//! Collections, `!` `?` `??`, and `match`.
+//! Collections, `!` `?` `~` `~!`, and `match`.
 
 use super::{Compiler, lit_str, str_const};
 use crate::bytecode::Op;
@@ -103,14 +103,20 @@ impl Compiler<'_> {
         Ok(())
     }
 
-    /// Compiles `a ?? b`: COALESCE goes on with a's value (an Ok's
-    /// payload) past b, and falls into b when a is nil or Err, so the
-    /// common path takes no other jump (VM26). Each path lets go of what
+    /// Compiles `a ~ b` and `a ~! b`: COALESCE (UNWRAPOR for `~!`) goes
+    /// on with a's value (for `~!` an Ok's payload) past b, and falls
+    /// into b when a is nil (for `~!` an Err), so the common path takes
+    /// no other jump (VM26). Each path lets go of what
     /// only the other reads as it starts (VM19); when a's path has some
     /// to let go of, they come after b, which jumps over them.
     pub(super) fn coalesce(&mut self, n: &Node, tail: bool) -> Result<(), Diag> {
         self.expr(&n.kids[0], false)?;
-        let to_left = self.proto.emit(Op::Coalesce, 0, n.pos);
+        let op = if lit_str(n) == "~!" {
+            Op::UnwrapOr
+        } else {
+            Op::Coalesce
+        };
+        let to_left = self.proto.emit(op, 0, n.pos);
         self.enter(&n.kids[1]);
         self.expr(&n.kids[1], tail)?;
         let left_clears = self

@@ -1,0 +1,9 @@
+# A call that leaves a parameter out gives it the default, which the
+# source shows as it shows an argument (FE91): `sorted_on(names)` only
+# computes, as `sorted_on(names, x => x)` does.
+fn sorted_on(xs, key = x => x) = sort_by(xs, key)
+
+names = ["b", "a"]
+sorted_on(names)
+# expect-error: E0234
+print(names)

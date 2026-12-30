@@ -98,13 +98,13 @@ fn update(line, changes):
   m = regex.find(line, setting)
   if m == nil: return line ;;
   [indent, key, sep, was] = m.groups
-  now = get(changes, key, was)
+  now = get(changes, key) ~ was
   if now != was: eprint(&quot;${key}: ${was} -&gt; ${now}&quot;) ;;
   indent + key + sep + now
 ;;
 
 opts = cli.parse(args, bools: [&quot;print&quot;])!
-file = first(opts.rest) ?? fail(&quot;usage: setconf.fung &lt;file&gt; KEY=VALUE... [--print]&quot;)
+file = first(opts.rest) ~ fail(&quot;usage: setconf.fung &lt;file&gt; KEY=VALUE... [--print]&quot;)
 wanted = drop(opts.rest, 1) |&gt; map(pair) |&gt; fold({}, (m, (k, v)) =&gt; put(m, k, v))
 
 old = fs.read_lines(file)!
@@ -113,7 +113,7 @@ added = keys(wanted) |&gt; filter(k =&gt; k not in existing) |&gt; map(k =&gt; &
 result = (old |&gt; map(l =&gt; update(l, wanted))) + added
 each(added, l =&gt; eprint(&quot;added:&quot;, l))
 
-if get(opts.flags, &quot;print&quot;, false):
+if get(opts.flags, &quot;print&quot;) ~ false:
   print(join(result, &quot;\n&quot;))
 else:
   # fs.write replaces the file in one step: never half a config

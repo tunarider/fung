@@ -44,7 +44,7 @@
 ==== case 20
 -- src: parse(s) ?
 ==== case 21
--- src: x ?? y
+-- src: x ~ y
 ==== case 22
 -- src: xs|>map(f)|>sum
 ==== case 23
@@ -205,7 +205,7 @@
 | or c
 ==== case 66
 -- src
-| v = f(x) ?? 1
+| v = f(x) ~ 1
 ==== case 67
 -- src
 | fn f():
@@ -340,7 +340,7 @@
 ==== case 94
 -- src
 | fn g():
-|   v = f(x) ??
+|   v = f(x) ~!
 |   d
 |   v
 | ;;

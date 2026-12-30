@@ -44,7 +44,7 @@ lambda      = ( NAME | "_" | "(" [ lparam { "," lparam } [ "," ] ] ")" ) "=>" br
                                                     (* 본문의 return·?는 그 람다에서 돌아온다 *)
 lparam      = destructure .                         (* fn의 매개변수와 같은 패턴, 기본값·타입·...rest 없음 *)
 then_expr   = or_expr [ "then" branch "else" branch ] .  (* else는 필수, 오른쪽 결합 *)
-branch      = return | expr .                       (* 필요할 때만 평가하는 자리: 절, then … else의 가지, ??·and·or의 오른쪽 *)
+branch      = return | expr .                       (* 필요할 때만 평가하는 자리: 절, then … else의 가지, ~·~!·and·or의 오른쪽 *)
 return      = "return" [ expr ] .                   (* 문장과 가지의 끝에만, 다른 자리는 E0132. 모든 가지가 return으로 끝나는
                                                        if·match·then … else도 같다. 괄호는 자리를 바꾸지 않는다 *)
 or_expr     = and_expr { "or" ( return | and_expr ) } .
@@ -53,8 +53,8 @@ not_expr    = "not" not_expr | cmp_expr .
 cmp_expr    = pipe_expr [ cmp_op pipe_expr ] .      (* 연쇄 없음 *)
 cmp_op      = "==" | "!=" | "<" | ">" | "<=" | ">=" | "in" | "not" "in" .
 pipe_expr   = coalesce { "|>" coalesce } .          (* 괄호 없는 호출 모양(f(…), Tag(…))만 값을 맨 앞 인자로 받는다.
-                                                       괄호 없는 ??가 |>의 피연산자면 E0127 *)
-coalesce    = range { "??" ( return | range ) } .
+                                                       괄호 없는 ~·~!가 |>의 피연산자면 E0127 *)
+coalesce    = range { ( "~" | "~!" ) ( return | range ) } .   (* 기본값: ~는 nil, ~!는 Err. 한 층, 왼쪽 결합 *)
 range       = add [ ( ".." | "..=" ) add ] .        (* 범위는 범위의 피연산자가 아니다: E0118 *)
 add         = mul { ( "+" | "-" ) mul } .
 mul         = unary { ( "*" | "/" | "//" | "%" ) unary } .
@@ -72,7 +72,7 @@ spread      = "..." expr .                          (* 리스트·범위를 위�
 named       = NAME ":" ( expr | "_" ) .             (* 이름 붙인 인자, _는 부분 적용 자리. 태그의 값에는 없다: E0121 *)
 index       = "[" ( expr | [ add ] ".." [ add ] | [ add ] "..=" add ) "]" .
                                                     (* `[` 바로 안의 `..`·`..=`만 슬라이스, 두 끝은 range의 피연산자 층.
-                                                       끝의 맨 위가 ??·|>·비교·in·not·and·or·then이면 E0125: xs[(a ?? 0)..].
+                                                       끝의 맨 위가 ~·~!·|>·비교·in·not·and·or·then이면 E0125: xs[(a ~ 0)..].
                                                        괄호 친 범위, if 조건·match 대상·for 순회 대상·then 가지의 범위는 범위 값 *)
 
 primary     = INT | FLOAT | STRING | RAW_STRING | DURATION | SYMBOL
@@ -98,11 +98,11 @@ pat_term    = "_" | NAME | [ "-" ] ( INT | FLOAT | DURATION ) | PLAIN_STRING | S
             | "(" ")" | "(" pattern "," [ pattern { "," pattern } [ "," ] ] ")"
             | "[" [ pat_item { "," pat_item } [ "," ] ] "]"
             | "{" [ map_item { "," map_item } [ "," ] ] "}" .
-pat_item    = pattern | "..." [ NAME ] .             (* ...는 맨 끝에만, 이름 없는 나머지는 ... 하나(..._는 E0112) *)
-map_item    = pat_entry | "..." [ NAME ] .           (* ...가 없으면 키가 정확히 적은 것뿐인 맵; ...는 맨 끝에만, ..._는 E0112 *)
-pat_entry   = ( key_name | PLAIN_STRING ) ":" pattern | NAME .   (* {line, col}; 대문자 축약은 E0225, `{_}`는 E0112 *)
+pat_item    = pattern | "..." [ NAME ] .             (* ...는 맨 끝에만, 이름 없는 나머지는 ... 하나(..._는 E0110) *)
+map_item    = pat_entry | "..." [ NAME ] .           (* ...가 없으면 키가 정확히 적은 것뿐인 맵; ...는 맨 끝에만, ..._는 E0110 *)
+pat_entry   = ( key_name | PLAIN_STRING ) ":" pattern | NAME .   (* {line, col}; 대문자 축약은 E0225, `{_}`는 E0110 *)
 
-destructure = d_term { "|" d_term } .               (* 대입·for·매개변수의 패턴: 맨 바깥에 리터럴 없음(E0112), 맨 태그는 E0225 *)
+destructure = d_term { "|" d_term } .               (* 대입·for·매개변수의 패턴: 맨 바깥에 리터럴 없음(E0110), 맨 태그는 E0225 *)
 d_term      = "_" | NAME | TAG "(" pattern { "," pattern } [ "," ] ")"
             | "(" ")" | "(" pattern "," [ pattern { "," pattern } [ "," ] ] ")"
             | "[" [ pat_item { "," pat_item } [ "," ] ] "]"

@@ -117,11 +117,11 @@ true false</code></pre></div>
 <h2 id="nil">nil: 없음</h2>
 <p><code>nil</code>은 "값이 없음"을 나타내는 값이다. 빈 목록의 첫 원소처럼, 답이 없는 것이 정상인 경우에 돌아온다.</p>
 <div class="run"><pre><code>print(first([&quot;web-1&quot;, &quot;web-2&quot;]), first([]))</code></pre><pre class="out plain"><code>web-1 nil</code></pre></div>
-<p><code>nil</code>로 할 수 있는 일은 적다. <code>==</code>로 비교하기, 찍기, 그리고 <code>??</code>로 기본값 바꾸기 정도다. <code>a ?? b</code>는 <code>a</code>가 <code>nil</code>이면 <code>b</code>, 아니면 <code>a</code>다. 그 밖의 연산, 예를 들어 <code>nil + 1</code>은 에러다. "없는 값"이 조용히 <code>0</code>처럼 계산되어 퍼지지 않게 하기 위해서다.</p>
+<p><code>nil</code>로 할 수 있는 일은 적다. <code>==</code>로 비교하기, 찍기, 그리고 <code>~</code>로 기본값 바꾸기 정도다. <code>a ~ b</code>는 <code>a</code>가 <code>nil</code>이면 <code>b</code>, 아니면 <code>a</code>다. 그 밖의 연산, 예를 들어 <code>nil + 1</code>은 에러다. "없는 값"이 조용히 <code>0</code>처럼 계산되어 퍼지지 않게 하기 위해서다.</p>
 <div class="run"><pre><code>port = nil
 given = first([3000])
-print(port == nil, port ?? 8080)
-print(given ?? 8080)</code></pre><pre class="out plain"><code>true 8080
+print(port == nil, port ~ 8080)
+print(given ~ 8080)</code></pre><pre class="out plain"><code>true 8080
 3000</code></pre></div>
 <h2 id="symbols">심볼</h2>
 <p><strong>심볼</strong>(<code>sym</code>)은 <code>'ok</code>, <code>'degraded</code>, <code>'not_found</code>처럼 <code>'</code> 뒤에 이름을 쓴 값이다. 이름 자체만 뜻이 있는 값으로, 몇 가지 정해진 상태 가운데 하나를 나타낼 때 쓴다. 미리 선언할 필요 없이 바로 쓴다.</p>
@@ -211,7 +211,7 @@ for f in files:
   |
   note: `count` is a top-level name bound on line 2
  help: a name is bound once, and a block cannot bind an outer one again; build the value with an expression instead, e.g. `x = if … ;;` or `fold`</code></pre></div>
-<p>블록 안에서 새로 만든 이름도 블록 밖으로 나오지 않는다(E0206). 대신 fung의 블록은 <strong>값을 낸다</strong>. 블록의 마지막 식이 그 블록의 값이다. 그래서 "블록 안에서 변수를 고친다" 대신 "블록이 낸 값을 대입한다"라고 쓴다. 위의 개수는 그냥 <code>len(files)</code>이고, 더 복잡한 계산은 4장의 <code>if</code> 식과 <code>fold</code>로 쓴다.</p>
+<p>블록 안에서 새로 만든 이름도 블록 밖으로 나오지 않는다(밖에서 읽으면 없는 이름이라 E0204). 대신 fung의 블록은 <strong>값을 낸다</strong>. 블록의 마지막 식이 그 블록의 값이다. 그래서 "블록 안에서 변수를 고친다" 대신 "블록이 낸 값을 대입한다"라고 쓴다. 위의 개수는 그냥 <code>len(files)</code>이고, 더 복잡한 계산은 4장의 <code>if</code> 식과 <code>fold</code>로 쓴다.</p>
 <div class="run"><pre><code>files = [&quot;a.log&quot;, &quot;b.log&quot;]
 count = len(files)
 usage = 91
@@ -262,7 +262,7 @@ print(a, b, c, d)</code></pre><pre class="out plain"><code>[1, 2] [1, 2] [1, 2, 
 <li>값마다 타입이 있다: <code>int</code>, <code>float</code>, <code>str</code>, <code>bool</code>, <code>nil</code>, <code>sym</code>, <code>dur</code> (그리고 7장의 리스트·맵·튜플).</li>
 <li><code>/</code>는 실수, <code>//</code>는 정수 나눗셈, <code>%</code>는 나머지. 0 나누기와 정수 넘침은 에러다.</li>
 <li>fung은 타입을 저절로 바꾸지 않는다. 글은 <code>parse_int(s)!</code>·<code>parse_float(s)!</code>로 수로 읽고, 수 사이는 <code>int</code>·<code>float</code>, 글로는 <code>str</code>로 바꾼다.</li>
-<li><code>nil</code>은 "없음"이고, <code>??</code>로 기본값을 준다.</li>
+<li><code>nil</code>은 "없음"이고, <code>~</code>로 기본값을 준다.</li>
 <li>이름은 소문자로 시작하고, 쓰기 전에 대입한다. 이름은 어디서나 한 번만 붙고(E0238), 최상위의 이름은 모두 상수다.</li>
 <li>값은 바뀌지 않는다. 대입은 값에 이름표를 한 번 붙일 뿐이고, 바뀐 값에는 새 이름을 붙인다.</li>
 <li>블록 안에서는 바깥 이름에 대입할 수 없다(E0238). 블록이 낸 값을 대입한다.</li>

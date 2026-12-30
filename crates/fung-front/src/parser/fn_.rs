@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::{MAX_DEPTH, PResult, Parser, describe, err, s};
+use super::{MAX_DEPTH, PResult, Parser, describe, err, s, wanted};
 use crate::lexer::{Kind, Token};
 use crate::source::Pos;
 use crate::tree::{FnInfo, Head, Lit, Node, Param, TypeTerm};
@@ -16,6 +16,7 @@ fn param(name: String, pos: Pos) -> Param {
         has_default: false,
         rest: false,
         pattern: None,
+        shape: None,
     }
 }
 
@@ -27,22 +28,28 @@ fn pattern_param(pat: Node) -> Param {
     }
 }
 
-/// E0119 when `name` is already bound by an earlier parameter, plain or
-/// inside a pattern (03); a pattern binding a name twice by itself is the
-/// resolver's E0221.
+/// E0238 when `name` is already bound by an earlier parameter, plain or
+/// inside a pattern (03): a name is bound once, in a parameter list as
+/// anywhere (D183; E0119 said so for parameters). A pattern binding a
+/// name twice by itself is the resolver's, the same number.
 fn note_param(seen: &mut HashSet<String>, name: &str, pos: Pos) -> PResult<()> {
     if !seen.insert(name.to_string()) {
         let n = name.chars().count();
-        return Err(Box::new(
-            crate::diag::error("E0119", pos, vec![s(name)]).span(n),
+        let mut e = crate::diag::error("E0238", pos, vec![s(name)])
+            .span(n)
+            .with_help("give each parameter a name of its own");
+        e.notes.push(format!(
+            "note: `{name}` is already a parameter of this function"
         ));
+        return Err(Box::new(e));
     }
     Ok(())
 }
 
 /// Records every name a pattern parameter binds (`note_param`).
 fn note_pattern(seen: &mut HashSet<String>, pat: &Node) -> PResult<()> {
-    // each name once: a pattern binding a name twice by itself is E0221
+    // each name once: a pattern binding a name twice by itself is the
+    // resolver's error
     let mut names: Vec<(String, Pos)> = Vec::new();
     let mut own: HashSet<String> = HashSet::new();
     pat.bound_names(&mut |name, pos| {
@@ -158,11 +165,7 @@ impl<'a> Parser<'a> {
         while !self.at(Kind::RParen) {
             if let Some(r) = rest_name {
                 let t = self.peek();
-                let mut e = err(
-                    "E0112",
-                    t.pos,
-                    vec![s("`)` after the rest parameter"), s(describe(t))],
-                );
+                let mut e = wanted(t.pos, "`)` after the rest parameter", &describe(t));
                 e.help = Some(format!(
                     "the rest parameter `...{r}` takes the surplus arguments, so it comes last"
                 ));
@@ -360,7 +363,8 @@ impl<'a> Parser<'a> {
                 continue;
             }
             if !self.at(Kind::RParen) {
-                return Err(self.list_end(open, Kind::RParen));
+                let help = crate::habits::LAMBDA_DEFAULT;
+                return Err(self.list_end_at(open, Kind::RParen, help));
             }
         }
         Ok(())

@@ -143,7 +143,7 @@ params:   s
 0005  3:21  TAILCALL     1 0    ; 1 positional, 0 named
 
 == &lt;lambda&gt; ==
-0000  3:37  LOADGLOBAL   0
+0000  3:37  LOADGLOBAL   0    ; double
 0001  3:44  CONST        0    ; 21
 0002  3:43  TAILCALL     1 0    ; 1 positional, 0 named</code></pre></div>
 <p><code>spawn</code>이 하는 일은 운영체제 스레드를 만드는 것이 아니다. <strong><code>Fiber</code>라는 구조체 하나</strong>를 만들어 대기열에 넣을 뿐이다(<code>crates/fung-vm/src/vm.rs</code>). <code>Fiber</code>에는 태스크가 이어 가는 데 필요한 모든 것이 들어 있다.</p>

@@ -30,6 +30,9 @@ fn pattern_names(n: &Node) -> Vec<String> {
     names
 }
 
+/// E0238's help for a name bound twice in one pattern.
+const PATTERN_HELP: &str = "give each position a name of its own; in a `match`, a guard compares two positions: `[a, b] when a == b`";
+
 impl Resolver<'_> {
     /// Always binds a new name in the current block (or reuses the block's
     /// own non-constant binding of that name).
@@ -49,7 +52,7 @@ impl Resolver<'_> {
     /// Rewrites the names of a pattern into `(local n)`/`(global n)`
     /// references. Alternatives must bind the same names (03, E0216); the
     /// first alternative binds and the others reuse its slots. A name bound
-    /// twice in one pattern is E0221 (03).
+    /// twice in one pattern is bound twice (03, E0238; D183).
     pub(super) fn bind_pattern(&mut self, n: &Node, mode: Mode) -> Node {
         let outer = std::mem::take(&mut self.pattern_bound);
         let out = self.bind_pat(n, mode, &mut HashSet::new());
@@ -65,7 +68,10 @@ impl Resolver<'_> {
                 }
                 let name = lit_str(n);
                 if !seen.insert(name.to_string()) {
-                    self.errs.push(name_error("E0221", n.pos, name));
+                    let mut e = name_error("E0238", n.pos, name).with_help(PATTERN_HELP);
+                    e.notes
+                        .push(format!("note: `{name}` is already bound in this pattern"));
+                    self.errs.push(e);
                     return n.clone();
                 }
                 // A later alternative binds the name an earlier one did:
@@ -212,9 +218,10 @@ impl Resolver<'_> {
     /// alternative written again, or one whose every value an earlier one
     /// matches.
     fn dead_alternatives(&mut self, alt: &Node) {
-        // Under a guard each alternative is tried with the guard, so an
-        // earlier one covers nothing (a guarded pattern never covers).
-        if self.guarded {
+        // Under a guard, alternatives that bind names are tried one by
+        // one with the guard (D131), so an earlier one covers nothing.
+        // Those that bind none are matched once, guard or not (D189).
+        if self.guarded && !pattern_names(&alt.kids[0]).is_empty() {
             return;
         }
         let mut seen = Seen::default();
@@ -241,7 +248,8 @@ impl Resolver<'_> {
     /// line (D51), so does any other. An arm after one that matches
     /// everything is reported there instead (`unreachable_after`). An arm
     /// of alternatives only some of which are covered keeps the others:
-    /// E0241 at the first covered one.
+    /// E0241 at the first covered one, wherever in the pattern its `|`
+    /// stands (D189).
     fn covered_arms(&mut self, arms: &[Node]) {
         // the patterns of the earlier arms without a guard
         let mut earlier = Seen::default();
@@ -250,11 +258,7 @@ impl Resolver<'_> {
             let found = earlier.first_cover(pat);
             let dead = match found {
                 Some(_) => None,
-                None if pat.head == Head::Palt => pat
-                    .kids
-                    .iter()
-                    .find_map(|a| Some((a, earlier.first_cover(a)?.pos.line))),
-                None => None,
+                None => dead_alternative(&earlier, pat),
             };
             if arm.kids[1].head == Head::Nil {
                 earlier.add(pat);
@@ -291,53 +295,89 @@ impl Resolver<'_> {
     }
 }
 
+/// The first alternative of `pat`, at any depth, that one of `earlier`
+/// leaves nothing for, and that pattern's line: `pat` with that
+/// alternative taken is covered (D189). In `("GET" | "HEAD", "/")`
+/// after `("GET", "/")` that is `"GET"`.
+fn dead_alternative<'p>(earlier: &Seen, pat: &'p Node) -> Option<(&'p Node, u32)> {
+    let mut paths = Vec::new();
+    alternatives(pat, &mut Vec::new(), &mut paths);
+    paths.iter().find_map(|path| {
+        let (taken, alt) = take(pat, path);
+        Some((alt, earlier.first_cover(&taken)?.pos.line))
+    })
+}
+
+/// The way to each alternative in `p`, as the kids to go through, in
+/// the order written (an alternative before the ones inside it).
+fn alternatives(p: &Node, path: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
+    for (i, kid) in p.kids.iter().enumerate() {
+        path.push(i);
+        if p.head == Head::Palt {
+            out.push(path.clone());
+        }
+        alternatives(kid, path, out);
+        path.pop();
+    }
+}
+
+/// `p` with each `|` on `path` replaced by the alternative the path
+/// goes through, and the alternative the path ends at.
+fn take<'p>(p: &'p Node, path: &[usize]) -> (Node, &'p Node) {
+    let Some((&i, rest)) = path.split_first() else {
+        return (p.clone(), p);
+    };
+    let (kid, alt) = take(&p.kids[i], rest);
+    if p.head == Head::Palt {
+        return (kid, alt);
+    }
+    let mut kids = p.kids.clone();
+    kids[i] = kid;
+    (Node::with_lit(p.head, p.pos, p.lit.clone(), kids), alt)
+}
+
 /// The patterns that came before, to find the first that covers a later
-/// one without asking each (FE84, FE88). A literal pattern covers only
-/// that literal, so those are found by what they match (`literal_key`).
-/// A tuple, tag, list or map pattern with a literal part covers only
-/// patterns with that literal in that place, so those are found by the
-/// place and the literal of one of their parts (`own_parts`): the one
-/// fewest earlier patterns were filed under, so arms that share a part
-/// (`('op, 1, x)`, `('op, 2, x)`) are told apart by another. Only the
-/// rest (`_`, names, alternatives, shapes without a literal part) are
-/// asked one by one.
+/// one without asking each (FE84, FE88, FE93). A pattern is filed under
+/// a group of keys, each a literal and where it stands, such that
+/// whatever the pattern covers has one of them (`group`): a literal
+/// under itself; a tuple, tag, list or map pattern under the group of
+/// one of its parts, the one fewest earlier patterns were filed under,
+/// so arms that share a part (`('op, 1, x)`, `('op, 2, x)`) are told
+/// apart by another; alternatives under the groups of all of them. A
+/// later pattern is looked up by the keys it has with the first of each
+/// of its alternatives taken (`first_keys`): what covers it covers that
+/// too. Only patterns without a group (`_`, names, shapes without a
+/// literal part, alternatives with one of those) are asked one by one.
 #[derive(Default)]
 struct Seen<'a> {
     pats: Vec<&'a Node>,
-    /// The first literal pattern of each key, by its index in `pats`.
-    lits: std::collections::HashMap<String, usize>,
-    /// The patterns with a literal part, each under the place and value
-    /// of one of its parts, in the order added.
-    parts: std::collections::HashMap<String, Vec<usize>>,
-    /// The patterns that are neither, in the order added.
+    /// The patterns filed under each key, in the order added.
+    filed: std::collections::HashMap<String, Vec<usize>>,
+    /// The patterns without a group, in the order added.
     loose: Vec<usize>,
-    /// Every pattern that is no literal, in the order added.
-    others: Vec<usize>,
 }
 
 impl<'a> Seen<'a> {
     fn add(&mut self, p: &'a Node) {
         let i = self.pats.len();
         self.pats.push(p);
-        if is_literal(p) {
-            self.lits.entry(literal_key(p)).or_insert(i);
-            return;
-        }
-        self.others.push(i);
-        let mut places = Vec::new();
-        own_parts(p, &mut String::new(), &mut places);
-        // the first of the least used: any part of `p` finds what `p`
-        // covers
-        let filed = |place: &String| self.parts.get(place).map_or(0, Vec::len);
-        match places.into_iter().min_by_key(filed) {
-            Some(place) => self.parts.entry(place).or_default().push(i),
+        let filed = &self.filed;
+        let cost = |keys: &[String]| -> usize {
+            keys.iter().map(|k| filed.get(k).map_or(0, Vec::len)).sum()
+        };
+        match group(p, &mut String::new(), &cost) {
+            Some(keys) => {
+                for k in keys {
+                    self.filed.entry(k).or_default().push(i);
+                }
+            }
             None => self.loose.push(i),
         }
     }
 
     /// The first pattern added that covers `b` (`covers`).
     fn first_cover(&self, b: &Node) -> Option<&'a Node> {
-        let mut best = one_literal(b).and_then(|k| self.lits.get(&k).copied());
+        let mut best: Option<usize> = None;
         let mut ask = |from: &[usize]| {
             let found = from
                 .iter()
@@ -346,16 +386,13 @@ impl<'a> Seen<'a> {
                 .find(|i| covers(self.pats[*i], b));
             best = found.or(best);
         };
-        let mut places = Vec::new();
-        if parts(b, &mut String::new(), &mut places) {
-            ask(&self.loose);
-            for place in &places {
-                if let Some(from) = self.parts.get(place) {
-                    ask(from);
-                }
+        ask(&self.loose);
+        let mut keys = Vec::new();
+        first_keys(b, &mut String::new(), &mut keys);
+        for k in &keys {
+            if let Some(from) = self.filed.get(k) {
+                ask(from);
             }
-        } else {
-            ask(&self.others);
         }
         best.map(|i| self.pats[i])
     }
@@ -378,8 +415,8 @@ pub(super) fn first_covers(pats: &[&Node]) -> (Vec<Option<usize>>, Vec<Option<us
     (found, asked)
 }
 
-/// One step into a tuple, tag, list or map pattern, as `own_parts` and
-/// `parts` write it: the shape and the place of the part. A list's
+/// One step into a tuple, tag, list or map pattern, as `group` and
+/// `first_keys` write it: the shape and the place of the part. A list's
 /// length is left out, since an open list pattern covers longer ones.
 fn step(p: &Node, at: usize, kid: &Node, place: &mut String) {
     use std::fmt::Write;
@@ -405,56 +442,61 @@ fn part_kids(p: &Node) -> impl Iterator<Item = (usize, &Node, &Node)> {
         .map(move |(i, k)| (i, k, if entry { &k.kids[0] } else { k }))
 }
 
-/// Every literal part of `p`, as where it stands and what it is, into
-/// `out`, looking into tuples, tags, lists and maps in order. A pattern
-/// `p` covers has each of those literals in its place (`parts` lists
-/// it), or alternatives there.
-fn own_parts(p: &Node, place: &mut String, out: &mut Vec<String>) {
+/// A group of keys for `p`, standing at `place`: whatever pattern
+/// without alternatives `p` covers has one of them among its own keys
+/// (`first_keys`). A literal is its own key; alternatives have the
+/// groups of all of them together, as one of them covers; a tuple, tag,
+/// list or map pattern has the group of a part, since what it covers
+/// has a part there that the part covers: the cheapest by `cost`, the
+/// first of those. `None` when there is no such group: `_`, a name, a
+/// shape none of whose parts has one, alternatives one of which has
+/// none.
+fn group(p: &Node, place: &mut String, cost: &dyn Fn(&[String]) -> usize) -> Option<Vec<String>> {
+    if is_literal(p) {
+        return Some(vec![format!("{place}{}", literal_key(p))]);
+    }
+    if p.head == Head::Palt {
+        let mut all = Vec::new();
+        for alt in &p.kids {
+            all.extend(group(alt, place, cost)?);
+        }
+        all.sort_unstable();
+        all.dedup();
+        return Some(all);
+    }
+    let mut best: Option<(usize, Vec<String>)> = None;
     for (i, kid, part) in part_kids(p) {
         let len = place.len();
         step(p, i, kid, place);
-        if is_literal(part) {
-            out.push(format!("{place}{}", literal_key(part)));
-        } else {
-            own_parts(part, place, out);
+        if let Some(keys) = group(part, place, cost) {
+            let c = cost(&keys);
+            if best.as_ref().is_none_or(|(least, _)| c < *least) {
+                best = Some((c, keys));
+            }
         }
         place.truncate(len);
     }
+    best.map(|(_, keys)| keys)
 }
 
-/// Every literal part of `b` as `own_parts` writes one, into `out`.
-/// False when `b` has alternatives that are not all one literal, at the
-/// top or in a part: what covers such a pattern covers each alternative,
-/// and is not found by one place.
-fn parts(b: &Node, place: &mut String, out: &mut Vec<String>) -> bool {
-    if b.head == Head::Palt {
-        return one_literal(b).is_some();
+/// The keys of `b` with the first of each of its alternatives taken:
+/// every literal in it, as where it stands and what it is (`group`
+/// writes them the same way). A pattern that covers `b` covers that
+/// pattern too, so one filed under a group is found by one of these.
+fn first_keys(b: &Node, place: &mut String, out: &mut Vec<String>) {
+    let mut b = b;
+    while b.head == Head::Palt {
+        b = &b.kids[0];
+    }
+    if is_literal(b) {
+        out.push(format!("{place}{}", literal_key(b)));
+        return;
     }
     for (i, kid, part) in part_kids(b) {
         let len = place.len();
         step(b, i, kid, place);
-        if let Some(k) = one_literal(part) {
-            out.push(format!("{place}{k}"));
-        } else if !parts(part, place, out) {
-            return false;
-        }
+        first_keys(part, place, out);
         place.truncate(len);
-    }
-    true
-}
-
-/// The key of the one literal `b` matches: a literal pattern, or
-/// alternatives that are all that literal. A literal pattern covers `b`
-/// exactly when it has this key.
-fn one_literal(b: &Node) -> Option<String> {
-    match b.head {
-        Head::Palt => {
-            let mut keys = b.kids.iter().map(one_literal);
-            let first = keys.next()??;
-            keys.all(|k| k.as_ref() == Some(&first)).then_some(first)
-        }
-        _ if is_literal(b) => Some(literal_key(b)),
-        _ => None,
     }
 }
 

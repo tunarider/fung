@@ -55,14 +55,15 @@ pub(super) fn prefix_context(k: Kind) -> bool {
                 | Percent
                 | Pipe
                 | Bar
-                | Coalesce
+                | Tilde
+                | TildeBang
                 | DotDot
                 | DotDotEq
         )
 }
 
 /// Whether two tokens written without a space would read back as other
-/// tokens (`;` `;` as `;;`, `?` `?` as `??`, `;` `;;` as `;;` `;`), or
+/// tokens (`;` `;` as `;;`, `;` `;;` as `;;` `;`), or
 /// as a run that is hard to read (`;;` `;` as `;;;`).
 fn would_join(p: Kind, n: Kind) -> bool {
     use Kind::*;
@@ -71,7 +72,6 @@ fn would_join(p: Kind, n: Kind) -> bool {
         (Semi, Semi)
             | (Semi, DoubleSemi)
             | (DoubleSemi, Semi)
-            | (Question, Question)
             | (Dot, Dot | DotDot | DotDotEq)
             | (DotDot, Dot | DotDot | DotDotEq)
     )

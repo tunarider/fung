@@ -680,7 +680,12 @@ fn repeat_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
 
 /// `byte_len(s)`: the number of bytes in `s` (L4).
 fn byte_len_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
-    Ok(Value::Int(nat::need_bytes("s", &a[0])?.len() as i64))
+    // The length alone: a joined string is not laid out for it (D192).
+    let n = match &a[0] {
+        Value::Str(s) => s.byte_len(),
+        other => nat::need_bytes("s", other)?.len(),
+    };
+    Ok(Value::Int(n as i64))
 }
 
 /// `bytes(s)`: the bytes of `s` as ints from 0 to 255, a piece at a

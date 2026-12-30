@@ -87,7 +87,7 @@ print(len(42))
 
 #### 설명
 
-`xs[0]`과 달리 빈 리스트에서도 에러가 나지 않는다. 그래서 "있으면 쓰고 없으면 기본값"을 `first(xs) ?? 기본값`으로 쓸 수 있다. 다만 원소 자체가 `nil`인 것과 비어 있는 것은 구별되지 않는다.
+`xs[0]`과 달리 빈 리스트에서도 에러가 나지 않는다. 그래서 "있으면 쓰고 없으면 기본값"을 `first(xs) ~ 기본값`으로 쓸 수 있다. 다만 원소 자체가 `nil`인 것과 비어 있는 것은 구별되지 않는다.
 
 범위는 리스트를 만들지 않고 첫 수를 준다. 채널의 받는 끝이면 값 하나를 받고(나머지는 채널에 남는다), 닫혀 있고 남은 값이 없으면 `nil`이다.
 
@@ -115,7 +115,7 @@ print(first([3, 1, 2]), first([]), first(5..10), first(0..0))
 
 ```fung run
 mirrors = []
-print(first(mirrors) ?? "https://default.example")
+print(first(mirrors) ~ "https://default.example")
 ```
 
 #### 같이 보기
@@ -156,7 +156,7 @@ print(last([3, 1, 2]), last([]), last(0..10), last(1..=10))
 
 ```fung run
 releases = ["v0.2.0", "v0.3.0", "v0.4.0"]
-print("latest:", last(releases) ?? "none")
+print("latest:", last(releases) ~ "none")
 ```
 
 #### 같이 보기
@@ -1207,7 +1207,7 @@ print(max([3, 1, 2]), max([1, 2.5]), max([]), max([[1, 2], [1, 3]]))
 
 ```fung run
 latencies = []
-print("worst:", max(latencies) ?? 0)
+print("worst:", max(latencies) ~ 0)
 ```
 
 #### 같이 보기

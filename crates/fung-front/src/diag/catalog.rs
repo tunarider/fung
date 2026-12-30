@@ -32,7 +32,13 @@ const CATALOG: &[[&str; 4]] = &[
         "",
         "split it with `and`: a < b and b < c",
     ],
-    ["E0112", "expected %s, found %s", "", ""],
+    // not raised since it was merged into E0110 (D183)
+    [
+        "E0112",
+        "expected %s, found %s",
+        "",
+        "not used: merged into E0110",
+    ],
     [
         "E0113",
         "duplicate key `%s` in a map literal or pattern",
@@ -41,7 +47,13 @@ const CATALOG: &[[&str; 4]] = &[
     ],
     ["E0114", "test must be at the top level", "", ""],
     ["E0115", "expression nesting too deep (limit %d)", "", ""],
-    ["E0116", "argument `%s` given twice", "", ""],
+    // not raised since it was merged into E0405 (D183)
+    [
+        "E0116",
+        "argument `%s` given twice",
+        "",
+        "not used: merged into E0405",
+    ],
     [
         "E0117",
         "`%s()` has no arguments",
@@ -54,7 +66,13 @@ const CATALOG: &[[&str; 4]] = &[
         "",
         "`..` does not chain: a range has one start and one end",
     ],
-    ["E0119", "parameter `%s` is bound twice", "", ""],
+    // not raised since it was merged into E0238 (D183)
+    [
+        "E0119",
+        "parameter `%s` is bound twice",
+        "",
+        "not used: merged into E0238",
+    ],
     [
         "E0120",
         "a required parameter cannot follow an optional one",
@@ -90,7 +108,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0125",
         "`%s` binds looser than `..`, so it cannot be an end of a slice",
         "",
-        "put the end in parentheses: `xs[(a or b)..]`",
+        "put the end in parentheses: `xs[(a ~ 0)..]`",
     ],
     [
         "E0126",
@@ -100,9 +118,9 @@ const CATALOG: &[[&str; 4]] = &[
     ],
     [
         "E0127",
-        "`??` and `|>` cannot be mixed without parentheses",
+        "`%s` and `|>` cannot be mixed without parentheses",
         "",
-        "say which one goes first: `(x |> f) ?? d` or `x |> (f ?? d)`",
+        "say which one goes first: `(x |> f) ~ d` or `x |> (f ~ d)`",
     ],
     [
         "E0128",
@@ -132,7 +150,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0132",
         "%s gives no value, and one is used here",
         "",
-        "`return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it",
+        "`return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `~`, `~!`, `and`, `or`); compute the value first, then return it",
     ],
     [
         "E0133",
@@ -161,17 +179,19 @@ const CATALOG: &[[&str; 4]] = &[
         "",
         "a name is bound once, and a block cannot bind an outer one again; build the value with an expression instead, e.g. `x = if … ;;` or `fold`",
     ],
+    // not raised since it was merged into E0204 (D183)
     [
         "E0206",
         "`%s` is not visible here: it was defined inside a block",
         "",
-        "assign the block's value instead: `x = if … ;;`",
+        "not used: merged into E0204",
     ],
+    // not raised since it was merged into E0204 (D183)
     [
         "E0208",
         "local function `%s` is defined later in this block",
         "",
-        "a local function can call itself and the local functions defined before it; define this one before the function that calls it, or move both to the top level",
+        "not used: merged into E0204",
     ],
     // not raised since it was merged into E0238 (D88)
     [
@@ -191,11 +211,12 @@ const CATALOG: &[[&str; 4]] = &[
         "",
         "not used: merged into E0237",
     ],
+    // not raised since it was merged into E0211 (D183)
     [
         "E0214",
         "`?` outside a function",
         "",
-        "use `!` to stop the script on Err",
+        "not used: merged into E0211",
     ],
     [
         "E0215",
@@ -219,11 +240,12 @@ const CATALOG: &[[&str; 4]] = &[
         "",
         "not used: merged into E0237",
     ],
+    // not raised since it was merged into E0238 (D183)
     [
         "E0221",
         "name `%s` is bound twice in one pattern",
         "",
-        "use a guard to compare the two positions: `[a, b] when a == b`",
+        "not used: merged into E0238",
     ],
     [
         "E0222",
@@ -313,12 +335,8 @@ const CATALOG: &[[&str; 4]] = &[
         "",
         "put several values in a tuple: `Ok((a, b))` or `Err((a, b))`",
     ],
-    [
-        "E0237",
-        "`%s` inside %s",
-        "",
-        "a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from",
-    ],
+    // not raised since it was merged into E0211 (D183)
+    ["E0237", "`%s` inside %s", "", "not used: merged into E0211"],
     [
         "E0238",
         "cannot bind `%s` again: a name is bound once",
@@ -354,7 +372,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0243",
         "`??` after %s: it is never nil or a result, so the right side is never used",
         "",
-        "remove the `??`, or put it after the value that can be missing",
+        "not used: `~` takes any value, and `~!` after what is no result is E0604 or E0605",
     ],
     [
         "E0301",
@@ -419,7 +437,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0508",
         "key `%s` not found",
         "",
-        "use get(m, key, default) for a default",
+        "use `get(m, key) ~ default` for a default",
     ],
     ["E0509", "cannot index %s with %s", "", ""],
     ["E0511", "cannot slice a value of type %s", "", ""],
@@ -437,11 +455,12 @@ const CATALOG: &[[&str; 4]] = &[
         "map keys are strings: convert the key with `str(k)`",
     ],
     ["E0515", "invalid pattern %s", "", ""],
+    // not raised since it was merged into E0522 (D183)
     [
         "E0516",
         "slice start %d is after its end %d (length %d)",
         "",
-        "",
+        "not used: merged into E0522",
     ],
     // not raised since values of different types compare unequal (D91)
     [
@@ -460,7 +479,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0519",
         "%s in %s: it is not put into text silently",
         "",
-        "unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`",
+        "unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`",
     ],
     [
         "E0520",
@@ -478,7 +497,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0522",
         "range start %d is after its end %d",
         "",
-        "the empty ranges are `n..n` and `n..=n-1`; if the end may fall below the start, say so: `a..max(a, b)`",
+        "the empty ranges are `n..n` and `n..=n-1`; if the end may fall below the start, say so: `a..max([a, b])`",
     ],
     [
         "E0523",
@@ -692,14 +711,29 @@ mod tests {
         // E0306 is retired: a module's top level is the entry's (D140).
         let e0306 = super::entry("E0306").unwrap();
         assert!(e0306.help.starts_with("not used"), "{}", e0306.help);
-        // `m.k ?? d` stops at the missing key before `??` runs, so the
-        // help names only `get`.
+        // `m.k ~ d` stops at the missing key before `~` runs, so the
+        // help reads the key with `get`, whose default is `~` (D187).
         let e0508 = super::entry("E0508").unwrap();
-        assert!(!e0508.help.contains("??"), "{}", e0508.help);
         assert!(
-            e0508.help.contains("get(m, key, default)"),
+            e0508.help.contains("get(m, key) ~ default"),
             "{}",
             e0508.help
+        );
+        assert!(!e0508.help.contains("get(m, key, "), "{}", e0508.help);
+        // E0243 is retired: `~` takes any value on its left, and `~!`
+        // after what is no result is E0604 or E0605 (D184).
+        let e0243 = super::entry("E0243").unwrap();
+        assert!(e0243.help.starts_with("not used"), "{}", e0243.help);
+        // `??` is no operator (D185): only retired entries still name it.
+        for e in CATALOG {
+            let live = !e[3].starts_with("not used");
+            let named = e[1].contains("??") || e[3].contains("??");
+            assert!(!(live && named), "{}", e[0]);
+        }
+        // E0127 names the default that was written.
+        assert_eq!(
+            crate::diag::message("E0127", &[crate::diag::Arg::Str("~!".into())]),
+            "`~!` and `|>` cannot be mixed without parentheses"
         );
     }
 

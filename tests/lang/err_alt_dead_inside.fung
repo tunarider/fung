@@ -1,0 +1,11 @@
+# An alternative inside a tuple that an earlier arm leaves nothing for
+# never matches, as one at the top of the pattern (D189).
+fn route(method, path):
+  match (method, path):
+    ("GET", "/") => "home"
+    # expect-error: E0241
+    ("GET" | "HEAD", "/") => "home without a body"
+    _                     => "not found"
+  ;;
+;;
+print(route("GET", "/"), route("HEAD", "/"))

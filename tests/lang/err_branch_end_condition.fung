@@ -1,5 +1,5 @@
 # A condition is an operand too (D176): the default is no bool.
-fn verbose(cfg) = if get(cfg, "verbose") ?? 1: "on" else: "off" ;;
+fn verbose(cfg) = if get(cfg, "verbose") ~ 1: "on" else: "off" ;;
 print("ran")
 print(verbose({verbose: true}))
 # expect-error: E0505

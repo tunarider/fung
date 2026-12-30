@@ -371,7 +371,8 @@ fn no_return_after_a_tail_call() {
         "fn f(n):\n  if n > 0: return f(n - 1) ;;\n  if n < 0: f(0) else: print(0) ;;\n;;",
         "fn f(n) = match n:\n  0 => print(0)\n  _ => f(n - 1)\n;;",
         // the RETURN after the TAILCALL is the left side's (VM26)
-        "fn f(n) = (n ?? 0) + 0",
+        "fn f(n) = (n ~ 0) + 0",
+        "fn f(n) = (n ~! 0) + 0",
         "fn f(n):\n  return n\n;;",
     ] {
         let p = comp(src);
@@ -519,7 +520,9 @@ Ok([x])",
         ("1 in [1]", "CONST(0) CONST(1) IN RETURN"),
         ("Ok(1)!", "CONST(0) UNWRAPABORT RETURN"),
         // the value goes past the right side, with no JUMP (VM26)
-        ("nil ?? 1", "CONST(0) COALESCE(3) CONST(1) RETURN"),
+        ("nil ~ 1", "CONST(0) COALESCE(3) CONST(1) RETURN"),
+        // `~!` takes its own instruction, of the same shape (D184)
+        ("Ok(1) ~! 2", "CONST(0) UNWRAPOR(3) CONST(1) RETURN"),
     ];
     for (src, want) in cases {
         assert_eq!(ops(&comp(src)), want, "{src:?}");
@@ -845,8 +848,10 @@ fn the_last_read_of_a_local_moves_it() {
             &["MOVELOCAL 1", "MOVELOCAL 0"],
         ),
         ("fn f(x):\n  print(x)\n  () => x\n;;", &["LOADLOCAL 0"]),
-        ("fn f(x, y) = x ?? y", &["MOVELOCAL 0", "MOVELOCAL 1"]),
-        ("fn f(x) = x ?? len(x)", &["LOADLOCAL 0", "MOVELOCAL 0"]),
+        ("fn f(x, y) = x ~ y", &["MOVELOCAL 0", "MOVELOCAL 1"]),
+        ("fn f(x) = x ~ len(x)", &["LOADLOCAL 0", "MOVELOCAL 0"]),
+        ("fn f(x, y) = x ~! y", &["MOVELOCAL 0", "MOVELOCAL 1"]),
+        ("fn f(x) = x ~! len(x)", &["LOADLOCAL 0", "MOVELOCAL 0"]),
         (
             "fn f(x):\n  if x > 0: return x ;;\n  x\n;;",
             &["LOADLOCAL 0", "MOVELOCAL 0", "MOVELOCAL 0"],
@@ -901,7 +906,7 @@ _r = match xs:
   _ when true => nil
 ;;
 m = {a: 1}
-print(m.a, xs[1..], xs[..=2], xs[0], 0..=3, 1 in xs, Ok(1)!, nil ?? 1, 'sym, 1h); print(1)
+print(m.a, xs[1..], xs[..=2], xs[0], 0..=3, 1 in xs, Ok(1)!, nil ~ 1, Ok(1) ~! 2, 'sym, 1h); print(1)
 dbg(1)";
     same_as_file(&bytecode(src), "data.txt");
 }

@@ -151,6 +151,43 @@ fn disassemble_shows_global_names() {
     );
 }
 
+/// VM67: a function reads the file's globals, whose names its file's
+/// main proto has: the dump names them inside a function as at the top,
+/// however deep the function is.
+#[test]
+fn disassemble_names_a_global_read_inside_a_function() {
+    let at = pos(1, 1);
+    let mut inner = Proto {
+        name: "inner".into(),
+        ..Proto::default()
+    };
+    inner.emit(Op::LoadGlobal, 1, at);
+    inner.emit(Op::Return, 0, at);
+    let mut small = Proto {
+        name: "small".into(),
+        protos: vec![inner],
+        ..Proto::default()
+    };
+    small.emit(Op::LoadGlobal, 0, at);
+    small.emit(Op::Return, 0, at);
+    let mut p = Proto {
+        global_names: vec!["limit".into(), "small".into()],
+        protos: vec![small],
+        ..main_proto()
+    };
+    p.emit(Op::StoreGlobal, 0, at);
+    let want = "== small ==\n\
+         0000  1:1   LOADGLOBAL   0    ; limit\n\
+         0001  1:1   RETURN\n\
+         \n== inner ==\n\
+         0000  1:1   LOADGLOBAL   1    ; small\n\
+         0001  1:1   RETURN\n";
+    assert!(disassemble(&p).ends_with(want), "{}", disassemble(&p));
+    let all = describe(&p);
+    assert!(all.contains("LOADGLOBAL   0    ; limit\n"), "{all}");
+    assert!(all.contains("LOADGLOBAL   1    ; small\n"), "{all}");
+}
+
 /// A closure is a runtime value (`<fn add>`, `<fn>` when anonymous); the
 /// front end has no closures. What it shows of a function's name is the CLOSURE comment and the child
 /// header, `<lambda>` when anonymous.
@@ -194,12 +231,14 @@ fn disassemble_functions() {
                 has_default: false,
                 rest: false,
                 ty: 0,
+                pat: None,
             },
             Param {
                 name: "b".into(),
                 has_default: false,
                 rest: false,
                 ty: -1,
+                pat: None,
             },
         ],
         types: vec![vec!["int".into(), "nil".into()]],
@@ -436,6 +475,7 @@ fn every_opcode_has_its_name_and_number() {
         "UNWRAPABORT",
         "UNWRAPTEST",
         "COALESCE",
+        "UNWRAPOR",
         "MATCH",
         "MATCHORFAIL",
         "NOMATCH",
@@ -1031,4 +1071,64 @@ fn threading_jumps_in_one_pass_changes_nothing_else() {
         p.thread_jumps();
         assert_eq!(p.code, want, "round {round}");
     }
+}
+
+/// A destructuring parameter names the pattern a call tests its
+/// argument against (D190): one of the function's patterns, and one
+/// that binds nothing, since the call tests it with no frame to write.
+#[test]
+fn the_verifier_checks_a_parameters_pattern() {
+    let proto = |pat: Option<usize>, pattern: Pattern| {
+        let mut p = code(2, &[(Op::Const, 0), (Op::Return, 0)]);
+        p.params.push(Param {
+            name: "$a0".into(),
+            ty: -1,
+            pat,
+            ..Param::default()
+        });
+        p.patterns.push(pattern);
+        p
+    };
+    let tuple = |kid: Pattern| Pattern {
+        kids: vec![kid],
+        ..pat(PatKind::Tuple)
+    };
+    let good = proto(Some(0), tuple(pat(PatKind::Wild)));
+    assert!(verify(&good).is_ok(), "{:?}", verify(&good));
+    let none = proto(None, tuple(pat(PatKind::Wild)));
+    assert!(verify(&none).is_ok(), "{:?}", verify(&none));
+    let past = proto(Some(1), tuple(pat(PatKind::Wild)));
+    assert!(
+        violation(&past).contains("parameter 0 tests pattern 1: patterns has 1"),
+        "{}",
+        violation(&past)
+    );
+    let binds = proto(
+        Some(0),
+        tuple(Pattern {
+            index: 1,
+            ..pat(PatKind::Bind)
+        }),
+    );
+    assert!(
+        violation(&binds).contains("parameter 0 tests pattern 0, which binds a name"),
+        "{}",
+        violation(&binds)
+    );
+    // a rest that binds counts too
+    let rest = proto(
+        Some(0),
+        Pattern {
+            rest: Some(Box::new(Pattern {
+                index: 1,
+                ..pat(PatKind::Bind)
+            })),
+            ..pat(PatKind::List)
+        },
+    );
+    assert!(
+        violation(&rest).contains("which binds a name"),
+        "{}",
+        violation(&rest)
+    );
 }

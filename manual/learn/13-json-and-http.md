@@ -187,7 +187,7 @@ fn handle(req):
   swap(hits, n => n + 1)
   match (req.method, req.path):
     ("GET", "/health") => "ok"
-    ("GET", "/hello")  => "hello, ${get(req.query, "name", "stranger")}"
+    ("GET", "/hello")  => "hello, ${get(req.query, "name") ~ "stranger"}"
     ("GET", "/stats")  => {status: 200, headers: {"content-type": "application/json"}, body: json.stringify({hits: deref(hits)})}
     _                  => {status: 404, body: "not found: ${req.path}"}
   ;;

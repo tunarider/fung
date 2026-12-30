@@ -37,6 +37,13 @@ pub struct Sig {
     /// A function of this file written in fung: where its body is, whose
     /// effects say whether it is pure (D141, `effect`).
     pub body: Option<super::effect::FnKey>,
+    /// With `pure`, for a function of another file: what its defaults
+    /// are as far as their effects go (FE91). `(j, ps)`: a call that
+    /// leaves the parameter `j` out gives it a value with no effect when
+    /// the values of the parameters `ps` have none. A default not listed
+    /// is not known. In this file the defaults themselves are read
+    /// (`Resolver::defaults`).
+    pub unset: Vec<(usize, Vec<usize>)>,
 }
 
 /// What the errors of a function made without a name call it (`fung-vm`
@@ -98,6 +105,7 @@ impl Sig {
             name: None,
             calls: Vec::new(),
             body: None,
+            unset: Vec::new(),
         }
     }
 
@@ -134,6 +142,7 @@ impl Sig {
             name: None,
             calls: Vec::new(),
             body: None,
+            unset: Vec::new(),
         }
     }
 

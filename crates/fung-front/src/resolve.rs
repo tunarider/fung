@@ -115,6 +115,7 @@ pub fn resolve(core: &Node, prelude: &[String], opts: &Options) -> Result<Resolv
         guarded: false,
         global_sigs: HashMap::new(),
         bodies: HashMap::new(),
+        defaults: HashMap::new(),
         sites: Vec::new(),
         purity: HashMap::new(),
         lambda_targets: Vec::new(),
@@ -251,6 +252,9 @@ struct Resolver<'a> {
     /// What each fung function's body does that may have an effect, by
     /// where it is written (D141).
     bodies: HashMap<effect::FnKey, Vec<effect::Effect>>,
+    /// What each function's defaults are, by parameter index: a call
+    /// that leaves a parameter out gives it that (FE91).
+    defaults: effect::Defaults,
     /// The calls of known functions, for E0234 once the bodies are
     /// worked out.
     sites: Vec<effect::Site>,
@@ -320,7 +324,7 @@ fn ref_node(pos: Pos, b: Binding) -> Node {
 }
 
 impl Resolver<'_> {
-    /// E0237 for `return` or `?` (`what`) in a `for` body (D143): `for` is
+    /// E0211 for `return` or `?` (`what`) in a `for` body (D143): `for` is
     /// a statement `each` (D174), its body the body of the function `each`
     /// is given, so a `return` there could not return from the function
     /// the writer means. A lambda `=>` returns from itself, as an anonymous
@@ -329,8 +333,17 @@ impl Resolver<'_> {
         if !self.cur().for_body {
             return None;
         }
-        let len = if what == "?" { 1 } else { 6 };
-        Some(error("E0237", pos, vec![str_arg(what), str_arg("a `for` body")]).span(len))
+        // one rule with a `return` outside a function: there is nothing
+        // here to return from (D183)
+        let args = vec![
+            str_arg(&format!("`{what}`")),
+            str_arg("inside a `for` body"),
+        ];
+        Some(
+            error("E0211", pos, args)
+                .span(what.len())
+                .with_help(FOR_BODY_HELP),
+        )
     }
 
     /// The built-in names prelude calls are checked against.
@@ -499,7 +512,7 @@ impl Resolver<'_> {
     }
 
     /// Opens a block scope in the current function and notes which local
-    /// fns the block declares later (for E0208), and which names its
+    /// fns the block declares later (for E0204's help), and which names its
     /// statements bind, with where: a prelude name among them hides the
     /// prelude function for the whole block (D139), and a read of any of
     /// them above its line says the line (FE89).
@@ -531,7 +544,7 @@ impl Resolver<'_> {
         f.hiding.push(hiding);
     }
 
-    /// Closes a block: its names become "closed" for E0206 and its slots
+    /// Closes a block: its names become "closed" for E0204's help and its slots
     /// are released for reuse (03), unless one of them is only held.
     fn pop_block(&mut self, file: bool) {
         let f = self.cur_mut();
@@ -609,8 +622,8 @@ impl Resolver<'_> {
             }
             Head::Return => {
                 if !self.in_function() {
-                    let args = vec![str_arg("return"), str_arg("outside a function")];
-                    self.errs.push(error("E0211", n.pos, args));
+                    let args = vec![str_arg("`return`"), str_arg("outside a function")];
+                    self.errs.push(error("E0211", n.pos, args).span(6));
                 } else if self.cur().in_default {
                     self.errs.push(return_in_default("return", n.pos));
                 } else if let Some(e) = self.early_return("return", n.pos) {
@@ -622,9 +635,12 @@ impl Resolver<'_> {
             Head::Unwrap if lit_str(n) == "!" => self.note_effect(),
             Head::Unwrap if lit_str(n) == "?" => {
                 if !self.in_function() {
-                    self.errs.push(error("E0214", n.pos, vec![]));
+                    let args = vec![str_arg("`?`"), str_arg("outside a function")];
+                    let e = error("E0211", n.pos, args).span(1);
+                    self.errs
+                        .push(e.with_help("use `!` to stop the script on Err"));
                 } else if self.cur().in_default {
-                    self.errs.push(return_in_default("`?`", n.pos));
+                    self.errs.push(return_in_default("?", n.pos));
                 } else if let Some(e) = self.early_return("?", n.pos) {
                     self.errs.push(e);
                 }
@@ -829,7 +845,9 @@ impl Resolver<'_> {
         };
         if let Some(made) = closed {
             let help = match made {
-                Made::Block => format!("assign the block's value instead: `{name} = if … ;;`"),
+                Made::Block => format!(
+                    "`{name}` is bound inside a block, only there; assign the block's value instead: `{name} = if … ;;`"
+                ),
                 Made::Arm => format!(
                     "`{name}` is bound in a `match` arm, only there; use the match's value instead: `{name} = match … ;;`"
                 ),
@@ -838,7 +856,7 @@ impl Resolver<'_> {
                 ),
             };
             self.errs
-                .push(name_error("E0206", n.pos, name).with_help(&help));
+                .push(name_error("E0204", n.pos, name).with_help(&help));
             return n.clone();
         }
         if self
@@ -846,7 +864,10 @@ impl Resolver<'_> {
             .iter()
             .any(|f| f.later.iter().any(|l| l.contains(name)))
         {
-            self.errs.push(name_error("E0208", n.pos, name));
+            // not yet: a name exists from the line that defines it (D183)
+            self.errs.push(name_error("E0204", n.pos, name).with_help(&format!(
+                "`{name}` is a local function defined later in this block: a local function can call itself and the local functions defined before it; define this one before the function that calls it, or move both to the top level"
+            )));
             return n.clone();
         }
         // A block that binds a prelude name hides the prelude function
@@ -890,7 +911,13 @@ impl Resolver<'_> {
             ));
         } else if let Some((at, here)) = self.bound_below(name, n.pos) {
             // The rule is one: a name is bound from top to bottom (03).
-            e = e.with_help(&if here {
+            e = e.with_help(&if here && self.cur().in_default {
+                // a default is before every line of the body (FE96)
+                format!(
+                    "`{name}` is bound on line {}, in the body: a default is computed before the body, so it reads the parameters before it and the names around the function",
+                    at.line
+                )
+            } else if here {
                 format!(
                     "`{name}` is bound on line {}, below this line: a name exists from the line that binds it; read it after that line",
                     at.line
@@ -904,6 +931,11 @@ impl Resolver<'_> {
         } else if let Some((_, module)) = MOVED_TO_MODULE.iter().find(|(n, _)| *n == name) {
             e = e.with_help(&format!(
                 "moved to module {module}: import {module}, then {module}.{name}"
+            ));
+        } else if crate::extras::MODULES.contains(&name) {
+            // a standard module read without its import (FE96)
+            e = e.with_help(&format!(
+                "`{name}` is a standard library module: write `import {name}` at the top of the file"
             ));
         } else if let Some(h) = crate::habits::value_word(name) {
             // `null` of another language (FE43)
@@ -1057,13 +1089,15 @@ impl Resolver<'_> {
 /// E0211 for `return` or `?` in a parameter default: the default is
 /// computed for the call before the body runs, so returning there would
 /// skip the body (FE38).
+/// E0211's help in a `for` body.
+const FOR_BODY_HELP: &str = "a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from";
+
 fn return_in_default(what: &str, pos: Pos) -> Diag {
-    error(
-        "E0211",
-        pos,
-        vec![str_arg(what), str_arg("inside a parameter default")],
-    )
-    .with_help(
+    let args = vec![
+        str_arg(&format!("`{what}`")),
+        str_arg("inside a parameter default"),
+    ];
+    error("E0211", pos, args).span(what.len()).with_help(
         "compute the value in the body: give the parameter a `nil` default and test it there",
     )
 }

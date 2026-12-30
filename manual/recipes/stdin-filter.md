@@ -61,7 +61,7 @@ fn filter_lines(limit, n, n_kept, n_bad):
 ;;
 
 opts = cli.parse(args, values: ["slow"])!
-slow = parse_dur(get(opts.flags, "slow", "1s")) ?? fail("--slow takes a duration like 500ms")
+slow = parse_dur(get(opts.flags, "slow") ~ "1s") ~! fail("--slow takes a duration like 500ms")
 (seen, kept, bad) = filter_lines(slow, 0, 0, 0)
 eprint("kept ${kept} of ${seen} lines, ${bad} not understood")
 ```
@@ -74,7 +74,7 @@ eprint("kept ${kept} of ${seen} lines, ${bad} not understood")
 - `parse`: 맞지 않는 줄은 `nil`. 맞으면 `groups`를 이름 다섯 개로 풀어 맵을 만든다. 상태는 정규식이 숫자 세 개임을 보장하므로 `parse_int(code)!`로 읽고, 걸린 시간은 `parse_float(secs)! * 1s`로 **기간**(duration) 값으로 만든다. 그러면 `--slow 500ms` 같은 옵션과 단위 걱정 없이 비교할 수 있다.
 - `filter_lines`: `read_line()`은 한 줄을 읽어 `Ok(줄)`을, 입력이 끝나면 `Ok(nil)`을 준다. 한 줄을 처리하고 자기 자신을 다시 부르는데, 함수의 마지막에서 부르는 호출(꼬리 호출)은 스택을 쌓지 않으므로 몇백만 줄이어도 된다. `return filter_lines(…)`도 꼬리 호출이다. 세는 값(`n`·`n_kept`·`n_bad`)은 변수를 바꾸는 대신 다음 호출의 인자로 넘긴다.
 - `print(join(…, "\t"))`: 다음 명령이 `cut -f`나 `sort -t$'\t'`로 다루기 쉽게 탭으로 나눈다. 걸린 시간은 `r.took // 1ms`로 밀리초 정수로 바꿔서 `sort -n`이 숫자로 정렬할 수 있게 한다. `print`는 줄마다 바로 내보내므로 `tail -f` 뒤에서도 줄이 늦게 나오지 않는다.
-- `parse_dur(…) ?? fail(…)`: `"500ms"`, `"2s"`, `"1m30s"` 같은 문자열을 기간으로 바꾼다. 잘못된 값이면 알려 주고 멈춘다.
+- `parse_dur(…) ~! fail(…)`: `"500ms"`, `"2s"`, `"1m30s"` 같은 문자열을 기간으로 바꾼다. 잘못된 값이면 알려 주고 멈춘다.
 - `eprint`: 요약은 표준 에러로. 파이프를 따라 흐르는 데이터와 사람이 읽을 메시지를 나눈다.
 
 뒤의 명령이 먼저 끝나도(`| head -3`) fung은 에러 메시지 없이 조용히 끝난다. 쉘의 다른 명령처럼 SIGPIPE로 끝난 것으로 보고된다(종료 코드 141).

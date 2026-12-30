@@ -351,7 +351,7 @@ print(timeout(() =&gt; recv(rx), 10ms))</code></pre><pre class="out plain"><code
 Err({kind: 'timeout, message: &quot;timed out after 10ms&quot;})</code></pre></div>
 <p><strong>걸린 명령 끊기</strong></p>
 <div class="run"><pre><code>r = timeout(() =&gt; exec([&quot;sleep&quot;, &quot;10&quot;]), 100ms)
-print(r ?? &quot;gave up&quot;)</code></pre><pre class="out plain"><code>gave up</code></pre></div>
+print(r ~! &quot;gave up&quot;)</code></pre><pre class="out plain"><code>gave up</code></pre></div>
 <p><strong>안의 태스크 범위까지 취소된다</strong></p>
 <div class="run"><pre><code>r = timeout(fn():
   scope(fn(s):
@@ -589,7 +589,7 @@ close(tx)
 print(recv(rx), recv(rx), recv(rx))</code></pre><pre class="out plain"><code>Ok(1) Ok(2) Err({kind: 'closed, message: &quot;channel closed&quot;})</code></pre></div>
 <p><strong>기한을 두고 받기</strong></p>
 <div class="run"><pre><code>(tx, rx) = channel()
-print(timeout(() =&gt; recv(rx), 10ms) ?? &quot;nothing yet&quot;)
+print(timeout(() =&gt; recv(rx), 10ms) ~! &quot;nothing yet&quot;)
 close(tx)</code></pre><pre class="out plain"><code>nothing yet</code></pre></div>
 <h4>같이 보기</h4>
 <p><a href="#fn-send"><code>send</code></a>, <a href="#fn-recv_now"><code>recv_now</code></a>, <a href="#fn-timeout"><code>timeout</code></a>, <a href="../language/for.html">for</a></p>

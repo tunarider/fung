@@ -375,7 +375,7 @@ print(timeout(() => recv(rx), 10ms))
 
 ```fung run
 r = timeout(() => exec(["sleep", "10"]), 100ms)
-print(r ?? "gave up")
+print(r ~! "gave up")
 ```
 
 **안의 태스크 범위까지 취소된다**
@@ -701,7 +701,7 @@ print(recv(rx), recv(rx), recv(rx))
 
 ```fung run
 (tx, rx) = channel()
-print(timeout(() => recv(rx), 10ms) ?? "nothing yet")
+print(timeout(() => recv(rx), 10ms) ~! "nothing yet")
 close(tx)
 ```
 

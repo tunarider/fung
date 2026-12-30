@@ -3,4 +3,4 @@ fn outer():
   fn b() = 1
   a() + b()
 ;;
-# expect-error: E0208
+# expect-error: E0204

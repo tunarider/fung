@@ -92,10 +92,10 @@ print("arguments:", args)
 print("how many:", len(args))
 ```
 
-위 예제는 `fung example.fung web-1 db-1`처럼 실행한 결과다. 인자가 없을 때를 대비해 기본값을 주려면 `??`를 쓴다. `first(args)`는 첫 인자이고, 인자가 하나도 없으면 "없음"을 뜻하는 `nil`이다. `a ?? b`는 `a`가 `nil`이면 `b`다(3장과 9장에서 더 다룬다).
+위 예제는 `fung example.fung web-1 db-1`처럼 실행한 결과다. 인자가 없을 때를 대비해 기본값을 주려면 `~`를 쓴다. `first(args)`는 첫 인자이고, 인자가 하나도 없으면 "없음"을 뜻하는 `nil`이다. `a ~ b`는 `a`가 `nil`이면 `b`다(3장과 9장에서 더 다룬다).
 
 ```fung run
-name = first(args) ?? "world"
+name = first(args) ~ "world"
 print("hello, ${name}!")
 ```
 
@@ -108,7 +108,7 @@ print("hello, ${name}!")
 ```plain
 $ cat greet.fung
 #!/usr/bin/env fung
-name = first(args) ?? "world"
+name = first(args) ~ "world"
 print("hello, ${name}!")
 $ chmod +x greet.fung
 $ ./greet.fung ops
@@ -238,9 +238,9 @@ print(percent(45, 0))
 
 :::box mistake 닫는 괄호나 ;;를 빠뜨림
 
-닫는 괄호나 블록의 닫는 `;;`를 빠뜨리면 fung은 파일 끝까지 읽은 뒤에야 알아챈다. 그래서 에러 위치가 파일의 **마지막 줄 다음**으로 찍힌다. `print("checking ${host}"`처럼 닫는 괄호를 빠뜨리면 ``E0112 expected `,` or `)`, found end of file``이고, `note`가 괄호를 연 자리를 알려 준다. 위치가 파일 끝을 가리키면 그 위쪽에서 열고 닫지 않은 것을 찾는다. 문자열의 닫는 `"`는 다르다: 문자열은 줄을 넘지 못하므로 그 줄에서 바로 E0104 `unterminated string`이고, 위치는 여는 따옴표다.
+닫는 괄호나 블록의 닫는 `;;`를 빠뜨리면 fung은 파일 끝까지 읽은 뒤에야 알아챈다. 그래서 에러 위치가 파일의 **마지막 줄 다음**으로 찍힌다. `print("checking ${host}"`처럼 닫는 괄호를 빠뜨리면 `E0110 unexpected end of file`이고, `note`가 그 자리에 와야 했던 것(``expected `,` or `)` ``)과 괄호를 연 자리를 알려 준다. 위치가 파일 끝을 가리키면 그 위쪽에서 열고 닫지 않은 것을 찾는다. 문자열의 닫는 `"`는 다르다: 문자열은 줄을 넘지 못하므로 그 줄에서 바로 E0104 `unterminated string`이고, 위치는 여는 따옴표다.
 
-```fung run exit=2 error=E0112
+```fung run exit=2 error=E0110
 host = "web-1"
 print("checking ${host}"
 ```
@@ -262,7 +262,7 @@ Python의 `python3`, Node의 `node`를 인자 없이 실행하면 열리는 대�
 :::solution
 
 ```fung run args="alice"
-name = first(args) ?? "stranger"
+name = first(args) ~ "stranger"
 print("hello, ${name}! you have", len(args), "argument(s)")
 ```
 

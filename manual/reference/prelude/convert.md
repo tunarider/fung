@@ -13,7 +13,7 @@ description: fung prelude 타입과 변환: type_of, int, float, str, sym, sym_n
 변환 함수는 두 무리로 나뉜다.
 
 - `int`·`float`·`str`·`sym`: 값의 꼴을 바꾼다. `int`·`float`는 수 사이(`int(3.9)`, `float(2)`)만, `str`은 어떤 값이든 글로, `sym`은 이름 모양의 글을 심볼로. 바꿀 수 없으면 **런타임 에러**(E0513)로 프로그램을 멈춘다.
-- `parse_int`·`parse_float`·`parse_dur`: 글에서 수와 기간을 **읽는다**. 글은 틀릴 수 있으므로 실패를 **값**으로 돌려준다(`Ok`/`Err`). 틀렸다면 코드가 틀린 자리면 `!`로 멈추고(`parse_int(s)!`), 사용자 입력처럼 틀릴 수 있으면 `?`·`??`·`match`로 다룬다([결과값](results.html)).
+- `parse_int`·`parse_float`·`parse_dur`: 글에서 수와 기간을 **읽는다**. 글은 틀릴 수 있으므로 실패를 **값**으로 돌려준다(`Ok`/`Err`). 틀렸다면 코드가 틀린 자리면 `!`로 멈추고(`parse_int(s)!`), 사용자 입력처럼 틀릴 수 있으면 `?`·`~!`·`match`로 다룬다([결과값](results.html)).
 
 ## 함수 {#functions}
 
@@ -354,11 +354,11 @@ print(parse_int("0o755")! + 1, parse_int(trim(" 4\n"))!)
 **기본값으로 물러나기**
 
 ```fung run
-port = parse_int(env("PORT") ?? "") ?? 8080
+port = parse_int(env("PORT") ~ "") ~! 8080
 print(port)
 ```
 
-`PORT`가 없거나 수가 아니면 `8080`이다. `??`는 모든 `Err`를 기본값으로 바꾼다.
+`PORT`가 없거나 수가 아니면 `8080`이다. `~`가 없는 변수를 빈 글로 바꾸고, `~!`가 모든 `Err`를 기본값으로 바꾼다.
 
 **여러 개를 한 번에: 하나라도 틀리면 Err**
 

@@ -202,6 +202,23 @@ fn st(s: &str) -> Value {
     Value::str(s)
 }
 
+/// Asking how long a string is does not lay out one that was added to
+/// while another value held it (D192): `byte_len(st.text) > limit` at
+/// every step of a loop costs nothing.
+#[test]
+fn the_length_of_a_joined_string_is_known_without_a_read() {
+    let held = std::rc::Rc::new(crate::value::Text::from("a".repeat(8192)));
+    let piece = crate::value::Text::from("x");
+    let Ok(Value::Str(more)) = crate::value::add_text(held.clone(), &piece) else {
+        panic!("not a string");
+    };
+    for name in ["byte_len", "len"] {
+        let n = call(name, vec![Value::Str(more.clone())]);
+        assert!(matches!(n, Ok(Value::Int(8193))), "{name}");
+        assert!(more.pending(), "{name}");
+    }
+}
+
 #[test]
 fn map_functions_copy() {
     let mut b = MapBuilder::default();
@@ -728,7 +745,7 @@ fn collection_functions_with_the_fung_prelude() {
             "[\"b\", \"a\"] [1, 2] [(\"b\", 1), (\"a\", 2)]\n",
         ),
         (
-            "m = {a: 1}\nprint(get(m, \"a\"), get(m, \"z\"), get(m, \"z\", 0), put(m, \"b\", 2), m)",
+            "m = {a: 1}\nprint(get(m, \"a\"), get(m, \"z\"), get(m, \"z\") ~ 0, put(m, \"b\", 2), m)",
             "1 nil 0 {a: 1, b: 2} {a: 1}\n",
         ),
         ("print([3, 1, 2] |> sort |> reverse |> first)", "3\n"),
@@ -1156,14 +1173,19 @@ fn wide_ranges_count_every_number() {
 
 /// `get` is a core map function like `put` (06): a value that is not a
 /// map is E0506 at the caller, with no prelude frame in the call path,
-/// and a missing key gives the default.
+/// and a missing key gives nil. A default is `~`'s: `get` takes the map
+/// and the key, nothing else (D187).
 #[test]
-fn get_reads_a_key_or_the_default() {
+fn get_reads_a_key_or_nil() {
     let o = exec(
-        "m = {a: 1}\nprint(get(m, \"a\"), get(m, \"b\"), get(m, \"b\", 0))",
+        "m = {a: 1, n: nil}\nprint(get(m, \"a\"), get(m, \"b\"), get(m, \"b\") ~ 0, get(m, \"n\") ~ 0)",
         Opts::default(),
     );
-    assert_eq!((o.code.as_str(), o.out.as_str()), ("", "1 nil 0\n"));
+    assert_eq!((o.code.as_str(), o.out.as_str()), ("", "1 nil 0 0\n"));
+    let o = exec("m = {}\nprint(get(m, \"b\", 0))", Opts::default());
+    assert_eq!(o.code, "E0402");
+    let o = exec("m = {}\nprint(get(m, \"b\", default: 0))", Opts::default());
+    assert_eq!(o.code, "E0406");
     let o = exec("fn f(x) = get(x, 0)\nprint(f([1]))", Opts::default());
     assert_eq!(o.code, "E0403");
     assert!(

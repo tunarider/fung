@@ -11,7 +11,7 @@ lede: 값의 종류와 그 성질, 문자열·리스트·맵·튜플·태그·�
     <tr><td><code>float</code></td><td><code>3.14</code></td><td>64비트 실수. <code>NaN</code>·<code>Inf</code>가 되면 에러.</td></tr>
     <tr><td><code>str</code></td><td><code>"a"</code></td><td>불변 바이트 열, UTF-8로 읽는 글자 단위 인덱스.</td></tr>
     <tr><td><code>bool</code></td><td><code>true</code></td><td>조건 자리에는 bool만 온다.</td></tr>
-    <tr><td><code>nil</code></td><td><code>nil</code></td><td>"없음"이라는 정상 값. <code>==</code>, <code>??</code>, 출력, 컬렉션에 담기 외의 연산(<code>!</code>·<code>?</code> 포함)은 에러.</td></tr>
+    <tr><td><code>nil</code></td><td><code>nil</code></td><td>"없음"이라는 정상 값. <code>==</code>, <code>~</code>, 출력, 컬렉션에 담기 외의 연산(<code>!</code>·<code>?</code>·<code>~!</code> 포함)은 에러.</td></tr>
     <tr><td><code>sym</code></td><td><code>'ok</code></td><td>이름만 있는 값.</td></tr>
     <tr><td><code>dur</code></td><td><code>1h30m</code></td><td>기간. 기간끼리 <code>+ -</code>와 <code>/ // %</code>, 숫자와 <code>* /</code>, 순서 비교. 범위는 ±<code>2562047h47m16.854775807s</code>(약 292년)로 양쪽이 같고, 넘으면 E0503.</td></tr>
     <tr><td><code>time</code></td><td><code>time.now()</code></td><td>시각. 리터럴 없음. <code>± dur</code>, <code>time - time</code>은 기간, 순서 비교. 출력은 ISO 8601.</td></tr>
@@ -38,7 +38,7 @@ lede: 값의 종류와 그 성질, 문자열·리스트·맵·튜플·태그·�
 <ul>
   <li><code>{name: "a"}</code>는 <code>{"name": "a"}</code>의 축약이다. 식별자 모양이면 대소문자와 상관없이 축약된다(<code>{DB_HOST: h}</code>).</li>
   <li>값이 같은 이름의 변수면 키만 쓴다: <code>{name, port}</code>는 <code>{name: name, port: port}</code>. 대문자 키는 그런 변수가 없으므로 축약할 수 없다(<code>{HOME}</code>은 E0225).</li>
-  <li>같은 키를 두 번 쓰면 컴파일 에러. 없는 키를 읽으면 런타임 에러이고, 기본값이 필요하면 <code>get(m, k, d)</code>를 쓴다.</li>
+  <li>같은 키를 두 번 쓰면 컴파일 에러. 없는 키를 읽으면 런타임 에러이고, 기본값이 필요하면 <code>get(m, k) ~ d</code>를 쓴다.</li>
   <li>수정된 사본은 함수로 만든다: <code>put</code>, <code>merge</code>, <code>remove</code>.</li>
 </ul>
 <h3>비교와 동일성</h3>

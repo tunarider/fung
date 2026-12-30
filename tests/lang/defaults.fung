@@ -1,0 +1,44 @@
+# The two defaults (D184, D185): `a ~ b` is `b` when `a` is nil, and
+# `a ~! b` is `b` when `a` is an Err. `~` leaves every other value as it
+# is; `~!` takes a result, as `!` and `?` do, and gives an Ok's value.
+missing = env("FUNG_NO_SUCH_VARIABLE")
+host = "example.org"
+print(missing ~ "localhost", host ~ "localhost", 0 ~ 1, false ~ true)
+# expect: localhost example.org 0 false
+print(parse_int("abc") ~! 8080, parse_int("9000") ~! 8080)
+# expect: 8080 9000
+
+# `~` does not look into a result, and `~!` gives an Ok's nil as it is
+ok = Ok(1)
+bad = Err('no)
+empty = Ok(nil)
+print(ok ~ 0, bad ~ 0, empty ~ 5, empty ~! 5)
+# expect: Ok(1) Err('no) Ok(nil) nil
+
+# each one with the function that gives its kind of "nothing"
+cfg = {port: "7000"}
+fn port(m) = parse_int(get(m, "port") ~ "8080") ~! 80
+print(port(cfg), port({}), port({port: "x"}))
+# expect: 7000 8080 80
+
+# one level, from the left: each default sees what the one before gave
+print(empty ~! 1 ~ 2, bad ~! nil ~ 2, missing ~ bad ~! 3)
+# expect: 2 2 3
+
+# the right side runs only when it is needed, and may end the function
+fn need(m, k) = get(m, k) ~ return Err("no ${k}")
+fn number(s) = Ok(parse_int(s) ~! return Err("not a number: ${s}"))
+print(need(cfg, "port"), need(cfg, "host"), number("7"), number("x"))
+# expect: 7000 Err("no host") Ok(7) Err("not a number: x")
+print(host ~ fail("no host"), ok ~! fail("no value"))
+# expect: example.org 1
+
+# a postfix `!` or `?` before a default, and two of them for two results
+print(empty! ~ 5)
+# expect: 5
+fn inner(r) = Ok(r?? + 1)
+print(inner(Ok(Ok(1))), inner(Ok(Err('in))), inner(Err('out)), Ok(Ok(3))!!)
+# expect: Ok(2) Err('in) Err('out) 3
+fn or_five(r) = Ok(r? ~! 5)
+print(or_five(Ok(Err(1))), or_five(Err(2)))
+# expect: Ok(5) Err(2)

@@ -13,7 +13,7 @@ print(xs)
 # expect: [1, -1, 5, 2]
 fn first_of(m) = (m
   .items
-  ?? [])
+  ~ [])
 print(first_of({items: [7]}))
 # expect: [7]
 # The first statement of a body has no line before it to continue.

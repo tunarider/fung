@@ -131,7 +131,7 @@ fn whole_outputs() {
 #[test]
 fn errors_are_all_collected() {
     assert_eq!(core("print(nope)").unwrap_err(), vec!["E0204"]);
-    assert_eq!(core("y = Ok(1)? ?? 0").unwrap_err(), vec!["E0214"]);
+    assert_eq!(core("y = Ok(1)? ~ 0").unwrap_err(), vec!["E0211"]);
     assert_eq!(core("print(a, b)").unwrap_err(), vec!["E0204", "E0204"]);
 }
 
@@ -159,7 +159,7 @@ fn help_texts_match_go() {
     let (_, errs) = res("if true: y = 1 ;;\nprint(y)");
     assert_eq!(
         help(&errs[0]),
-        "assign the block's value instead: `y = if … ;;`"
+        "`y` is bound inside a block, only there; assign the block's value instead: `y = if … ;;`"
     );
     assert_eq!(errs[0].len, 1);
     let (_, errs) = res("f = () => x\nx = 1");
@@ -288,10 +288,20 @@ fn reassigning_outer_name_in_block_is_e0238() {
 }
 
 #[test]
-fn using_block_name_outside_is_e0206() {
+fn a_block_name_read_outside_is_undefined() {
+    // D183: one rule, the name is not visible there (E0204; E0206 said
+    // so for a name that left its block). The help says where it is.
     let (_, errs) = res("if true: y = 1 ;;\nprint(y)");
-    assert_eq!(codes(&errs), vec!["E0206"]);
+    assert_eq!(codes(&errs), vec!["E0204"]);
     assert_eq!(arg0(&errs[0]), "y");
+    assert_eq!(
+        crate::diag::headline(&errs[0]),
+        "error[E0204]: undefined name `y`"
+    );
+    assert_eq!(
+        help(&errs[0]),
+        "`y` is bound inside a block, only there; assign the block's value instead: `y = if … ;;`"
+    );
 }
 
 #[test]
@@ -465,16 +475,13 @@ fn local_named_fn_uses_self_and_rejects_later_siblings() {
         "{got}"
     );
     let (_, errs) = res("fn outer():\n  fn a() = b()\n  fn b() = 1\n  a()\n;;");
-    assert_eq!(codes(&errs), vec!["E0208"]);
+    // D183: the name does not exist yet (E0204; E0208 said so for a
+    // local fn). A local fn may call those defined before it (FE82).
+    assert_eq!(codes(&errs), vec!["E0204"]);
     assert_eq!(arg0(&errs[0]), "b");
-    // A local fn may call those defined before it (FE82).
-    assert!(
-        crate::diag::catalog::entry("E0208")
-            .unwrap()
-            .help
-            .contains("defined before it"),
-        "{}",
-        crate::diag::catalog::entry("E0208").unwrap().help
+    assert_eq!(
+        help(&errs[0]),
+        "`b` is a local function defined later in this block: a local function can call itself and the local functions defined before it; define this one before the function that calls it, or move both to the top level"
     );
 }
 
@@ -498,7 +505,7 @@ fn fn_scope_errors() {
         ("fn f() = y\ny = 1\ny = 2", "E0238"), // bound once (D53)
         ("f = () => f()", "E0204"), // f is not bound yet when the lambda is created
         ("fn outer(): f = () => f(); f() ;;", "E0204"), // a block local: only named fns see themselves
-        ("fn f():\n  if true: v = 1 ;;\n  v\n;;", "E0206"),
+        ("fn f():\n  if true: v = 1 ;;\n  v\n;;", "E0204"),
         ("fn f(): fn g() = 1; g ;;\nfn h() = g()", "E0204"), // local fn of f is not visible in h
         // No block of a top-level fn can assign the constant (FE23, D38).
         (
@@ -594,7 +601,7 @@ fn defaults_see_names_of_earlier_pattern_params() {
 
 #[test]
 fn a_closed_name_is_not_read_as_the_prelude() {
-    // A name that left its block is E0206 before it is the prelude's
+    // A name that left its block is undefined (E0204) before it is the prelude's
     // (03, rule 4), unless it is a prelude name: a block hides the
     // prelude function only inside itself (D163).
     let opts = Options::default();
@@ -603,18 +610,20 @@ fn a_closed_name_is_not_read_as_the_prelude() {
         &["print", "lines"],
         &opts,
     );
-    assert_eq!(first_code(&errs), "E0206");
+    assert_eq!(first_code(&errs), "E0204");
+    assert!(help(&errs[0]).contains("inside a block"), "{errs:?}");
     let (_, errs) = resolve_with(
         "fn f():\n  max(1)\n  fn max(x) = x\n  nil\n;;",
         &["max"],
         &opts,
     );
-    assert_eq!(codes(&errs), ["E0208"]);
+    assert_eq!(codes(&errs), ["E0204"]);
+    assert!(help(&errs[0]).contains("defined later"), "{errs:?}");
     // The prelude stays visible where nothing hides it.
     let (_, errs) = resolve_with("fn f(s) = lines(s)", &["lines"], &opts);
     assert!(errs.is_empty(), "{errs:?}");
     // A lambda or an inner fn reading a name closed in an enclosing
-    // function is E0206 too (FE3).
+    // function is the same error (FE3).
     for src in [
         "if true: found = [1] ;;\n_g = () => found",
         "if true: found = [1] ;;\nprint(map([1], _ => found))",
@@ -622,13 +631,14 @@ fn a_closed_name_is_not_read_as_the_prelude() {
         "if true: x = 1 ;;\n_g = () => x",
     ] {
         let (_, errs) = resolve_with(src, &["print", "lines", "map"], &opts);
-        assert_eq!(codes(&errs), vec!["E0206"], "{src:?}");
+        assert_eq!(codes(&errs), vec!["E0204"], "{src:?}");
+        assert!(help(&errs[0]).contains("inside a block"), "{src:?}");
     }
 }
 
 #[test]
 fn per_function_closed_sets() {
-    // A name closed in f's block must not turn an unrelated typo in g into E0206.
+    // A name closed in f's block must not give an unrelated typo in g its help.
     let (_, errs) = res("fn f():\n  if true: tmp = 1 ;;\n  nil\n;;\nfn g() = tmp");
     assert_eq!(codes(&errs), vec!["E0204"]);
 }
@@ -651,7 +661,7 @@ fn names_read_after_their_block_say_how_they_were_bound() {
     for (src, want) in [
         (
             "r = if true: q = 1; q else: 0 ;;\nprint(q)",
-            "assign the block's value instead: `q = if … ;;`",
+            "`q` is bound inside a block, only there; assign the block's value instead: `q = if … ;;`",
         ),
         (
             "r = match 1: q => q ;;\nprint(q)",
@@ -676,7 +686,7 @@ fn names_read_after_their_block_say_how_they_were_bound() {
     ] {
         assert_eq!(
             help_of(src),
-            ("E0206".to_string(), want.to_string()),
+            ("E0204".to_string(), want.to_string()),
             "{src:?}"
         );
     }
@@ -759,7 +769,7 @@ fn match_arms_shadow_and_scope() {
     let (_, errs) = res("match 1: 'a | 'b => print(1) ;;\nmatch 1: Ok(x) | Err(y) => print(1) ;;");
     assert_eq!(codes(&errs), vec!["E0216"]);
     let (_, errs) = res("match 1: x => print(1) ;;\nprint(x)");
-    assert_eq!(codes(&errs), vec!["E0206"]);
+    assert_eq!(codes(&errs), vec!["E0204"]);
 }
 
 #[test]
@@ -774,10 +784,11 @@ fn an_arm_binds_its_names_once() {
     let (_, errs) = res("y = 1\nmatch 1: v => y = 2; print(v) ;;");
     assert_eq!(codes(&errs), vec!["E0238"]);
     let (_, errs) = res("match 1: v => w = v; print(w) ;;\nprint(w)");
-    assert_eq!(codes(&errs), vec!["E0206"]);
-    // A local fn later in an arm is still E0208 before its definition.
+    assert_eq!(codes(&errs), vec!["E0204"]);
+    // A local fn later in an arm is undefined before its definition.
     let (_, errs) = res("match 1: v => g(); fn g() = v ;;");
-    assert_eq!(codes(&errs), vec!["E0208"]);
+    assert_eq!(codes(&errs), vec!["E0204"]);
+    assert!(help(&errs[0]).contains("defined later"), "{errs:?}");
 }
 
 #[test]
@@ -790,17 +801,17 @@ fn nested_match_uses_separate_hidden_slots() {
 
 #[test]
 fn for_body_return_and_question_outside_fn() {
-    // D143: a `for` body cannot return early (E0237): it is the body of
+    // D143: a `for` body cannot return early: it is the body of
     // the function `each` is given (D174). D142: a lambda `=>` is an
     // anonymous `fn` of one expression, so it can, as `fn f() = e` can.
     let cases = [
-        ("for x in xs: return x ;;", "E0237"),
-        ("for x in xs: if x: return 1 ;; ;;", "E0237"),
+        ("for x in xs: return x ;;", "E0211"),
+        ("for x in xs: if x: return 1 ;; ;;", "E0211"),
         ("for x in xs: print((fn(): return x ;;)()) ;;", ""), // a nested fn may return
         ("for _x in xs: print((() => 1)()) ;;", ""),
-        ("fn f(xs): for x in xs: return x ;;; nil ;;", "E0237"),
-        ("fn f(xs): for x in xs: x? ;;; nil ;;", "E0237"),
-        ("fn f(xs): for x in xs: g(x?) ;;; nil ;;", "E0237"),
+        ("fn f(xs): for x in xs: return x ;;; nil ;;", "E0211"),
+        ("fn f(xs): for x in xs: x? ;;; nil ;;", "E0211"),
+        ("fn f(xs): for x in xs: g(x?) ;;; nil ;;", "E0211"),
         // a nested fn may return
         (
             "fn f(xs): for x in xs: print((fn(): x? ;;)()) ;;; nil ;;",
@@ -823,7 +834,7 @@ fn for_body_return_and_question_outside_fn() {
         ("fn f(xs) = map(xs, x => (y => y?)(x))", ""),
         ("fn h(x) = x?\nfn f(xs) = map(xs, h)", ""), // a named fn may
         ("fn f(xs) = map(xs, g(_, xs?))", ""),       // a partial's arguments are outside
-        ("f()?", "E0214"),
+        ("f()?", "E0211"),
         ("fn g() = f()?", ""),
         ("_ = print(_)", ""), // hole: fine
         ("_ + 1", "E0215"),
@@ -898,7 +909,8 @@ fn type_aliases() {
         // a built-in type name cannot be an alias: `int` would mean
         // something else in this file only (07)
         ("type int = str\nfn f(x: int) = x", "E0222"),
-        ("type any = int", "E0222"),
+        // `any` is not a built-in type name (D188): an alias like another
+        ("type any = int | str\nfn f(x: any) = x", ""),
         ("type num = int | float", "E0222"),
         ("type int = int", "E0222"),
     ];
@@ -1124,10 +1136,10 @@ fn library_top_level_is_the_entry_top_level() {
 #[test]
 fn duplicate_pattern_names() {
     let cases = [
-        ("[a, a] = [1, 2]", "E0221"),
-        ("match 1: (a, a) => a ;;", "E0221"),
-        ("match 1: {x: a, y: a} => a ;;", "E0221"),
-        ("match 1: [a, ...a] => a ;;", "E0221"),
+        ("[a, a] = [1, 2]", "E0238"),
+        ("match 1: (a, a) => a ;;", "E0238"),
+        ("match 1: {x: a, y: a} => a ;;", "E0238"),
+        ("match 1: [a, ...a] => a ;;", "E0238"),
         ("match 1: Ok(a) | Err(a) => print(a) ;;", ""), // the same name once per alternative is fine
         ("match 1: [a, b] when a == b => print(a) ;;", ""),
         ("_ = print(1)", ""),
@@ -1674,13 +1686,16 @@ fn repl_redefinition_in_one_input() {
 #[test]
 fn errors_that_always_have_a_help_line_have_its_default_in_the_catalog() {
     let opts = m5_opts(false);
-    let (src, code) = ("if true: y = 1 ;;\nprint(y)", "E0206");
+    let (src, code) = ("fn f(xs):\n  for x in xs: return x ;;\n  nil\n;;", "E0211");
     let (_, errs) = resolve_with(src, &["print"], &opts);
     assert_eq!(codes(&errs), vec![code], "{src:?}");
-    let default = &crate::diag::catalog::entry(code).unwrap().help;
-    assert!(!default.is_empty(), "{code} has no default help");
-    let lead = |h: &str| h.split('`').next().unwrap_or("").to_string();
-    assert_eq!(lead(help(&errs[0])), lead(default), "{code}");
+    // the default is the help of the plain case, `return` at the top
+    // level; the other places write their own (D183)
+    assert_eq!(
+        crate::diag::catalog::entry(code).unwrap().help,
+        "use `exit()` to stop a script early"
+    );
+    assert!(help(&errs[0]).starts_with("a `for` body is the body"));
     // the import as written, with the module and not the name bound to it
     let (_, errs) = resolve_with("import fs as f\nf = 1", &["print"], &opts);
     assert_eq!(
@@ -1788,7 +1803,8 @@ fn effect_free_values_must_not_be_discarded() {
         ("x = {a: 1}\nx.a\nprint(1)", &["E0234"]),
         ("x = 1\n(x, 1)\nprint(1)", &["E0234"]),
         ("x = 1\n{a: x}\nprint(1)", &["E0234"]),
-        ("x = [1][0]\nx ?? 2\nprint(1)", &["E0234"]),
+        ("x = [1][0]\nx ~ 2\nprint(1)", &["E0234"]),
+        ("x = Ok(1)\nx ~! 2\nprint(1)", &["E0234"]),
         ("x = 1\n1..x\nprint(1)", &["E0234"]),
         ("x = true\nx and false\nprint(1)", &["E0234"]),
         ("x = true\nx then 1 else 2\nprint(1)", &["E0234"]),
@@ -1890,7 +1906,8 @@ fn pure_calls_inside_discarded_values() {
         ("xs = [1]\nsort(xs)[0]\nprint(1)", &["E0234"]),
         ("xs = [1]\nOk(sort(xs))\nprint(1)", &["E0234"]),
         ("xs = [1]\n\"${sort(xs)}\"\nprint(1)", &["E0234"]),
-        ("xs = [1]\nnil ?? sort(xs)\nprint(1)", &["E0234"]),
+        ("xs = [1]\nnil ~ sort(xs)\nprint(1)", &["E0234"]),
+        ("xs = [1]\nErr(1) ~! sort(xs)\nprint(1)", &["E0234"]),
         ("xs = [1]\nsort(xs)\nprint(1)", &["E0234"]),
         ("test \"t\":\n  len([1]) == 2\n;;", &["E0234"]),
         // An argument that may do something keeps the call.
@@ -2272,8 +2289,8 @@ fn one_import_a_test_with_a_body_and_uppercase_tags() {
 /// What the types of literals settle is an error before the program
 /// runs, with the number the run would give (D99): a literal called, a
 /// literal that is no bool where a bool goes, an operator over two
-/// literals it has no meaning for, and `??` after a literal that is
-/// never nil or a result.
+/// literals it has no meaning for, and `~!` after a literal that is no
+/// result (as `!` and `?`). `~` takes any value on its left (D184).
 #[test]
 fn literal_type_errors_are_caught_at_compile_time() {
     let (_, errs) = res("x = 1 |> Ok");
@@ -2295,16 +2312,17 @@ fn literal_type_errors_are_caught_at_compile_time() {
         ("x = true * 2", "E0501"),
         ("x = nil < 1", "E0501"),
         ("x = \"a\" < 1", "E0501"),
-        ("x = 1 ?? 2", "E0243"),
-        ("x = \"a\" ?? \"b\"", "E0243"),
-        ("x = [1] ?? []", "E0243"),
+        ("x = 1 ~! 2", "E0605"),
+        ("x = \"a\" ~! \"b\"", "E0605"),
+        ("x = [1] ~! []", "E0605"),
+        ("x = nil ~! 2", "E0604"),
         // Every kind the syntax shows (FE81): durations, interpolated
         // strings, collections, tag values, functions, ranges, and `-`.
         ("x = not 1s", "E0505"),
         ("x = if 1s: 1 else: 2 ;;", "E0505"),
         ("x = 1s(2)", "E0401"),
         ("x = 1s + \"a\"", "E0501"),
-        ("x = 1s ?? 2", "E0243"),
+        ("x = 1s ~! 2", "E0605"),
         ("x = \"a${1}\"(2)", "E0401"),
         ("x = not \"a${1}\"", "E0505"),
         ("x = [1](2)", "E0401"),
@@ -2313,13 +2331,13 @@ fn literal_type_errors_are_caught_at_compile_time() {
         ("x = not [1]", "E0505"),
         ("x = [1] - [1]", "E0501"),
         ("x = Red(1)(2)", "E0401"),
-        ("x = Red(1) ?? 2", "E0243"),
+        ("x = Red(1) ~! 2", "E0605"),
         ("x = -\"a\"", "E0506"),
         ("x = -true", "E0506"),
         ("x = -nil", "E0506"),
         ("x = (x => x) + 1", "E0501"),
         ("x = print(1, _) + 1", "E0501"),
-        ("x = 1..2 ?? 3", "E0243"),
+        ("x = 1..2 ~! 3", "E0605"),
         ("x = (1..2)(3)", "E0401"),
         ("x = \"a\" * 1s", "E0501"),
         ("x = 1s // 2", "E0501"),
@@ -2328,7 +2346,8 @@ fn literal_type_errors_are_caught_at_compile_time() {
         ("x = [1] < [\"a\"]", ""),
         ("x = (1,) < (1, 2)", ""),
         ("x = (x => x)(1)", ""),
-        ("x = Ok(1) ?? 2", ""),
+        ("x = Ok(1) ~! 2", ""),
+        ("x = Err(1) ~! 2", ""),
         ("x = [1] + [2]", ""),
         ("x = -1s", ""),
         ("x = 1s / 2", ""),
@@ -2340,8 +2359,14 @@ fn literal_type_errors_are_caught_at_compile_time() {
         ("x = \"a\" < \"b\"", ""),
         ("x = 1 == \"a\"", ""),
         ("x = 1s * 2", ""),
-        ("x = nil ?? 2", ""),
-        ("x = print(1) ?? 2", ""),
+        ("x = nil ~ 2", ""),
+        ("x = print(1) ~ 2", ""),
+        ("x = print(1) ~! 2", ""),
+        // `~` leaves what is not nil as it is: nothing to refuse
+        ("x = 1 ~ 2", ""),
+        ("x = \"a\" ~ \"b\"", ""),
+        ("x = Ok(1) ~ 2", ""),
+        ("x = Err(1) ~ 2", ""),
     ] {
         let (_, errs) = res(src);
         assert_eq!(first_code(&errs), want, "{src:?}: {errs:?}");
@@ -2593,7 +2618,7 @@ fn literals_against_annotations_are_checked() {
         ),
         // what the annotation takes
         (
-            "fn g(a: num, b: any, c: Red, d: Red, e: sym, f: fn, h: int | nil) = [a, b, c, d, e, f, h]\nprint(g(1.5, \"x\", Red(1), Red, 'a, x => x, nil))",
+            "fn g(a: num, b, c: Red, d: Red, e: sym, f: fn, h: int | nil) = [a, b, c, d, e, f, h]\nprint(g(1.5, \"x\", Red(1), Red, 'a, x => x, nil))",
             "",
         ),
         ("fn f(c) -> int | nil = c then 1 else nil\nprint(f)", ""),
@@ -2637,22 +2662,22 @@ fn literals_against_annotations_are_checked() {
 /// D176: a literal at the end of a branch is a literal written where
 /// the expression stands. What a literal's type settles is checked
 /// through the ends of `if`, `match`, `then … else`, and the right side
-/// of `??`, `and`, `or`: where a value is returned, passed or given as a
+/// of `~`, `~!`, `and`, `or`: where a value is returned, passed or given as a
 /// default, as an operand and as a piece of interpolated text. Only what
 /// is an error whenever that branch runs; a name is not followed (D164).
 #[test]
 fn literals_at_branch_ends_are_checked() {
     let cases: &[(&str, &[&str])] = &[
         // returned
-        ("fn f(a) -> int = a ?? \"x\"\nprint(f)", &["E0404"]),
+        ("fn f(a) -> int = a ~ \"x\"\nprint(f)", &["E0404"]),
         ("fn f(a) -> int = a and true\nprint(f)", &["E0404"]),
         ("fn f(a) -> int = a or false\nprint(f)", &["E0404"]),
         (
-            "fn f(a, c) -> int = a ?? (c then 1 else \"x\")\nprint(f)",
+            "fn f(a, c) -> int = a ~ (c then 1 else \"x\")\nprint(f)",
             &["E0404"],
         ),
         (
-            "fn f(a, c) -> int:\n  return a ?? (c then nil else \"x\")\n;;\nprint(f)",
+            "fn f(a, c) -> int:\n  return a ~ (c then nil else \"x\")\n;;\nprint(f)",
             &["E0404", "E0404"],
         ),
         // passed
@@ -2661,11 +2686,11 @@ fn literals_at_branch_ends_are_checked() {
             &["E0403"],
         ),
         (
-            "fn g(a: int) = a\nfn h(c) = g(c ?? \"x\")\nprint(h)",
+            "fn g(a: int) = a\nfn h(c) = g(c ~ \"x\")\nprint(h)",
             &["E0403"],
         ),
         (
-            "fn g(a: int) = a\nfn h(c) = g(a: c ?? \"x\")\nprint(h)",
+            "fn g(a: int) = a\nfn h(c) = g(a: c ~ \"x\")\nprint(h)",
             &["E0403"],
         ),
         (
@@ -2681,7 +2706,7 @@ fn literals_at_branch_ends_are_checked() {
             &["E0505"],
         ),
         // a default
-        ("fn f(a: int = nil ?? \"x\") = a\nprint(f)", &["E0403"]),
+        ("fn f(a: int = nil ~ \"x\") = a\nprint(f)", &["E0403"]),
         // a partial application keeps what is written there (SP109)
         (
             "fn add(a: int, b: int) = a + b\ninc = add(\"1\", _)\nprint(inc)",
@@ -2692,16 +2717,16 @@ fn literals_at_branch_ends_are_checked() {
             &["E0403"],
         ),
         (
-            "fn add(a: int, b: int) = a + b\nfn h(c) = add(_, c ?? \"1\")\nprint(h)",
+            "fn add(a: int, b: int) = a + b\nfn h(c) = add(_, c ~ \"1\")\nprint(h)",
             &["E0403"],
         ),
         // an operand
         ("fn f(c) = (c then 1 else \"a\") + 2\nprint(f)", &["E0501"]),
-        ("fn f(c) = 2 - (c ?? \"a\")\nprint(f)", &["E0501"]),
-        ("fn f(c) = -(c ?? \"a\")\nprint(f)", &["E0506"]),
+        ("fn f(c) = 2 - (c ~ \"a\")\nprint(f)", &["E0501"]),
+        ("fn f(c) = -(c ~ \"a\")\nprint(f)", &["E0506"]),
         ("fn f(c) = not (c then 1 else true)\nprint(f)", &["E0505"]),
-        ("fn f(c) = if c ?? 1: 2 else: 3 ;;\nprint(f)", &["E0505"]),
-        ("fn f(c) = (c ?? 1) then 2 else 3\nprint(f)", &["E0505"]),
+        ("fn f(c) = if c ~ 1: 2 else: 3 ;;\nprint(f)", &["E0505"]),
+        ("fn f(c) = (c ~ 1) then 2 else 3\nprint(f)", &["E0505"]),
         (
             "fn f(a, c) = a and (c then 1 else true)\nprint(f)",
             &["E0505"],
@@ -2715,33 +2740,43 @@ fn literals_at_branch_ends_are_checked() {
             &["E0505"],
         ),
         ("fn f(c) = (c then 1 else [2])[0]\nprint(f)", &["E0509"]),
-        ("fn f(c) = [1, 2][c ?? \"a\"]\nprint(f)", &["E0509"]),
+        ("fn f(c) = [1, 2][c ~ \"a\"]\nprint(f)", &["E0509"]),
         ("fn f(c) = (c then 1 else {a: 2}).a\nprint(f)", &["E0509"]),
-        ("fn f(c) = [1, 2][(c ?? \"a\")..]\nprint(f)", &["E0509"]),
-        ("fn f(c) = 1..(c ?? \"a\")\nprint(f)", &["E0501"]),
-        ("fn f(c) = 1 in (c ?? 2)\nprint(f)", &["E0512"]),
+        ("fn f(c) = [1, 2][(c ~ \"a\")..]\nprint(f)", &["E0509"]),
+        ("fn f(c) = 1..(c ~ \"a\")\nprint(f)", &["E0501"]),
+        ("fn f(c) = 1 in (c ~ 2)\nprint(f)", &["E0512"]),
         ("fn f(c) = (c then 1 else Ok(2))!\nprint(f)", &["E0605"]),
         ("fn f(c) = (c then 1 else print)(2)\nprint(f)", &["E0401"]),
-        ("fn f(c) = print(...(c ?? 1))\nprint(f)", &["E0506"]),
+        ("fn f(c) = print(...(c ~ 1))\nprint(f)", &["E0506"]),
         // a piece of interpolated text (E0519, as the run words it)
         ("x = \"p=${nil}\"\nprint(x)", &["E0519"]),
         ("x = \"p=${Ok(1)}\"\nprint(x)", &["E0519"]),
         ("x = \"p=${Err(1)}\"\nprint(x)", &["E0519"]),
         ("x = \"p=${y => y}\"\nprint(x)", &["E0519"]),
         ("fn f(c) = \"v=${c then 1 else nil}\"\nprint(f)", &["E0519"]),
-        ("fn f(c) = \"v=${c ?? nil}\"\nprint(f)", &["E0519"]),
-        // `??` after what is never nil: every end is a literal that is
-        // not nil or a result
-        ("fn f(c) = (c then 1 else 2) ?? 0\nprint(f)", &["E0243"]),
+        ("fn f(c) = \"v=${c ~ nil}\"\nprint(f)", &["E0519"]),
+        // `~!` after what is no result, at each end of its left side
+        ("fn f(c) = (c then 1 else 2) ~! 0\nprint(f)", &["E0605"]),
         (
-            "fn f(c) = (match c: 1 => \"a\"; _ => 2 ;;) ?? 0\nprint(f)",
-            &["E0243"],
+            "fn f(c) = (match c: 1 => \"a\"; _ => Ok(2) ;;) ~! 0\nprint(f)",
+            &["E0605"],
         ),
-        // what stays right: one end is no literal, or may be nil
-        ("fn f(c, x) = (c then 1 else x) ?? 0\nprint(f)", &[]),
-        ("fn f(c) = (c then 1 else nil) ?? 0\nprint(f)", &[]),
-        ("fn f(c) = (c then 1 else Ok(2)) ?? 0\nprint(f)", &[]),
-        ("fn f(c, x) = ((x ?? 1) ?? 2) + c\nprint(f)", &[]),
+        ("fn f(c) = (c then 1 else Ok(2)) ~! 0\nprint(f)", &["E0605"]),
+        (
+            "fn f(c) = (c then Ok(1) else nil) ~! 0\nprint(f)",
+            &["E0604"],
+        ),
+        // what stays right: no end is a literal that is no result, and
+        // `~` takes any value
+        ("fn f(c, x) = (c then Ok(1) else x) ~! 0\nprint(f)", &[]),
+        ("fn f(c) = (c then Ok(1) else Err(2)) ~! 0\nprint(f)", &[]),
+        ("fn f(c) = (c then 1 else 2) ~ 0\nprint(f)", &[]),
+        ("fn f(c) = (c then 1 else nil) ~ 0\nprint(f)", &[]),
+        ("fn f(c, x) = ((x ~ 1) ~ 2) + c\nprint(f)", &[]),
+        ("fn f(c, x) = ((x ~! Ok(1)) ~! 2) + c\nprint(f)", &[]),
+        // the right side of the inner one is an end of the outer one's
+        // left side
+        ("fn f(c, x) = ((x ~! 1) ~! 2) + c\nprint(f)", &["E0605"]),
         // both operands branch: the wrong pair may never meet
         (
             "fn f(c) = (c then 1 else \"a\") + (c then 2 else \"b\")\nprint(f)",
@@ -2753,11 +2788,11 @@ fn literals_at_branch_ends_are_checked() {
             &[],
         ),
         (
-            "fn g(a: int) = a\nfn h(c):\n  v = c ?? \"x\"\n  g(v)\n;;\nprint(h)",
+            "fn g(a: int) = a\nfn h(c):\n  v = c ~ \"x\"\n  g(v)\n;;\nprint(h)",
             &[],
         ),
         // what the type takes
-        ("fn f(a) -> int = a ?? 10\nprint(f)", &[]),
+        ("fn f(a) -> int = a ~ 10\nprint(f)", &[]),
         ("fn f(a) -> bool = a and true\nprint(f)", &[]),
         (
             "fn f(c) = \"v=${c then 1 else 2.5} ${[1, nil]}\"\nprint(f)",
@@ -2768,10 +2803,18 @@ fn literals_at_branch_ends_are_checked() {
             "fn g(a: int | nil) = a\nfn h(c) = g(c then 1 else nil)\nprint(h)",
             &[],
         ),
-        // the left of `??` is never nil: one error, not one more for
-        // the right side nothing reaches
-        ("fn f() -> int = 1 ?? \"x\"\nprint(f)", &["E0243"]),
-        ("fn g(a: int) = a\nprint(g(1 ?? \"x\"))", &["E0243"]),
+        // the right side is a branch whatever stands on the left
+        ("fn f() -> int = 1 ~ \"x\"\nprint(f)", &["E0404"]),
+        ("fn g(a: int) = a\nprint(g(1 ~ \"x\"))", &["E0403"]),
+        ("fn g(a: int) = a\nprint(g(Ok(1) ~! \"x\"))", &["E0403"]),
+        // through the right side of a `~!` as well
+        ("fn f(a) -> int = a ~! \"x\"\nprint(f)", &["E0404"]),
+        (
+            "fn g(a: int) = a\nfn h(c) = g(c ~! \"x\")\nprint(h)",
+            &["E0403"],
+        ),
+        ("fn f(c) = 2 - (c ~! \"a\")\nprint(f)", &["E0501"]),
+        ("fn f(c) = \"v=${c ~! nil}\"\nprint(f)", &["E0519"]),
     ];
     for (src, want) in cases {
         let (_, errs) = resolve_with(src, &["print", "map"], &Options::default());
@@ -2779,7 +2822,7 @@ fn literals_at_branch_ends_are_checked() {
     }
     // where each error points, and the run's wording
     let (_, errs) = resolve_with(
-        "fn g(a: int) = a\nfn h(c) = g(c then 1 else \"x\")\nx = \"p=${h(1) ?? nil}\"\nprint(x)",
+        "fn g(a: int) = a\nfn h(c) = g(c then 1 else \"x\")\nx = \"p=${h(1) ~ nil}\"\nprint(x)",
         &["print"],
         &Options::default(),
     );
@@ -2799,7 +2842,7 @@ fn literals_at_branch_ends_are_checked() {
             (2, 27, "argument `a` must be int, got str".to_string()),
             (
                 3,
-                18,
+                17,
                 "`nil` in string interpolation: it is not put into text silently".to_string()
             ),
         ]
@@ -2956,8 +2999,8 @@ fn names_bound_to_literals_are_left_to_the_run() {
             .to_string(),
         "max_size = nil\nfn too_big(n) = max_size != nil and n > max_size + 1\nprint(too_big(2))"
             .to_string(),
-        "wait = 5s\nprint(wait ?? 30s)".to_string(),
-        "wait = nil\nprint(wait ?? 30s)".to_string(),
+        "wait = 5s\nprint(wait ~ 30s)".to_string(),
+        "wait = nil\nprint(wait ~ 30s)".to_string(),
         // the run finds these
         format!("{twice}count = \"4\"\nprint(twice(count))"),
         format!("{twice}fn h():\n  count = \"4\"\n  twice(count)\n;;\nprint(h)"),
@@ -2979,7 +3022,7 @@ fn names_bound_to_literals_are_left_to_the_run() {
         (format!("{twice}print(twice(\"4\"))"), "E0403"),
         ("if 1: print(1) ;;".to_string(), "E0505"),
         ("print(1 + \"a\")".to_string(), "E0501"),
-        ("print(5s ?? 30s)".to_string(), "E0243"),
+        ("print(5s ~! 30s)".to_string(), "E0605"),
     ] {
         let (_, errs) = resolve_with(&src, &["print"], &Options::default());
         assert_eq!(codes(&errs), [want], "{src}: {errs:?}");
@@ -3041,6 +3084,100 @@ fn effect_free_functions_are_known_from_their_bodies() {
     }
 }
 
+/// FE96: E0218 points at the alias's name, as E0217 does and as E0212
+/// points at the type name: not at the word `type`.
+#[test]
+fn an_alias_cycle_points_at_the_name() {
+    for (src, at) in [
+        ("type a = b\ntype b = a\nprint(1)", (1, 6)),
+        ("print(1)\ntype  loop = loop", (2, 7)),
+    ] {
+        let (_, errs) = res(src);
+        assert_eq!(codes(&errs), ["E0218"], "{src}");
+        assert_eq!((errs[0].pos.line, errs[0].pos.col), at, "{src}");
+    }
+    let (_, errs) = res("type a = int\ntype a = str");
+    assert_eq!((errs[0].pos.line, errs[0].pos.col), (2, 6));
+}
+
+/// FE96: a standard module read without its import says the line to
+/// write, and a default that reads a name of the body says that a default
+/// comes before the body (there is no "after that line" to read it at).
+#[test]
+fn an_undefined_name_says_what_to_write() {
+    let first = |src: &str| {
+        let (_, errs) = res(src);
+        assert_eq!(codes(&errs), ["E0204"], "{src}");
+        help(&errs[0]).to_string()
+    };
+    assert_eq!(
+        first("text = fs.read(\"notes.txt\")\nprint(text)"),
+        "`fs` is a standard library module: write `import fs` at the top of the file"
+    );
+    assert_eq!(
+        first("print(http.get)"),
+        "`http` is a standard library module: write `import http` at the top of the file"
+    );
+    // a name of the file bound below is still that
+    assert!(first("print(fs)\nfs = 1").contains("is bound on line 2, below this line"));
+    // no module of that name: a similar name, or nothing
+    assert_eq!(first("print(fss)"), "");
+    assert_eq!(
+        first("fn f(a = y):\n  y = 1\n  a + y\n;;\nprint(f())"),
+        "`y` is bound on line 2, in the body: a default is computed before the body, so it reads the parameters before it and the names around the function"
+    );
+    // the same in a lambda inside the default
+    assert!(
+        first("fn f(a = () => y):\n  y = 1\n  a() + y\n;;\nprint(f())")
+            .contains("is bound on line 2")
+    );
+}
+
+/// FE91: a default is written in the source, so a call that leaves the
+/// parameter out knows the function it calls as well as one that writes
+/// it: `sorted_on(names)` is the statement `sorted_on(names, x => x)` is.
+#[test]
+fn a_default_is_a_value_the_call_shows() {
+    let pre = prelude();
+    let pre: Vec<&str> = pre.iter().map(String::as_str).collect();
+    let code = |src: &str| {
+        let (_, errs) = resolve_with(src, &pre, &Options::default());
+        codes(&errs)
+    };
+    for src in [
+        "fn sorted_on(xs, key = x => x) = sort_by(xs, key)\nsorted_on([2, 1])\nprint(1)",
+        "fn sorted_on(xs, key = x => x) = sort_by(xs, key)\nsorted_on([2, 1], x => x)\nprint(1)",
+        // a function of the prelude, and one of the file
+        "fn sorted_on(xs, key = lower) = sort_by(xs, key)\nsorted_on([\"b\"])\nprint(1)",
+        "fn show(x, on_done = str) = on_done(x)\nshow(1)\nprint(1)",
+        "fn same(x) = x\nfn show(x, on_done = same) = on_done(x)\nshow(1)\nprint(1)",
+        // a call before the function is written
+        "fn main():\n  sorted_on([2, 1])\n  print(1)\n;;\nfn sorted_on(xs, key = x => x) = sort_by(xs, key)\nmain()",
+        // a default that is an earlier parameter is what the call gave it
+        "fn both(xs, f, g = f) = map(map(xs, f), g)\nboth([1], x => x)\nprint(1)",
+        "fn both(xs, f = x => x, g = f) = map(map(xs, f), g)\nboth([1])\nprint(1)",
+        // a default that calls an earlier parameter
+        "fn wrap(xs, f, g = x => f(x)) = map(xs, g)\nwrap([1], x => x)\nprint(1)",
+        // a default that is data is never called with an effect
+        "fn inc(x, by = 1) = x + by\ninc(1)\nprint(1)",
+    ] {
+        assert_eq!(code(src), ["E0234"], "{src}");
+    }
+    for src in [
+        "fn shown(xs, f = print) = map(xs, f)\nshown([1])",
+        "fn shown(xs, f = x => print(x)) = map(xs, f)\nshown([1])",
+        "fn sorted_on(xs, key = x => x) = sort_by(xs, key)\nsorted_on([2, 1], print)",
+        "fn both(xs, f, g = f) = map(map(xs, f), g)\nboth([1], print)",
+        "fn wrap(xs, f, g = x => f(x)) = map(xs, g)\nwrap([1], print)",
+        // a default the source does not show as a function
+        "fn pick() = print\nfn shown(xs, f = pick()) = map(xs, f)\nshown([1])",
+        // functions that call one another, one through a default
+        "fn a(n, f = x => b(x)) = n == 0 then 0 else f(n - 1)\nfn b(n) = print(n)\na(1)",
+    ] {
+        assert_eq!(code(src), [] as [&str; 0], "{src}");
+    }
+}
+
 /// D175: the builtins that run a function they are given for what it
 /// does (`each`, `scope`, `timeout`, `with`, `supervise`) follow the rule
 /// `map` follows: given functions with no effect, the call has none, and
@@ -3090,7 +3227,7 @@ fn passes_for_an_effect_need_a_function_with_one() {
     // also a `for` with no effect
     for (src, want) in [
         ("for x in [1]: x * 2 ;;\nprint(1)", "E0234"),
-        ("fn f(xs):\n  for x in xs: return x ;;\n  nil\n;;", "E0237"),
+        ("fn f(xs):\n  for x in xs: return x ;;\n  nil\n;;", "E0211"),
         ("for x in [1]: nope ;;\nprint(1)", "E0204"),
         ("each([1], x => nope)\nprint(1)", "E0204"),
     ] {
@@ -3251,7 +3388,7 @@ fn a_negative_literal_is_a_literal() {
         ("fn h(s: str) = s\nprint(h(-1))", "E0403"),
         ("print(-1 + \"a\")", "E0501"),
         ("print(-1s + 1)", "E0501"),
-        ("print(-1 ?? 2)", "E0243"),
+        ("print(-1 ~! 2)", "E0605"),
         ("print(-1(2))", "E0401"),
         // fine
         (
@@ -3317,6 +3454,21 @@ fn the_first_cover_is_found_as_by_asking_each() {
             "((1, 1), y) | ((2, 1), y)",
             "[1] | [1, 2]",
             "T(1) | U(1)",
+            // alternatives are filed under each of their literals (FE93)
+            "1 | 2 | 3",
+            "\"a\" | 'k",
+            "2 | \"a\" | nil",
+            "(1 | 2, 1 | 2)",
+            "(1 | 2, x)",
+            "(x, 1 | 2)",
+            "(1, 1) | (2, 2)",
+            "((1 | 2, 1), y)",
+            "[1 | 2, ...r]",
+            "{k: 1 | 2, ...}",
+            "T(1 | 2) | U(1)",
+            "(1 | x, 2)",
+            "1 | (1, 2)",
+            "[1] | [x]",
             "(x, y)",
             "(_, _, _)",
         ]
@@ -3447,31 +3599,250 @@ fn helps_that_lead_somewhere() {
     }
 }
 
-/// The right side of `??` is a branch only when the left can be nil or
-/// an `Err`: after a left side that every end shows is neither, nothing
-/// reaches the right, so a literal there is not checked (D176). One
-/// mistake is one error: the E0243 of the `??`.
+/// The right side of a default is a branch whatever its left side is
+/// (D176): `~` and `~!` have no rule of their own about a left side that
+/// never gives way. E0243, which said so for `??`, is retired (D184).
 #[test]
-fn the_right_of_a_coalesce_nothing_reaches_is_not_checked() {
-    for body in [
-        "fi((c then 1 else 2) ?? \"x\")",
-        "1 + ((c then 1 else 2) ?? \"x\")",
-        "\"v${(c then 1 else 2) ?? nil}\"",
-        "fi(1 ?? \"x\")",
+fn the_right_of_a_default_is_always_a_branch() {
+    for (body, want) in [
+        ("fi((c then 1 else 2) ~ \"x\")", "E0403"),
+        ("1 + ((c then 1 else 2) ~ \"x\")", "E0501"),
+        ("\"v${(c then 1 else 2) ~ nil}\"", "E0519"),
+        ("fi(1 ~ \"x\")", "E0403"),
+        ("fi((c then Ok(1) else Err(2)) ~! \"x\")", "E0403"),
+        ("fi(nil ~ \"x\")", "E0403"),
     ] {
         let src = format!("fn fi(a: int) = a\nfn g(c) = {body}\nprint(g(true), fi(1))");
         let (_, errs) = res(&src);
-        assert_eq!(codes(&errs), ["E0243"], "{src}");
+        assert_eq!(codes(&errs), [want], "{src}");
     }
-    let (_, errs) = res("fn g(c) -> int = (c then 1 else 2) ?? \"x\"\nprint(g(true))");
-    assert_eq!(codes(&errs), ["E0243"]);
-    // an `Ok` is never nil either: the right side is never used
-    let (_, errs) = res("fn fi(a: int) = a\nprint(fi(Ok(1) ?? \"x\"))");
-    assert_eq!(codes(&errs), [] as [&str; 0]);
-    // a left side that can be nil or an `Err` leaves the right a branch
-    for left in ["(c then 1 else nil)", "(c then Ok(1) else Err('no))", "nil"] {
-        let src = format!("fn fi(a: int) = a\nfn g(c) = fi({left} ?? \"x\")\nprint(g(true))");
+    let (_, errs) = res("fn g(c) -> int = (c then 1 else 2) ~ \"x\"\nprint(g(true))");
+    assert_eq!(codes(&errs), ["E0404"]);
+    // E0243 is no longer reported for anything
+    for src in ["x = 1 ~ 2\nprint(x)", "x = [1] ~ []\nprint(x)"] {
+        let (_, errs) = res(src);
+        assert_eq!(codes(&errs), [] as [&str; 0], "{src}");
+    }
+}
+
+/// D183: `return` and `?` have one rule, there must be a function to
+/// return from, and one number (E0211; E0214 said so for `?` at the top
+/// level and E0237 for a `for` body). The message names the place and the
+/// help what to write there.
+#[test]
+fn early_returns_with_nowhere_to_return_to() {
+    let exit = "use `exit()` to stop a script early";
+    let stop = "use `!` to stop the script on Err";
+    let body = "a `for` body is the body of the function `each` is given, so it cannot return from the function around it; use `try_map`, `find`, `all`/`any` or `fold`, or an anonymous `fn(x): … ;;` to return from";
+    let default =
+        "compute the value in the body: give the parameter a `nil` default and test it there";
+    for (src, headline, len, want) in [
+        ("return 1", "`return` outside a function", 6, exit),
+        (
+            "n = parse_int(\"1\")?\nprint(n)",
+            "`?` outside a function",
+            1,
+            stop,
+        ),
+        (
+            "fn f(xs):\n  for x in xs: return x ;;\n  nil\n;;",
+            "`return` inside a `for` body",
+            6,
+            body,
+        ),
+        (
+            "fn f(xs):\n  for x in xs: print(parse_int(x)?) ;;\n  nil\n;;",
+            "`?` inside a `for` body",
+            1,
+            body,
+        ),
+        (
+            "for x in [1]: return x ;;",
+            "`return` inside a `for` body",
+            6,
+            body,
+        ),
+        (
+            "fn f(a = return 1) = a",
+            "`return` inside a parameter default",
+            6,
+            default,
+        ),
+        (
+            "fn f(a = parse_int(\"1\")?) = a",
+            "`?` inside a parameter default",
+            1,
+            default,
+        ),
+    ] {
+        let (_, errs) = resolve_with(src, &["print", "parse_int"], &Options::default());
+        let errs: Vec<_> = errs.iter().filter(|e| e.code != "E0239").collect();
+        assert_eq!(errs.len(), 1, "{src:?}: {errs:?}");
+        assert_eq!(
+            crate::diag::headline(errs[0]),
+            format!("error[E0211]: {headline}"),
+            "{src:?}"
+        );
+        assert_eq!(errs[0].len, len, "{src:?}");
+        let shown = errs[0].help.clone().unwrap_or_else(|| {
+            crate::diag::catalog::entry("E0211")
+                .unwrap()
+                .help
+                .to_string()
+        });
+        assert_eq!(shown, want, "{src:?}");
+    }
+}
+
+/// D183: a name bound twice in one pattern is "a name is bound once"
+/// (E0238; E0221 said so for one pattern). The note says where.
+#[test]
+fn a_pattern_binds_a_name_once() {
+    for src in [
+        "(a, a) = (1, 2)\nprint(a)",
+        "for (a, a) in [(1, 2)]: print(a) ;;",
+        "print(match (1, 1): (a, a) => a ;;)",
+        "f = ((a, a)) => a\nprint(f)",
+    ] {
+        let (_, errs) = resolve_with(src, &["print"], &Options::default());
+        assert_eq!(codes(&errs), vec!["E0238"], "{src:?}");
+        assert_eq!(
+            crate::diag::headline(&errs[0]),
+            "error[E0238]: cannot bind `a` again: a name is bound once",
+            "{src:?}"
+        );
+        assert_eq!(
+            errs[0].notes,
+            ["note: `a` is already bound in this pattern"],
+            "{src:?}"
+        );
+        assert_eq!(
+            help(&errs[0]),
+            "give each position a name of its own; in a `match`, a guard compares two positions: `[a, b] when a == b`",
+            "{src:?}"
+        );
+    }
+}
+
+/// D188: "takes any value" is written one way, with no annotation. `any`
+/// is no type name: an unknown one like `integer` (E0212), wherever a
+/// type is written, and the help says what to write.
+#[test]
+fn any_is_not_a_type_name() {
+    let help_any =
+        "a parameter or a result without an annotation takes any value: leave the annotation out";
+    for src in [
+        "fn f(a: any) = a",
+        "fn f(a) -> any = a",
+        "fn f(a: int | any) = a",
+        "type t = any\nfn f(x: t) = x",
+        "f = fn(a: any): a ;;",
+        // a rest parameter too: an unknown name, before "`list` or nothing"
+        "fn f(...xs: any) = xs",
+    ] {
+        let (_, errs) = res(src);
+        let errs: Vec<_> = errs.iter().filter(|e| e.code != "E0239").collect();
+        assert_eq!(errs.len(), 1, "{src:?}: {errs:?}");
+        assert_eq!(
+            crate::diag::headline(errs[0]),
+            "error[E0212]: unknown type `any`",
+            "{src:?}"
+        );
+        assert_eq!(help(errs[0]), help_any, "{src:?}");
+    }
+    // another unknown name has no such help, and `...xs: int` is E0228
+    let (_, errs) = res("fn f(a: integer) = a");
+    assert_eq!(help(&errs[0]), "");
+    let (_, errs) = res("fn f(...xs: int) = xs");
+    assert_eq!(first_code(&errs), "E0228");
+    // the function `any` and a parameter named `any` are other names
+    let (_, errs) = resolve_with(
+        "fn f(any) = any\nprint(any([1], x => x > 0), f(1))",
+        &["print", "any"],
+        &Options::default(),
+    );
+    assert!(errs.is_empty(), "{errs:?}");
+}
+
+/// D189: a dead alternative is E0241 wherever the `|` stands and
+/// whether or not the arm has a guard. (1) An alternative inside a
+/// tuple, a list, a map or a tag value is dead when the pattern with
+/// that alternative taken is covered by an earlier arm. (2) Under a
+/// guard, alternatives that bind no name are matched once, so a repeat
+/// among them never matches; alternatives that bind names are tried one
+/// by one with the guard and are not judged (D131).
+#[test]
+fn a_dead_alternative_is_found_at_any_depth_and_under_a_guard() {
+    // (arms, the codes, line and column of the first error)
+    let cases: &[(&str, &[&str], (u32, u32))] = &[
+        // (1) inside a tuple, a tag value, a list, a map
+        (
+            "(\"GET\", \"/\") => 1; (\"GET\" | \"HEAD\", \"/\") => 2",
+            &["E0241"],
+            (3, 4),
+        ),
+        (
+            "(\"HEAD\", \"/\") => 1; (\"GET\" | \"HEAD\", \"/\") => 2",
+            &["E0241"],
+            (3, 12),
+        ),
+        ("Ok(1) => 1; Ok(1 | 2) => 2", &["E0241"], (3, 6)),
+        ("[1, x] => x; [1 | 2, 3] => 2", &["E0241"], (3, 4)),
+        ("{a: 1} => 1; {a: 2 | 1} => 2", &["E0241"], (3, 11)),
+        // two levels down
+        ("Ok((1, _)) => 1; Ok((1 | 2, 3)) => 2", &["E0241"], (3, 7)),
+        // an alternative inside an alternative: the others of the outer
+        // `|` are not what it matches
+        ("(1, _) => 1; (1 | 2, 3) | 4 => 2", &["E0241"], (3, 4)),
+        // a guard on the later arm does not bring it back
+        (
+            "(\"GET\", \"/\") => 1; (\"GET\" | \"HEAD\", \"/\") when v == v => 2",
+            &["E0241"],
+            (3, 4),
+        ),
+        // two `|` in one pattern: `1` still matches `(1, 4)`
+        ("(1, 3) => 1; (1 | 2, 3 | 4) => 2", &[], (0, 0)),
+        // a guard on the earlier arm covers nothing
+        ("(1, _) when v == v => 1; (1 | 2, 3) => 2", &[], (0, 0)),
+        ("(1, 2) => 1; (1 | 2, 3) => 2", &[], (0, 0)),
+        // (2) under a guard: a repeat among alternatives without names
+        (
+            "\"y\" | \"yes\" | \"y\" when v == v => 1",
+            &["E0241"],
+            (2, 17),
+        ),
+        ("(a, 1 | 2 | 1) when a > 0 => a", &["E0241"], (2, 15)),
+        ("1 | _ | 2 when v == v => 1", &["E0241"], (2, 11)),
+        // alternatives that bind names are tried one by one
+        ("(a, _) | (_, a) when a > 1 => a", &[], (0, 0)),
+        ("[a] | [a] when a > 1 => a", &[], (0, 0)),
+        ("1 | 2 when v == v => 1", &[], (0, 0)),
+    ];
+    for (arms, want, at) in cases {
+        let src = format!(
+            "fn f(v) = match v:\n  {}\n  _ => 0\n;;\nprint(f)",
+            arms.replace("; ", "\n  ")
+        );
         let (_, errs) = res(&src);
-        assert_eq!(codes(&errs), ["E0403"], "{src}");
+        let errs: Vec<Diag> = errs.into_iter().filter(|e| e.code != "E0239").collect();
+        assert_eq!(codes(&errs), *want, "{src}: {errs:?}");
+        if let Some(e) = errs.first() {
+            assert_eq!((e.pos.line, e.pos.col), *at, "{src}");
+        }
     }
+    // the wordings are the ones of the outermost `|`
+    let (_, errs) = res(
+        "fn f(m, p) = match (m, p):\n  (\"GET\", \"/\") => 1\n  (\"GET\" | \"HEAD\", \"/\") => 2\n  _ => 0\n;;\nprint(f)",
+    );
+    assert_eq!(
+        crate::diag::headline(&errs[0]),
+        "error[E0241]: this alternative never matches: the arm on line 2 matches all it matches first"
+    );
+    let (_, errs) = res(
+        "fn f(s, strict) = match s:\n  \"y\" | \"yes\" | \"y\" when strict => true\n  _ => false\n;;\nprint(f)",
+    );
+    assert_eq!(
+        crate::diag::headline(&errs[0]),
+        "error[E0241]: this alternative never matches: it repeats an alternative before it"
+    );
 }

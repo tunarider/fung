@@ -1,0 +1,4 @@
+# "Any value" is written with no annotation: `any` is no type name (D188).
+fn f(v: any) = v
+# expect-error: E0212
+print(f(1))

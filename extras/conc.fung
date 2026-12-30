@@ -25,7 +25,7 @@ fn fan_in(s: scope, rxs: list):
       each(rxs, r => spawn(inner, fn(): _forward(r, tx) then cancel(inner) else nil ;;))
     ;;)
     # the inputs that are still open are not read any more (D137)
-    each(rxs, r => close(r) ?? nil)
+    each(rxs, r => close(r) ~! nil)
     # closed already when the returned end was closed (D72)
     _ = close(tx)
     nil

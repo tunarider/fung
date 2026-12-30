@@ -1,6 +1,6 @@
 # Where an expression that cannot complete may stand (D177): a
 # statement, or the end of a branch, in parentheses or not.
-fn port(cfg, strict) = get(cfg, "port") ?? (strict then return Err("no port") else return Ok(80))
+fn port(cfg, strict) = get(cfg, "port") ~ (strict then return Err("no port") else return Ok(80))
 print(port({port: 8080}, true), port({}, true), port({}, false))
 # expect: 8080 Err("no port") Ok(80)
 

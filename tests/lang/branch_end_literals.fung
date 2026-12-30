@@ -7,7 +7,7 @@ print(joined(true), joined(false))
 # expect: ab 3
 
 # one end may be nil, or is no literal
-fn level(cfg, fallback) = (get(cfg, "debug") ?? false then "debug" else fallback) ?? "info"
+fn level(cfg, fallback) = (get(cfg, "debug") ~ false then "debug" else fallback) ~ "info"
 print(level({debug: true}, nil), level({}, nil), level({}, "warn"))
 # expect: debug info warn
 
@@ -18,9 +18,9 @@ print(show(true), show(false))
 # expect: v=1 v=one
 
 # the type takes every end
-fn port(cfg) -> int = get(cfg, "port") ?? 8080
+fn port(cfg) -> int = get(cfg, "port") ~ 8080
 print(port({}), port({port: 80}))
 # expect: 8080 80
-fn wait(cfg) = sleep(get(cfg, "wait") ?? 1ms)
+fn wait(cfg) = sleep(get(cfg, "wait") ~ 1ms)
 print(wait({}))
 # expect: nil

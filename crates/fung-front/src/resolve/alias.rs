@@ -21,6 +21,10 @@ fn union_into(out: &mut Vec<TypeTerm>, seen: &mut HashSet<String>, terms: Vec<Ty
     }
 }
 
+/// E0212's help for `any`: no annotation is how "any value" is written.
+const ANY_HELP: &str =
+    "a parameter or a result without an annotation takes any value: leave the annotation out";
+
 impl Resolver<'_> {
     /// Registers the file's type aliases before anything else is resolved,
     /// so functions above an alias can use it (07). A built-in type name is
@@ -41,7 +45,8 @@ impl Resolver<'_> {
                 continue;
             }
             self.aliases.insert(a.name.clone(), a.alts.clone());
-            self.alias_pos.insert(a.name.clone(), k.pos);
+            // a cycle is reported at the name, as a duplicate is (FE96)
+            self.alias_pos.insert(a.name.clone(), a.name_pos);
             self.alias_order.push(a.name.clone());
         }
         for name in self.alias_order.clone() {
@@ -89,7 +94,12 @@ impl Resolver<'_> {
             return vec![TypeTerm::plain(name, t.pos)];
         }
         if self.reported.insert(name.to_string()) {
-            self.errs.push(name_error("E0212", t.pos, name));
+            let mut e = name_error("E0212", t.pos, name);
+            // what other languages spell `any` has one spelling here (D188)
+            if name == "any" {
+                e = e.with_help(ANY_HELP);
+            }
+            self.errs.push(e);
         }
         Vec::new()
     }

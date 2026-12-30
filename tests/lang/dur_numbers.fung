@@ -13,3 +13,9 @@ ns = 1ms / 1000000
 long = 2600h + ns
 print(long * 1.0, 1.0 * long, long / 2.0, ns * 0.5, -ns * 0.5, 1s * 0.0000000001)
 # expect: 2600h0.000001ms 2600h0.000001ms 1300h0.000001ms 0.000001ms -0.000001ms 0s
+# A part of any size is read as written (FE90): no float stands between
+# the literal and the nanoseconds, in the source or in `parse_dur`.
+print(600000000001ms, 600000000001ms == 600000000s + 1ms, parse_dur("600000000001ms"))
+# expect: 166666h40m1ms true Ok(166666h40m1ms)
+print(10000000.000000001s, 90000000.123456789s == 25000h0.123456789s)
+# expect: 2777h46m40s0.000001ms true

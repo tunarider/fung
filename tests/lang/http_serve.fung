@@ -7,7 +7,7 @@ handle = fn(req):
   swap(hits, n => n + 1)
   match req.path:
     "/health" => {status: 200, headers: {"content-type": "application/json"}, body: json.stringify({ok: true, n: deref(hits)})}
-    "/echo"   => "${req.method} ${req.body} ${get(req.query, "x", "-")}"
+    "/echo"   => "${req.method} ${req.body} ${get(req.query, "x") ~ "-"}"
     _         => {status: 404, body: "no such page"}
   ;;
 ;;

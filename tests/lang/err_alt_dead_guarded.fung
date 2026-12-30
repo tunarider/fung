@@ -1,0 +1,10 @@
+# Alternatives that bind no name are matched once, guard or not, so a
+# repeat among them never matches (D189).
+fn yes(s, strict):
+  match s:
+    # expect-error: E0241
+    "y" | "yes" | "y" when strict => true
+    _                             => false
+  ;;
+;;
+print(yes("y", true))

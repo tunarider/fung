@@ -24,6 +24,6 @@ fn report(input, limit):
   nil
 ;;
 
-source = first(args) ?? fail("usage: logsum.fung <file|-> [top]")
+source = first(args) ~ fail("usage: logsum.fung <file|-> [top]")
 top = len(args) > 1 then parse_int(args[1])! else 3
 report(read_input(source), top)

@@ -5,4 +5,4 @@ if true:
 ;;
 g = () => _found
 print(g())
-# expect-error: E0206
+# expect-error: E0204

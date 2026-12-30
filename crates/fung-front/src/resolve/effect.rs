@@ -13,6 +13,11 @@
 //! calls the arguments of its parameters typed `fn` (D175). Functions that call one another start as
 //! pure and are worked out together, until nothing changes.
 //!
+//! A parameter the call leaves out has its default, which the source
+//! shows as it shows an argument (FE91): `sorted_on(xs)` is the call
+//! `sorted_on(xs, x => x)` is when that is the default. A default that
+//! reads an earlier parameter is what the call gave that one.
+//!
 //! When unsure, a call has an effect: what can go wrong is a mistake not
 //! caught (E0234 not raised), never good code refused.
 
@@ -41,6 +46,16 @@ pub(super) type Dep = (Option<FnKey>, usize);
 /// function's own parameters and, for a function written inside another,
 /// those of the functions around it that it caught (D169).
 pub(super) type Purity = Option<BTreeSet<Dep>>;
+
+/// Each function's defaults, by the key of its body: what the default of
+/// the parameter at an index is.
+pub(super) type Defaults = HashMap<FnKey, Vec<(usize, ArgVal)>>;
+
+/// What the summaries are worked out from.
+struct Cx<'a> {
+    table: &'a HashMap<FnKey, Purity>,
+    defaults: &'a Defaults,
+}
 
 /// What a call calls.
 #[derive(Clone, Debug)]
@@ -135,7 +150,7 @@ impl Resolver<'_> {
     }
 
     /// What the argument `a` (as written; `got` resolved) is.
-    fn arg_val(&mut self, a: &Node, got: &Node) -> ArgVal {
+    pub(super) fn arg_val(&mut self, a: &Node, got: &Node) -> ArgVal {
         if let Some((_, sig)) = self.function_value(a, Some(got)) {
             return ArgVal::Fn(Callee::Known(sig));
         }
@@ -236,7 +251,7 @@ impl Resolver<'_> {
         let mut readers: HashMap<FnKey, Vec<FnKey>> = HashMap::new();
         for (k, effects) in &self.bodies {
             for e in effects {
-                for read in reads(e) {
+                for read in reads(e, &self.defaults) {
                     if self.bodies.contains_key(&read) {
                         readers.entry(read).or_default().push(*k);
                     }
@@ -247,7 +262,11 @@ impl Resolver<'_> {
         let mut queued: std::collections::HashSet<FnKey> = todo.iter().copied().collect();
         while let Some(k) = todo.pop() {
             queued.remove(&k);
-            let got = summary_of(&self.bodies[&k], &table);
+            let cx = Cx {
+                table: &table,
+                defaults: &self.defaults,
+            };
+            let got = summary_of(&self.bodies[&k], &cx);
             if table[&k] == got {
                 continue;
             }
@@ -258,8 +277,12 @@ impl Resolver<'_> {
                 }
             }
         }
+        let cx = Cx {
+            table: &table,
+            defaults: &self.defaults,
+        };
         for mut site in std::mem::take(&mut self.sites) {
-            if eval(&site.call, &table).is_some_and(|ps| ps.is_empty()) {
+            if eval(&site.call, &cx).is_some_and(|ps| ps.is_empty()) {
                 // it calls a function it is given: its help points at
                 // `each` (worked out from the body for the file's own)
                 if let Effect::Call(Callee::Known(sig), _) = &site.call {
@@ -282,6 +305,7 @@ impl Resolver<'_> {
                 Some(ps) if ps.iter().all(|(owner, _)| *owner == Some(k)) => {
                     out.pure = true;
                     out.calls = ps.into_iter().map(|(_, i)| i).collect();
+                    out.unset = self.unset(k);
                 }
                 _ => {
                     out.pure = false;
@@ -292,19 +316,40 @@ impl Resolver<'_> {
         out.body = None;
         out
     }
+
+    /// The defaults of the function at `k` as another file needs them
+    /// (`Sig::unset`): those known to have no effect when the values of
+    /// some of its own parameters have none.
+    fn unset(&self, k: FnKey) -> Vec<(usize, Vec<usize>)> {
+        let cx = Cx {
+            table: &self.purity,
+            defaults: &self.defaults,
+        };
+        let own = |dep: Dep| (dep.0 == Some(k)).then(|| BTreeSet::from([dep]));
+        let defaults = self.defaults.get(&k).into_iter().flatten();
+        defaults
+            .filter_map(|(j, a)| {
+                let ps = value(a, &cx, &mut { own })?;
+                Some((*j, ps.into_iter().map(|(_, i)| i).collect()))
+            })
+            .collect()
+    }
 }
 
-/// The bodies whose summaries one effect reads: a known callee's, and
-/// those of the functions given to it.
-fn reads(e: &Effect) -> Vec<FnKey> {
+/// The bodies whose summaries one effect reads: a known callee's, those
+/// of the functions given to it, and those of the callee's defaults.
+fn reads(e: &Effect, defaults: &Defaults) -> Vec<FnKey> {
     let Effect::Call(callee, args) = e else {
         return Vec::new();
     };
     let mut out = Vec::new();
+    let mut given: Vec<&ArgVal> = args.iter().map(|(_, a)| a).collect();
     if let Callee::Known(sig) = callee {
         out.extend(sig.body);
+        let unset = sig.body.and_then(|k| defaults.get(&k));
+        given.extend(unset.into_iter().flatten().map(|(_, a)| a));
     }
-    for (_, a) in args {
+    for a in given {
         if let ArgVal::Fn(Callee::Known(sig)) = a {
             out.extend(sig.body);
         }
@@ -313,10 +358,10 @@ fn reads(e: &Effect) -> Vec<FnKey> {
 }
 
 /// A body's summary from what it does.
-fn summary_of(effects: &[Effect], table: &HashMap<FnKey, Purity>) -> Purity {
+fn summary_of(effects: &[Effect], cx: &Cx) -> Purity {
     let mut ps = BTreeSet::new();
     for e in effects {
-        ps.extend(eval(e, table)?);
+        ps.extend(eval(e, cx)?);
     }
     Some(ps)
 }
@@ -333,7 +378,7 @@ fn summary(sig: &Sig, table: &HashMap<FnKey, Purity>) -> Purity {
 }
 
 /// What one effect needs of the parameters of the function it is in.
-fn eval(e: &Effect, table: &HashMap<FnKey, Purity>) -> Purity {
+fn eval(e: &Effect, cx: &Cx) -> Purity {
     let Effect::Call(callee, args) = e else {
         return None;
     };
@@ -342,37 +387,72 @@ fn eval(e: &Effect, table: &HashMap<FnKey, Purity>) -> Purity {
         Callee::Param(i) => Some(BTreeSet::from([*i])),
         Callee::Known(sig) => {
             let mut ps = BTreeSet::new();
-            for (owner, j) in summary(sig, table)? {
+            for (owner, j) in summary(sig, cx.table)? {
                 if owner != sig.body {
                     // a parameter the callee caught from around it
                     ps.insert((owner, j));
                     continue;
                 }
-                let (_, a) = args.iter().find(|(k, _)| *k == j)?;
-                match a {
-                    ArgVal::Data => {}
-                    ArgVal::Param(i) => {
-                        ps.insert(*i);
-                    }
-                    ArgVal::Fn(Callee::Known(s)) => {
-                        // called with values it does not know: it must be
-                        // pure whatever it is given; what it caught from
-                        // around it is still to be known
-                        for (owner, k) in summary(s, table)? {
-                            if owner == s.body {
-                                return None;
-                            }
-                            ps.insert((owner, k));
-                        }
-                    }
-                    ArgVal::Fn(Callee::Param(i)) => {
-                        ps.insert(*i);
-                    }
-                    ArgVal::Fn(Callee::Unknown) | ArgVal::Unknown => return None,
-                }
+                ps.extend(given(sig, args, j, cx, 0)?);
             }
             Some(ps)
         }
+    }
+}
+
+/// What the value this call gives the callee's parameter `j` needs to
+/// have no effect when called: the argument's, or the default's when the
+/// call leaves the parameter out (FE91).
+fn given(sig: &Sig, args: &[(usize, ArgVal)], j: usize, cx: &Cx, depth: usize) -> Purity {
+    if let Some((_, a)) = args.iter().find(|(k, _)| *k == j) {
+        // a parameter in an argument is one of the function the call is in
+        return value(a, cx, &mut |dep| Some(BTreeSet::from([dep])));
+    }
+    // A default reads the parameters before it only: the depth is below
+    // their number in a program that compiles.
+    if depth > sig.params.len() {
+        return None;
+    }
+    let Some(k) = sig.body else {
+        // a function of another file: what its signature says of them
+        let (_, needs) = sig.unset.iter().find(|(i, _)| *i == j)?;
+        let mut ps = BTreeSet::new();
+        for i in needs {
+            ps.extend(given(sig, args, *i, cx, depth + 1)?);
+        }
+        return Some(ps);
+    };
+    let (_, a) = cx.defaults.get(&k)?.iter().find(|(i, _)| *i == j)?;
+    // a parameter of the callee in its default is what this call gives it
+    value(a, cx, &mut |dep| {
+        if dep.0 == sig.body {
+            given(sig, args, dep.1, cx, depth + 1)
+        } else {
+            Some(BTreeSet::from([dep]))
+        }
+    })
+}
+
+/// What the value `a` needs to have no effect when called. `param` says
+/// what a parameter in it stands for.
+fn value(a: &ArgVal, cx: &Cx, param: &mut dyn FnMut(Dep) -> Purity) -> Purity {
+    match a {
+        ArgVal::Data => Some(BTreeSet::new()),
+        ArgVal::Param(i) | ArgVal::Fn(Callee::Param(i)) => param(*i),
+        ArgVal::Fn(Callee::Known(s)) => {
+            // called with values it does not know: it must be pure
+            // whatever it is given; what it caught from around it is
+            // still to be known
+            let mut ps = BTreeSet::new();
+            for (owner, k) in summary(s, cx.table)? {
+                if owner == s.body {
+                    return None;
+                }
+                ps.extend(param((owner, k))?);
+            }
+            Some(ps)
+        }
+        ArgVal::Fn(Callee::Unknown) | ArgVal::Unknown => None,
     }
 }
 

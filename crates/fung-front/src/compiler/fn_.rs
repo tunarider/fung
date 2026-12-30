@@ -104,11 +104,19 @@ impl Compiler<'_> {
                 Some(t) => child.add_type(type_names(t)) as i32,
                 None => -1,
             };
+            let pat = match &prm.shape {
+                Some(shape) => {
+                    child.patterns.push(super::pattern::shape(shape)?);
+                    Some(child.patterns.len() - 1)
+                }
+                None => None,
+            };
             child.params.push(Param {
                 name: prm.name.clone(),
                 has_default: prm.has_default,
                 rest: prm.rest,
                 ty,
+                pat,
             });
             child.param_pos.push(prm.pos);
         }

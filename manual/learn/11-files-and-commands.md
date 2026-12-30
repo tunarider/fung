@@ -44,7 +44,7 @@ for e in errors:
 ;;
 ```
 
-없는 파일을 읽으면 `Err`가 온다. `!`를 붙였다면 거기서 멈추고, 처리하고 싶다면 `match`나 `??`를 쓴다(9장).
+없는 파일을 읽으면 `Err`가 온다. `!`를 붙였다면 거기서 멈추고, 처리하고 싶다면 `match`나 `~!`를 쓴다(9장).
 
 ```fung run
 import fs
@@ -178,9 +178,9 @@ import cli
 opts = cli.parse(args, bools: ["dry-run"], values: ["dir", "min"])!
 print(opts)
 
-dir = get(opts.flags, "dir", ".")
-min_size = parse_int(get(opts.flags, "min", "0"))!
-dry_run = get(opts.flags, "dry_run", false)
+dir = get(opts.flags, "dir") ~ "."
+min_size = parse_int(get(opts.flags, "min") ~ "0")!
+dry_run = get(opts.flags, "dry_run") ~ false
 print(dir, min_size, dry_run, opts.rest)
 ```
 
@@ -188,11 +188,11 @@ print(dir, min_size, dry_run, opts.rest)
 
 ## 환경 변수 {#env}
 
-**환경 변수**(environment variable)는 프로그램을 띄운 쪽(쉘, systemd, 컨테이너)이 넘겨주는 이름-값 쌍이다. `env("이름")`은 값을 문자열로, 없으면 `nil`을 돌려준다. 그래서 `??`로 기본값을 붙이는 모양이 흔하다. 전체를 맵으로 받으려면 `env_all()`을 쓴다.
+**환경 변수**(environment variable)는 프로그램을 띄운 쪽(쉘, systemd, 컨테이너)이 넘겨주는 이름-값 쌍이다. `env("이름")`은 값을 문자열로, 없으면 `nil`을 돌려준다. 그래서 `~`로 기본값을 붙이는 모양이 흔하다. 전체를 맵으로 받으려면 `env_all()`을 쓴다.
 
 ```fung run env="APP_ENV=staging"
-app_env = env("APP_ENV") ?? "production"
-port = parse_int(env("PORT") ?? "8080")!
+app_env = env("APP_ENV") ~ "production"
+port = parse_int(env("PORT") ~ "8080")!
 print(app_env, port)
 ```
 
@@ -263,8 +263,8 @@ import fs
 import path
 
 opts = cli.parse(args, values: ["dir", "min"])!
-dir = get(opts.flags, "dir", ".")
-min_size = parse_int(get(opts.flags, "min", "0"))!
+dir = get(opts.flags, "dir") ~ "."
+min_size = parse_int(get(opts.flags, "min") ~ "0")!
 
 found = fs.walk(dir)!
   |> filter(p => path.ext(p) == ".log")
@@ -363,7 +363,7 @@ print(trim(r.out), r.code)
 - `fs.read`·`fs.read_lines`로 읽고, `fs.write`·`fs.append`로 쓴다. 모두 결과값이라 스크립트에서는 `!`를 붙인다.
 - `fs.list`·`fs.walk`·`fs.glob`로 파일을 찾고, `fs.stat`로 크기를 본다. 경로 계산은 `path`.
 - `exec([프로그램, 인자…])`는 쉘 없이 명령을 돌리고 `Ok({out, err, code, signal})`을 준다. 0이 아닌 종료는 `Err({kind: 'exit, …})`. 쉘 기능이 필요할 때만 `sh`.
-- 인자는 `args`, 옵션은 `cli.parse(args, bools: […], values: […])!`, 환경 변수는 `env("이름") ?? 기본값`, 표준 입력은 `read_lines()`.
+- 인자는 `args`, 옵션은 `cli.parse(args, bools: […], values: […])!`, 환경 변수는 `env("이름") ~ 기본값`, 표준 입력은 `read_lines()`.
 - 결과는 `print`, 경고와 에러는 `eprint`, 끝내는 코드는 `exit(n)`.
 
 함수마다의 자세한 설명은 레퍼런스의 [fs](../reference/modules/fs.html), [path](../reference/modules/path.html), [cli](../reference/modules/cli.html), [프로세스와 환경](../reference/prelude/process.html), [입출력](../reference/prelude/io.html), [에러와 종료](../reference/prelude/program.html)에 있다. 명령줄 도구의 종료 코드 표는 [명령줄 도구](../reference/cli.html#exit-codes)에 있다. 실무 예는 예제 모음의 [큰 파일 찾기](../recipes/find-big-files.html), [종료 코드와 stderr](../recipes/exit-codes.html)를 보라.

@@ -189,9 +189,12 @@ instructions! {
     UnwrapAbort "UNWRAPABORT" None Fixed(1, 1), Next;
     /// `?`: an Err stays on the stack and goes to arg (a RETURN)
     UnwrapTest "UNWRAPTEST" Target Fixed(1, 1), Branch;
-    /// `??`: any other value goes to arg (an Ok as its payload); nil or
-    /// an Err is dropped and the right side follows (VM26)
+    /// `~`: any other value goes to arg as it is; nil is dropped and the
+    /// right side follows (VM26, D184)
     Coalesce "COALESCE" Target Fixed(1, 0), BranchKeep;
+    /// `~!`: an Ok's payload goes to arg; an Err is dropped and the right
+    /// side follows; nil is E0604 and any other value E0605
+    UnwrapOr "UNWRAPOR" Target Fixed(1, 0), BranchKeep;
     /// b = patterns index; binds and goes on on success, else ip = arg
     Match "MATCH" Target Fixed(1, 0), Branch;
     /// E0602 on failure

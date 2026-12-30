@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::{MAX_DEPTH, PResult, Parser, describe, err, s, str_lit};
+use super::{MAX_DEPTH, PResult, Parser, describe, err, s, str_lit, wanted};
 use crate::diag::Arg;
 use crate::lexer::{Kind, Token};
 use crate::source::Pos;
@@ -53,7 +53,9 @@ fn infix(k: Kind) -> Option<Infix> {
         // Right-associative: the same power on the right.
         Kind::StarStar => (BP_POW, BP_POW, "**", false),
         Kind::Pipe => (BP_PIPE, BP_PIPE + 1, "|>", false),
-        Kind::Coalesce => (BP_COALESCE, BP_COALESCE + 1, "??", false),
+        // the two defaults share a level and group from the left (D186)
+        Kind::Tilde => (BP_COALESCE, BP_COALESCE + 1, "~", false),
+        Kind::TildeBang => (BP_COALESCE, BP_COALESCE + 1, "~!", false),
         Kind::DotDot => (BP_RANGE, BP_RANGE + 1, "..", false),
         Kind::DotDotEq => (BP_RANGE, BP_RANGE + 1, "..=", false),
         Kind::KwIn => (BP_COMPARE, BP_COMPARE + 1, "in", true),
@@ -91,7 +93,7 @@ pub(super) fn is_min_int_magnitude(t: &Token) -> bool {
 }
 
 /// The operator at the top of a slice's end that binds looser than `..`
-/// (`??`, `|>`, a comparison, `in`, `not`, `and`/`or`, `then … else`), as
+/// (`~`, `~!`, `|>`, a comparison, `in`, `not`, `and`/`or`, `then … else`), as
 /// the error names it. A slice's end is the operand layer of `..`, as
 /// everywhere else: reading a looser operator as the end would change
 /// the meaning silently (FE27, D36).
@@ -103,7 +105,7 @@ fn looser_than_a_slice(n: &Node) -> Option<String> {
         // a lambda is looser than every operator (FE67)
         (Head::Fn, Lit::Fn(info)) if info.lambda => Some("=>".into()),
         (Head::Then, _) => Some("then … else".into()),
-        (Head::Coalesce, _) => Some("??".into()),
+        (Head::Coalesce, Lit::Str(op)) => Some(op.clone()),
         (Head::Pipe, _) => Some("|>".into()),
         (Head::Unary, Lit::Str(op)) if op == "not" => Some("not".into()),
         (Head::Binary, Lit::Str(op)) => match op.as_str() {
@@ -166,7 +168,7 @@ impl<'a> Parser<'a> {
         let lhs = self.prefix(min_bp)?;
         // A `return` is no operand (E0132): one with a value read its
         // whole expression, and one without ends here, so a continuation
-        // token on the next line (`?? 1`, `|> f`) does not take it as its
+        // token on the next line (`~ 1`, `|> f`) does not take it as its
         // left side and become dead code (FE64).
         // In parentheses it is an expression like another: what uses its
         // value is refused after the parse (`used_as_a_value`, D177).
@@ -213,7 +215,7 @@ impl<'a> Parser<'a> {
             }
             // A `..` directly inside slice brackets is the slice's, not a
             // range operator: the whole expression before it is the start
-            // (`xs[a ?? 0..b]`, FE27). No range can stand before it at this
+            // (`xs[a ~ 0..b]`, FE27). No range can stand before it at this
             // level: its own `..` would have stopped here first.
             if matches!(t.kind, Kind::DotDot | Kind::DotDotEq) && self.slice == Some(self.nest) {
                 return Ok(lhs);
@@ -253,32 +255,47 @@ impl<'a> Parser<'a> {
                 self.next();
             }
             self.skip_newlines_after_operator();
-            // The right side of `??`, `and` and `or` is evaluated only
-            // when needed: a branch, whose end may be a `return` (D167).
-            self.return_ok = matches!(info.text, "??" | "and" | "or");
+            // The right side of `~`, `~!`, `and` and `or` is evaluated
+            // only when needed: a branch, whose end may be a `return`
+            // (D167).
+            self.return_ok = matches!(info.text, "~" | "~!" | "and" | "or");
             let rhs = self.expr(info.right)?;
             lhs = match info.text {
                 "|>" => {
-                    // `x |> f ?? d` and `a ?? b |> f` each have two
+                    // `x |> f ~ d` and `a ~ b |> f` each have two
                     // natural readings: the code says which (D35).
                     let loose = |k: &Node| k.head == Head::Coalesce && !k.paren;
                     if loose(&lhs) || loose(&rhs) {
-                        // the help shows this expression's two readings
-                        let help = if loose(&rhs) {
-                            "say which one goes first: `(x |> f) ?? d` or `x |> (f ?? d)`"
-                        } else {
-                            "say which one goes first: `(a ?? b) |> f` or `a ?? (b |> f)`"
-                        };
+                        // the help shows this expression's two readings,
+                        // with the default that was written
                         let c = if loose(&rhs) { &rhs } else { &lhs };
+                        let op = match &c.lit {
+                            Lit::Str(op) => op.as_str(),
+                            _ => "~",
+                        };
+                        let help = if loose(&rhs) {
+                            format!(
+                                "say which one goes first: `(x |> f) {op} d` or `x |> (f {op} d)`"
+                            )
+                        } else {
+                            format!(
+                                "say which one goes first: `(a {op} b) |> f` or `a {op} (b |> f)`"
+                            )
+                        };
                         return Err(Box::new(
-                            crate::diag::error("E0127", c.pos, Vec::new())
-                                .span(2)
-                                .with_help(help),
+                            crate::diag::error("E0127", c.pos, vec![s(op)])
+                                .span(op.len())
+                                .with_help(&help),
                         ));
                     }
                     Node::new(Head::Pipe, t.pos, vec![lhs, rhs])
                 }
-                "??" => Node::new(Head::Coalesce, t.pos, vec![lhs, rhs]),
+                "~" | "~!" => Node::with_lit(
+                    Head::Coalesce,
+                    t.pos,
+                    Lit::Str(info.text.into()),
+                    vec![lhs, rhs],
+                ),
                 ".." | "..=" => Node::with_lit(
                     Head::Range,
                     t.pos,
@@ -321,11 +338,7 @@ impl<'a> Parser<'a> {
         self.skip_newlines_after_operator();
         if !self.at_name_like() {
             let p = self.peek();
-            return Err(err(
-                "E0112",
-                p.pos,
-                vec![s("a field name after `.`"), s(describe(p))],
-            ));
+            return Err(wanted(p.pos, "a field name after `.`", &describe(p)));
         }
         // A map key and a module's member are the name, NFC (D130).
         let name = self.next();
@@ -547,7 +560,9 @@ impl<'a> Parser<'a> {
                 // Named argument: positional ones must come first (03).
                 let name = self.next();
                 if !names.insert(&name.text) {
-                    return Err(err("E0116", name.pos, vec![s(&name.text)]));
+                    // one rule with a positional and a named argument
+                    // for one parameter (D183)
+                    return Err(err("E0405", name.pos, vec![s(&name.text)]));
                 }
                 self.next();
                 // a line ending in `:` goes on (01 rule 1)
@@ -598,7 +613,7 @@ impl<'a> Parser<'a> {
                 continue;
             }
             if !self.at(Kind::RParen) {
-                return Err(self.list_end(open, Kind::RParen));
+                return Err(self.list_end_at(open, Kind::RParen, crate::habits::NAMED_ARG));
             }
         }
         self.next(); // )
@@ -630,11 +645,7 @@ impl<'a> Parser<'a> {
             let mut sub = Parser::new(&part.toks, self.depth);
             if sub.at(Kind::Eof) {
                 let t = sub.peek();
-                return Err(err(
-                    "E0112",
-                    t.pos,
-                    vec![s("an expression inside `${…}`"), s(describe(t))],
-                ));
+                return Err(wanted(t.pos, "an expression inside `${…}`", &describe(t)));
             }
             let e = sub.expr(0)?;
             if !sub.at(Kind::Eof) {
@@ -647,8 +658,8 @@ impl<'a> Parser<'a> {
 
     /// Parses `[e]`, `[a..b]`, `[a..=b]`, `[..b]`, `[a..]` after an
     /// expression (01). A `..` or `..=` at the top level of the brackets
-    /// makes a slice, and each end is a full expression, so `xs[i ?? 0]`
-    /// indexes and `xs[a ?? 0..b ?? 2]` slices; a range in parentheses or
+    /// makes a slice, and each end is a full expression, so `xs[i ~ 0]`
+    /// indexes and `xs[a ~ 0..b ~ 2]` slices; a range in parentheses or
     /// deeper is a range value used as an index (FE27).
     fn index_or_slice(&mut self, x: Node) -> PResult<Node> {
         let open = self.next(); // [

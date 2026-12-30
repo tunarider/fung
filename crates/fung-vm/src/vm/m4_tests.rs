@@ -1,4 +1,4 @@
-//! The M4 instructions: collections, indexing, slices, `in`, `!` `?` `??`,
+//! The M4 instructions: collections, indexing, slices, `in`, `!` `?` `~` `~!`,
 //! partial application, and their runtime errors.
 
 use crate::testutil::{Opts, exec, run};
@@ -148,7 +148,7 @@ fn review_fixes() {
             "[2, 3] [1, 2, 3] [1] 치\n",
         ),
         (
-            "xs = [1, 2, 3]\ni = nil\nprint(xs[i ?? 0], xs[true then 1 else 2])",
+            "xs = [1, 2, 3]\ni = nil\nprint(xs[i ~ 0], xs[true then 1 else 2])",
             "1 2\n",
         ),
         ("a = 1\nfor (p, q) in [(2, 3)]: print(p + q, a) ;;", "5 1\n"),
@@ -187,7 +187,7 @@ fn bare_result_tags_are_symbols() {
             "Ok Err Ok(1)\n",
         ),
         (
-            "r = sym(\"Ok\")\nprint(\"${r}\", r ?? 1, is_ok(r), is_err(Err))",
+            "r = sym(\"Ok\")\nprint(\"${r}\", r ~ 1, is_ok(r), is_err(Err))",
             "Ok Ok false false\n",
         ),
         ("x = 1 |> Ok()\nprint(x)", "Ok(1)\n"),
@@ -200,7 +200,7 @@ fn bare_result_tags_are_symbols() {
         ("print(Ok())", "E0117"),
         ("x = 1 |> (Ok)", "E0401"),
         ("print('Ok)", "E0128"),
-        ("print(Ok ?? 1)", "E0243"),
+        ("print(Ok ~! 1)", "E0605"),
     ]);
 }
 
@@ -208,8 +208,38 @@ fn bare_result_tags_are_symbols() {
 fn result_operators() {
     check_out(&[
         (
-            "five = len(\"abcde\")\nprint(Ok(1)!, Ok(2) ?? 0, nil ?? 3, Err(\"e\") ?? 4, five ?? 6)",
+            "five = len(\"abcde\")\nprint(Ok(1)!, Ok(2) ~! 0, nil ~ 3, Err(\"e\") ~! 4, five ~ 6)",
             "1 2 3 4 5\n",
+        ),
+        // `~` looks only for nil: a result stays as it is (D184)
+        (
+            "r = Ok(2)\ne = Err(\"e\")\nw = Ok(nil)\nprint(r ~ 0, e ~ 4, w ~ 5, false ~ 6)",
+            "Ok(2) Err(\"e\") Ok(nil) false\n",
+        ),
+        // `~!` gives an `Ok`'s payload, a nil one too
+        ("w = Ok(nil)\nprint(w ~! 5)", "nil\n"),
+        // the right side runs only when it is needed
+        (
+            "fn boom() = fail(\"no\")\nn = 1\nprint(n ~ boom(), Ok(2) ~! boom())",
+            "1 2\n",
+        ),
+        // one level, from the left (D186)
+        ("w = Ok(nil)\nprint(w ~! 1 ~ 2)", "2\n"),
+        ("e = Err(0)\nprint(e ~! nil ~ 2)", "2\n"),
+        (
+            "m = {}\nprint(get(m, \"p\") ~ parse_int(\"7\") ~! 0)",
+            "7\n",
+        ),
+        // a postfix operator before a default, spaced or not (D185)
+        ("w = Ok(nil)\nprint(w!~5, w! ~ 5)", "5 5\n"),
+        (
+            "fn f(r) = Ok(r?~!5)\nprint(f(Ok(Err(1))), f(Err(2)))",
+            "Ok(5) Err(2)\n",
+        ),
+        // two `?` unwrap two layers, as two `!` do
+        (
+            "fn f(r) = Ok(r?? + 1)\nprint(f(Ok(Ok(1))), f(Ok(Err('in))), f(Err('out)))",
+            "Ok(2) Err('in) Err('out)\n",
         ),
         (
             "fn f(r) = r? + 1\nprint(f(Ok(1)), f(Err(\"bad\")))",
@@ -219,7 +249,7 @@ fn result_operators() {
             "fn f(r) -> Ok | Err = Ok(r? * 2)\nprint(f(Ok(2)), f(Err('x)))",
             "Ok(4) Err('x)\n",
         ),
-        ("print(nil ?? Err(1) ?? 2)", "2\n"),
+        ("print(nil ~ Err(1) ~! 2)", "2\n"),
     ]);
     check_code(&[
         ("Err({kind: 'x, message: \"boom\"})!", "E0603"),
@@ -228,7 +258,19 @@ fn result_operators() {
         ("fn f(r) = r?\nf(nil)", "E0604"),
         ("5!", "E0605"),
         ("fn f(r) = r?\nf(1)", "E0605"),
+        // `~!` takes only a result, as `!` and `?` do (D184)
+        ("fn f(r) = r ~! 0\nprint(f(nil))", "E0604"),
+        ("fn f(r) = r ~! 0\nprint(f(1))", "E0605"),
+        ("fn f(r) = r ~! 0\nprint(f(\"a\"))", "E0605"),
     ]);
+    assert_eq!(
+        headline("fn f(r) = r ~! 0\nprint(f(nil))"),
+        "error[E0604]: `~!` on nil"
+    );
+    assert_eq!(
+        headline("fn f(r) = r ~! 0\nprint(f(1))"),
+        "error[E0605]: `~!` on a value of type int, which is not a result (Ok(x) or Err(e))"
+    );
     assert_eq!(
         headline("Err({kind: 'x, message: \"boom\"})!"),
         "error[E0603]: unhandled Err: boom"
@@ -544,4 +586,98 @@ fn a_wrong_argument_points_at_the_call() {
         Opts::default(),
     );
     assert!(o.err.contains("--> -e:3:8\n"), "{}", o.err);
+}
+
+/// An argument that does not match its parameter's pattern stops at the
+/// call too (D190): E0602 stands where the value was given, also when
+/// the call is a tail call, and a note says which parameter of which
+/// function the pattern is. Parameters are checked in the order they
+/// are declared, a type or a pattern alike.
+#[test]
+fn an_argument_that_misses_the_pattern_points_at_the_call() {
+    let src = "fn area((w, h)) = w * h\nfn report(shape) = area(shape.size)\nfn main():\n  print(report({size: (2, 3)}))\n  print(report({size: [2, 3]}))\n  nil\n;;\nmain()";
+    let o = exec(src, Opts::default());
+    assert_eq!(o.out, "6\n");
+    assert_eq!(
+        o.err,
+        "error[E0602]: value [2, 3] does not match the pattern\n  --> -e:2:24\n  |\n2 | fn report(shape) = area(shape.size)\n  |                        ^\n  |\n  note: the pattern is parameter 1 of `area`, declared at -e:1\n call path (innermost first):\n   -e:2       report\n   -e:5       main\n   -e:8       <entry>\n"
+    );
+    for (src, at, note) in [
+        // not a tail call
+        (
+            "fn area((w, h)) = w * h\ns = [2, 3]\nprint(area(s) + 1)",
+            "-e:3:11",
+            "note: the pattern is parameter 1 of `area`, declared at -e:1",
+        ),
+        // the second parameter
+        (
+            "fn dist((x1, y1), (x2, y2)) = x2 - x1 + y2 - y1\np = [3, 4]\nprint(dist((0, 0), p))",
+            "-e:3:11",
+            "note: the pattern is parameter 2 of `dist`, declared at -e:1",
+        ),
+        // a callback, with and without a name
+        (
+            "fn area((w, h)) = w * h\nprint(map([(1, 2), [3, 4]], area))",
+            "-e:2:10",
+            "note: the pattern is parameter 1 of `area`, declared at -e:1",
+        ),
+        (
+            "ps = [(1, 2), [3, 4]]\nprint(map(ps, ((a, b)) => a + b))",
+            "-e:2:10",
+            "note: the pattern is parameter 1 of the function, declared at -e:2",
+        ),
+        // a list, a map and a tag pattern
+        (
+            "fn head([x, ...]) = x\ne = []\nprint(head(e))",
+            "-e:3:11",
+            "note: the pattern is parameter 1 of `head`, declared at -e:1",
+        ),
+        (
+            "fn label({name, ...}) = name\nm = {id: 1}\nprint(label(m))",
+            "-e:3:12",
+            "note: the pattern is parameter 1 of `label`, declared at -e:1",
+        ),
+        (
+            "fn r(Circle(x)) = x\nv = Square(1)\nprint(r(v))",
+            "-e:3:8",
+            "note: the pattern is parameter 1 of `r`, declared at -e:1",
+        ),
+        // a default after the pattern reads its names: still the call
+        (
+            "fn f((w, h), scale = w) = w * h * scale\ns = [2, 3]\nprint(f(s))",
+            "-e:3:8",
+            "note: the pattern is parameter 1 of `f`, declared at -e:1",
+        ),
+    ] {
+        let o = exec(src, Opts::default());
+        assert_eq!(o.code, "E0602", "{src}\n{}", o.err);
+        assert!(o.err.contains(&format!("--> {at}\n")), "{src}\n{}", o.err);
+        assert!(o.err.contains(note), "{src}\n{}", o.err);
+    }
+    // in the order declared: the first wrong argument is the one reported
+    for (src, code) in [
+        (
+            "fn f(a: int, (x, y)) = a + x + y\ns = \"s\"\np = [1]\nprint(f(s, p))",
+            "E0403",
+        ),
+        (
+            "fn f((x, y), a: int) = a + x + y\ns = \"s\"\np = [1]\nprint(f(p, s))",
+            "E0602",
+        ),
+    ] {
+        let o = exec(src, Opts::default());
+        assert_eq!(o.code, code, "{src}\n{}", o.err);
+        assert!(o.err.contains("--> -e:4:8\n"), "{src}\n{}", o.err);
+    }
+    // what matches is bound as before
+    let o = exec(
+        "fn f((w, h), [x, ...rest], {k, ...}, scale = w) = [w, h, x, rest, k, scale]\nprint(f((1, 2), [3, 4, 5], {k: 6, j: 7}))",
+        Opts::default(),
+    );
+    assert_eq!(o.out, "[1, 2, 3, [4, 5], 6, 1]\n", "{}", o.err);
+    // an assignment and a `for` stand where they are written
+    let o = exec("s = [2, 3]\n(w, h) = s\nprint(w, h)", Opts::default());
+    assert_eq!(o.code, "E0602");
+    assert!(o.err.contains("--> -e:2:1\n"), "{}", o.err);
+    assert!(!o.err.contains("note:"), "{}", o.err);
 }

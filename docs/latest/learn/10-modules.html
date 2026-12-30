@@ -174,7 +174,7 @@ print(report.summary([&quot;a&quot;]))</code></pre><pre class="out plain"><code>
 <p><code>config.fung</code></p>
 <pre class="plain"><code># config: settings read once, on the first import.
 
-settings = {port: 8080, retries: parse_int(env(&quot;RETRIES&quot;) ?? &quot;3&quot;)!}</code></pre>
+settings = {port: 8080, retries: parse_int(env(&quot;RETRIES&quot;) ~ &quot;3&quot;)!}</code></pre>
 </details>
 <div class="run"><pre><code>import &quot;./config&quot;
 
@@ -190,7 +190,7 @@ port: 8080</code></pre></div>
 
 fn _level(row) = split(row, &quot; &quot;)[0]
 
-fn count_levels(rows) = fold(rows, {}, (acc, row) =&gt; put(acc, _level(row), get(acc, _level(row), 0) + 1))</code></pre>
+fn count_levels(rows) = fold(rows, {}, (acc, row) =&gt; put(acc, _level(row), (get(acc, _level(row)) ~ 0) + 1))</code></pre>
 </details>
 <div class="run"><pre><code>import &quot;./logstat&quot;
 

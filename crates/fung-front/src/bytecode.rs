@@ -29,6 +29,10 @@ pub struct Param {
     pub rest: bool,
     /// Index into `Proto::types`, -1 for unchecked.
     pub ty: i32,
+    /// For a destructuring parameter, the index into `Proto::patterns` of
+    /// its pattern without the names: what a call tests the argument
+    /// against (D190).
+    pub pat: Option<usize>,
 }
 
 /// The source of one assert statement: the whole expression and, for a

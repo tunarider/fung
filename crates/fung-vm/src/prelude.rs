@@ -109,7 +109,7 @@ fn rest_items(v: &Value) -> &crate::value::List {
 }
 
 /// `fail(...)` raises E0803 with the joined arguments as the message
-/// (06: `x ?? fail("…")`). The VM fills in the position.
+/// (06: `x ~ fail("…")`). The VM fills in the position.
 fn fail_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
     let items = rest_items(&a[0]);
     let msg = if items.is_empty() {

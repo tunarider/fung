@@ -4,4 +4,4 @@ fn f(x):
     print(1)
 
 f(true)
-# expect-error: E0112
+# expect-error: E0110

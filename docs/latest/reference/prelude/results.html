@@ -79,7 +79,7 @@
 <main><div class="col">
 <nav class="crumbs" aria-label="위치"><a class="crumb-part" href="../../reference/language.html"><span class="glyph">§</span>레퍼런스</a><svg class="sep" viewBox="0 0 8 12" aria-hidden="true"><path d="M2.5 2l3.5 4-3.5 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="crumb-group">prelude</span></nav>
 <h1>결과값</h1>
-<p class="lede">실패할 수 있는 함수는 <code>Ok(값)</code>이나 <code>Err(내용)</code>을 돌려준다. <code>Ok</code>·<code>Err</code>는 평범한 태그다. 풀 때는 주로 <code>!</code> <code>?</code> <code>??</code>나 <code>match</code>를 쓰고(<a href="../language/results.html">문법</a>), 이 페이지의 두 함수는 결과값을 가릴 때 쓴다.</p>
+<p class="lede">실패할 수 있는 함수는 <code>Ok(값)</code>이나 <code>Err(내용)</code>을 돌려준다. <code>Ok</code>·<code>Err</code>는 평범한 태그다. 풀 때는 주로 <code>!</code> <code>?</code> <code>~!</code>나 <code>match</code>를 쓰고(<a href="../language/results.html">문법</a>), 이 페이지의 두 함수는 결과값을 가릴 때 쓴다.</p>
 <h2 id="concepts">결과값이란</h2>
 <p>파일 읽기, 수 읽기, 외부 명령 실행처럼 <strong>실패할 수 있는 일</strong>이 있다. 파일이 없을 수도 있고, 사용자가 <code>&quot;abc&quot;</code>를 포트 번호로 줄 수도 있다. 많은 언어는 이런 실패를 <strong>예외</strong>(exception)로 다룬다. 실패가 일어나면 지금 하던 일을 멈추고 어딘가의 <code>try</code>/<code>catch</code>로 튀어 간다. 어디서 튈지 함수 모양만 보고는 알 수 없다는 것이 단점이다.</p>
 <p>fung은 실패를 <strong>값</strong>으로 돌려준다. 실패할 수 있는 함수는 성공하면 <code>Ok(값)</code>을, 실패하면 <code>Err(내용)</code>을 돌려준다. 이 둘을 <strong>결과값</strong>(result)이라고 부른다. 결과값은 평범한 <a href="../language/values.html">태그</a> 값이라 변수에 담고, 리스트에 넣고, 함수에 넘길 수 있다. 받은 쪽은 결과를 꺼내기 전에 성공인지 실패인지 정해야 하므로 실패를 모르는 사이에 지나치지 않는다.</p>
@@ -93,7 +93,7 @@ Err({kind: 'parse, message: &quot;not an integer: \&quot;abc\&quot;&quot;})</cod
   <tbody>
     <tr><td><code>r!</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 프로그램을 멈춘다(E0603)</td><td>스크립트의 맨 위: 실패하면 더 할 일이 없을 때</td></tr>
     <tr><td><code>r?</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 지금 함수가 그 <code>Err</code>를 돌려준다</td><td>함수 안: 실패를 부른 쪽에 넘길 때</td></tr>
-    <tr><td><code>r ?? 기본값</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>(나 <code>nil</code>)면 기본값</td><td>실패해도 쓸 값이 있을 때</td></tr>
+    <tr><td><code>r ~! 기본값</code></td><td><code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 기본값</td><td>실패해도 쓸 값이 있을 때</td></tr>
     <tr><td><code>match r:</code></td><td><code>Ok(v) =&gt;</code>와 <code>Err(e) =&gt;</code>로 가른다</td><td>실패의 종류마다 다르게 할 때</td></tr>
   </tbody>
 </table>
@@ -102,7 +102,7 @@ Err({kind: 'parse, message: &quot;not an integer: \&quot;abc\&quot;&quot;})</cod
   n &gt; 0 and n &lt; 65536 then Ok(n) else Err({kind: 'invalid, message: &quot;out of range: ${n}&quot;})
 ;;
 
-print(port_of(&quot;8080&quot;), port_of(&quot;x&quot;) ?? 80)
+print(port_of(&quot;8080&quot;), port_of(&quot;x&quot;) ~! 80)
 match port_of(&quot;70000&quot;):
   Ok(p)  =&gt; print(&quot;port&quot;, p)
   Err(e) =&gt; print(&quot;bad:&quot;, e.message)
@@ -137,7 +137,7 @@ bad: out of range: 70000</code></pre></div>
 <p><code>Ok(…)</code>이면 <code>true</code>.</p>
 <div class="sig"><code>is_ok(x)</code></div>
 <h4>설명</h4>
-<p><code>match x: Ok(_) =&gt; true; _ =&gt; false ;;</code>와 같다. 결과값이 아닌 값(<code>nil</code>, 수 등)에도 에러 없이 <code>false</code>를 돌려준다. 하나의 결과값을 다룰 때는 <code>match</code>나 <code>!</code>·<code>?</code>·<code>??</code>가 낫다. <code>is_ok</code>는 결과값의 <strong>리스트</strong>를 거를 때 빛난다: <code>rs |&gt; filter(is_ok)</code>.</p>
+<p><code>match x: Ok(_) =&gt; true; _ =&gt; false ;;</code>와 같다. 결과값이 아닌 값(<code>nil</code>, 수 등)에도 에러 없이 <code>false</code>를 돌려준다. 하나의 결과값을 다룰 때는 <code>match</code>나 <code>!</code>·<code>?</code>·<code>~!</code>가 낫다. <code>is_ok</code>는 결과값의 <strong>리스트</strong>를 거를 때 빛난다: <code>rs |&gt; filter(is_ok)</code>.</p>
 <h4>매개변수</h4>
 <ul>
 <li><code>x</code>: 아무 값.</li>

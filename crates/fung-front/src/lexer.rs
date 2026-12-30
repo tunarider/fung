@@ -83,7 +83,10 @@ pub enum Kind {
     Percent,
     Pipe,
     Bar,
-    Coalesce,
+    /// `~`: the default for nil (D185).
+    Tilde,
+    /// `~!`: the default for an `Err`.
+    TildeBang,
     Question,
     Bang,
 }
@@ -129,7 +132,10 @@ impl Kind {
     /// and the formatter read this one list (FE22).
     pub fn starts_continuation(self) -> bool {
         use Kind::*;
-        matches!(self, Pipe | Dot | Coalesce | KwAnd | KwOr | KwThen | KwElse)
+        matches!(
+            self,
+            Pipe | Dot | Tilde | TildeBang | KwAnd | KwOr | KwThen | KwElse
+        )
     }
 
     /// A line-final token after which the statement goes on (01: 줄
@@ -153,7 +159,8 @@ impl Kind {
                 | Le
                 | Ge
                 | KwIn
-                | Coalesce
+                | Tilde
+                | TildeBang
                 | Pipe
                 | DotDot
                 | DotDotEq
@@ -236,7 +243,8 @@ impl Kind {
             Percent => "%",
             Pipe => "|>",
             Bar => "|",
-            Coalesce => "??",
+            Tilde => "~",
+            TildeBang => "~!",
             Question => "?",
             Bang => "!",
         }
@@ -415,11 +423,12 @@ fn word_kind(text: &str) -> Option<Kind> {
     )
 }
 
-/// Whether `s` (NFC) is the whole of one name token (01): not a reserved
-/// word, not a tag. The loader checks names from file names with it
+/// Whether `s` (NFC) is a name a value can be bound to and read by (01):
+/// one name token, not a reserved word, not a tag, and not `_`, which
+/// binds nothing (FE95). The loader checks names from file names with it
 /// (FE30).
 pub fn is_name(s: &str) -> bool {
-    unicode::is_word(s) && word_kind(s) == Some(Kind::Name)
+    s != "_" && unicode::is_word(s) && word_kind(s) == Some(Kind::Name)
 }
 
 /// A hexadecimal digit, in either case: in a number literal and in an
@@ -640,7 +649,7 @@ fn punct2(s: &str) -> Option<Kind> {
         "//" => SlashSlash,
         "**" => StarStar,
         "|>" => Pipe,
-        "??" => Coalesce,
+        "~!" => TildeBang,
         ".." => DotDot,
         ";;" => DoubleSemi,
         _ => return None,
@@ -670,6 +679,7 @@ fn punct1(s: &str) -> Option<Kind> {
         "%" => Percent,
         "!" => Bang,
         "?" => Question,
+        "~" => Tilde,
         "|" => Bar,
         _ => return None,
     })
@@ -715,12 +725,29 @@ mod tests {
             vec![Assign, Eq, FatArrow, Arrow, Minus, Le, Lt, Ge, Gt, Ne]
         );
         assert_eq!(
-            kinds("+ * ** / // % |> | ?? ? !"),
+            kinds("+ * ** / // % |> | ~ ~! ? !"),
             vec![
-                Plus, Star, StarStar, Slash, SlashSlash, Percent, Pipe, Bar, Coalesce, Question,
-                Bang
+                Plus, Star, StarStar, Slash, SlashSlash, Percent, Pipe, Bar, Tilde, TildeBang,
+                Question, Bang
             ]
         );
+    }
+
+    /// The two defaults are `~` and `~!` (D185). No binary operator
+    /// starts with a postfix one, so a postfix `!` or `?` written against
+    /// a default reads the same with and without spaces; two `?` are two
+    /// postfix operators.
+    #[test]
+    fn defaults_and_postfix_operators_do_not_join() {
+        use Kind::*;
+        assert_eq!(kinds("a~b"), vec![Name, Tilde, Name]);
+        assert_eq!(kinds("a~!b"), vec![Name, TildeBang, Name]);
+        assert_eq!(kinds("r!~5"), kinds("r! ~ 5"));
+        assert_eq!(kinds("r!~5"), vec![Name, Bang, Tilde, Int]);
+        assert_eq!(kinds("r?~!5"), vec![Name, Question, TildeBang, Int]);
+        assert_eq!(kinds("r!~!5"), vec![Name, Bang, TildeBang, Int]);
+        assert_eq!(kinds("r??"), vec![Name, Question, Question]);
+        assert_eq!(kinds("a ?? b"), vec![Name, Question, Question, Name]);
     }
 
     /// A digit its base does not have is a malformed number, not one out

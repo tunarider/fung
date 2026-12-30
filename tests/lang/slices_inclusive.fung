@@ -1,6 +1,6 @@
 xs = [1, 2, 3]
 i = nil
-print(xs[1..=2], xs[0..=2], xs[i ?? 0], xs[true then 1 else 2])
+print(xs[1..=2], xs[0..=2], xs[i ~ 0], xs[true then 1 else 2])
 # expect: [2, 3] [1, 2, 3] 1 2
 # `xs[a..=b]` is exactly `xs[a..b + 1]` (D117): an empty slice from any
 # start, the range value of the same ends too.

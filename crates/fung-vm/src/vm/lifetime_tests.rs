@@ -100,9 +100,14 @@ fn a_local_lets_go_after_its_last_read() {
             "fn f():\n  t = token(\"h\")\n  _ = keep(() => t)\n  alive(\"h\")\n;;\nprint(f())",
             "false\n",
         ),
-        // `??`'s paths: the one not taken lets go of what only it reads
+        // a default's paths: the one not taken lets go of what only it
+        // reads
         (
-            "fn f(m):\n  t = token(\"i\")\n  v = m ?? keep(t)\n  [v, alive(\"i\")]\n;;\nprint(f(5))",
+            "fn f(m):\n  t = token(\"i\")\n  v = m ~ keep(t)\n  [v, alive(\"i\")]\n;;\nprint(f(5))",
+            "[5, false]\n",
+        ),
+        (
+            "fn f(m):\n  t = token(\"i2\")\n  v = m ~! keep(t)\n  [v, alive(\"i2\")]\n;;\nprint(f(Ok(5)))",
             "[5, false]\n",
         ),
         // a parameter read last by a later parameter's default goes as
@@ -182,7 +187,7 @@ fn a_held_local_outlives_a_tail_call() {
             "fn h() = (alive(\"d\"), alive(\"e\"))\nfn g():\n  _u = token(\"e\")\n  h()\n;;\nfn f():\n  _t = token(\"d\")\n  g()\n;;\nprint(f(), alive(\"d\"), alive(\"e\"))",
             "(true, true) false false\n",
         ),
-        // a tail call through `and`, `??` and a branch
+        // a tail call through `and`, `~` and a branch
         (
             "fn g() = alive(\"f\")\nfn f(c):\n  _t = token(\"f\")\n  c and g()\n;;\nprint(f(true), alive(\"f\"))",
             "true false\n",

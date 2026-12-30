@@ -4,7 +4,7 @@ print(take([1, 2, 3], 2), drop([1, 2, 3], 2), first([]), zip([1], ["a"]), unique
 # expect: [1, 2] [3] nil [(1, "a")] [1] [1, 2]
 print(["héllo"[..2], "héllo"[3..], chars("ab") |> take(5) |> join, sym_name('ok), is_utf8("é")])
 # expect: ["hé", "lo", "ab", "ok", true]
-print(group_by(["aa", "b", "cc"], s => str(len(s))), pairs({a: 1}), get({}, "x", 0), put({}, "k", 1))
+print(group_by(["aa", "b", "cc"], s => str(len(s))), pairs({a: 1}), get({}, "x") ~ 0, put({}, "k", 1))
 # expect: {"2": ["aa", "cc"], "1": ["b"]} [("a", 1)] 0 {k: 1}
 each([1, 2], x => print(x))
 # expect: 1

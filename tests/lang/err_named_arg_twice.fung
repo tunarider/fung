@@ -1,0 +1,5 @@
+# An argument is given once: two names are the error of a position
+# and a name for one parameter (D183).
+fn greet(name, greeting: str = "hello") = "${greeting}, ${name}"
+print(greet("fung", greeting: "hi", greeting: "hey"))
+# expect-error: E0405

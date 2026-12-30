@@ -9,10 +9,10 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::native::nat::{self, def, def_step, fail, opt, param};
+use crate::native::nat::{self, def, def_step, fail, param};
 use crate::native::walk::{Collect, Cursor, PerItem, drain_with, walk};
 use crate::value::{
-    Args, List, ListBuilder, Lit, MapBuilder, Range, Shapes, Text, Value, compare, eq, hash_value,
+    Args, List, ListBuilder, MapBuilder, Range, Shapes, Text, Value, compare, eq, hash_value,
 };
 use crate::vm::pieces::{self, STEP_COMPARES, STEP_COPIES, STEP_ITEMS, Work};
 use crate::vm::{Flow, Stop, Task, discarded_err};
@@ -121,11 +121,7 @@ pub(super) fn add(add: &mut impl FnMut(Value)) {
     add(def_step("pairs", pairs_fn, vec![param("m").of("map")]));
     add(def_step("keys", keys_fn, vec![param("m").of("map")]));
     add(def_step("values", values_fn, vec![param("m").of("map")]));
-    add(def(
-        "get",
-        get_fn,
-        vec![param("m").of("map"), param("k"), opt("default", Lit::Nil)],
-    ));
+    add(def("get", get_fn, vec![param("m").of("map"), param("k")]));
     add(def(
         "put",
         put_fn,
@@ -1016,15 +1012,13 @@ fn take_map(a: &mut [Value], i: usize) -> Rc<crate::value::Map> {
     }
 }
 
-/// `get(m, k, default = nil)`: the value at `k`, or `default` when the
-/// key is missing. A key that is not a string is E0514, as for `k in m`.
-fn get_fn(_: &mut Task<'_>, mut a: Args) -> Result<Value, Stop> {
+/// `get(m, k)`: the value at `k`, or nil when the key is missing (a
+/// default is `get(m, k) ~ d`, D187). A key that is not a string is
+/// E0514, as for `k in m`.
+fn get_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
     let m = nat::need_map("get a key from", &a[0])?;
     let k = nat::need_key(&a[1])?;
-    match m.get(&**k) {
-        Some(v) => Ok(v.clone()),
-        None => Ok(a.pop().expect("default")),
-    }
+    Ok(m.get(&**k).cloned().unwrap_or(Value::Nil))
 }
 
 fn put_fn(_: &mut Task<'_>, mut a: Args) -> Result<Value, Stop> {

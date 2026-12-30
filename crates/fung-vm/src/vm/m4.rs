@@ -1,5 +1,5 @@
 //! The M4 instructions: building collections, indexing, slicing, `in`, the
-//! result operators `!` `?` `??`, and the pattern instructions.
+//! result operators `!` `?` `~!`, the default `~`, and the pattern instructions.
 
 use std::rc::Rc;
 
@@ -13,9 +13,9 @@ use crate::value::{
     Items, List, MapBuilder, Range, Sym, Tag, Tuple, Value, format_start, index, type_name,
 };
 
-/// How `!`, `?` and `??` see a value (02): an Ok
-/// payload, an Err, nil, or something else. `!` and `?` reject nil
-/// (E0604, SP13) and anything else (E0605); `??` replaces nil.
+/// How `!`, `?` and `~!` see a value (02): an Ok
+/// payload, an Err, nil, or something else. All three reject nil
+/// (E0604, SP13) and anything else (E0605).
 pub(crate) enum ResultKind {
     Ok(Value),
     Err,
@@ -402,7 +402,7 @@ impl Task<'_> {
                 };
                 let inclusive = arg == 1;
                 if !Range::in_order(*s, *e, inclusive) {
-                    return Err(err("E0522", pos, vec![Arg::Int(*s), Arg::Int(*e)]));
+                    return Err(at(Range::backwards(*s, *e, inclusive), pos));
                 }
                 self.push(Value::Range(Rc::new(Range {
                     start: *s,
@@ -462,17 +462,31 @@ impl Task<'_> {
                     return Err(err("E0605", pos, vec![s("?"), Arg::Str(tn)]));
                 }
             },
-            // The value goes on to `arg`; nil or an Err gives way to the
-            // right side, which follows (VM26).
-            Op::Coalesce => match result_kind(self.top()) {
+            // `~`: the value goes on to `arg` as it is; nil gives way to
+            // the right side, which follows (VM26, D184).
+            Op::Coalesce => {
+                if matches!(self.top(), Value::Nil) {
+                    self.pop();
+                } else {
+                    self.fiber.frames[fi].ip = arg;
+                }
+            }
+            // `~!`: an Ok's payload goes on to `arg`; an Err gives way to
+            // the right side. What is no result is the error `!` and `?`
+            // give.
+            Op::UnwrapOr => match result_kind(self.top()) {
                 ResultKind::Ok(payload) => {
                     self.replace_top(payload);
                     self.fiber.frames[fi].ip = arg;
                 }
-                ResultKind::Err | ResultKind::Nil => {
+                ResultKind::Err => {
                     self.pop();
                 }
-                ResultKind::Other => self.fiber.frames[fi].ip = arg,
+                ResultKind::Nil => return Err(err("E0604", pos, vec![s("~!")])),
+                ResultKind::Other => {
+                    let tn = not_result(self.top());
+                    return Err(err("E0605", pos, vec![s("~!"), Arg::Str(tn)]));
+                }
             },
             Op::MatchOrFail => {
                 let v = self.pop();

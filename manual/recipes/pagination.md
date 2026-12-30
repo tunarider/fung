@@ -41,7 +41,7 @@ fn page(at, tries = 1):
   match res.status:
     200                => json.parse(res.body)
     429 when tries < 5 =>
-      wait = parse_int(get(res.headers, "retry-after", "1")) ?? 1
+      wait = parse_int(get(res.headers, "retry-after") ~ "1") ~! 1
       eprint("rate limited, waiting ${wait}s")
       sleep(wait * 1s)
       page(at, tries + 1)
@@ -54,14 +54,14 @@ fn page(at, tries = 1):
 fn all_items(from, acc, n):
   if n > max_pages: return Err({kind: 'limit, message: "more than ${max_pages} pages"}) ;;
   p = page(from)?
-  got = acc + get(p, "items", [])
+  got = acc + (get(p, "items") ~ [])
   match get(p, "next"):
     nil  => Ok(got)
     next => all_items(next, got, n + 1)
   ;;
 ;;
 
-url = first(args) ?? fail("usage: allpages.fung URL")
+url = first(args) ~ fail("usage: allpages.fung URL")
 items = all_items(url, [], 1)!
 each(items, i => print(json.stringify(i)))
 eprint("${len(items)} items")
@@ -89,7 +89,7 @@ rate limited, waiting 1s
 - `code =>`: 나머지 상태 코드는 이름 `code`에 묶어 에러 메시지에 넣는다. 패턴의 이름은 늘 새로 묶는 변수다.
 - `all_items`: 반복을 `while` 대신 꼬리 재귀로 쓴다. 지금까지 모은 항목 `acc`와 페이지 번호 `n`을 인자로 넘기고, `next`가 `nil`(JSON의 `null`이거나 키가 없음)이면 끝이다. 마지막 줄의 호출이 꼬리 호출이라 페이지가 수천 개여도 스택이 쌓이지 않는다.
 - `max_pages`: API가 실수로 같은 `next`를 계속 돌려줘도 1000페이지에서 멈춘다. 끝나지 않는 반복을 막는 안전장치다.
-- `acc + get(p, "items", [])`: 리스트 이어 붙이기는 앞 리스트와 구조를 공유해서, 이렇게 뒤에 쌓아 가도 전체 시간은 항목 수에 비례한다.
+- `acc + (get(p, "items") ~ [])`: 리스트 이어 붙이기는 앞 리스트와 구조를 공유해서, 이렇게 뒤에 쌓아 가도 전체 시간은 항목 수에 비례한다.
 - `all_items(url, [], 1)!`: 어느 페이지에서든 실패하면 첫 `Err`가 여기까지 올라오고, `!`가 메시지를 찍고 종료 코드 1로 멈춘다. 반쯤 받은 결과를 성공처럼 내보내지 않는다.
 
 :::box mistake `while`과 바뀌는 변수
@@ -107,7 +107,7 @@ print(until(1, x => x * 2, x => x > 100))
 ## 응용 {#vary}
 
 - **페이지 번호 방식**: `?page=1`, `?page=2`…로 넘기고 빈 페이지에서 끝나는 API라면 `next` 대신 번호를 인자로 넘긴다: `len(p.items) == 0 then Ok(acc) else all_items(base, acc + p.items, n + 1)`, 주소는 `"${base}?page=${n}"`.
-- **Link 헤더 방식**: GitHub처럼 다음 주소를 `link: <https://…?page=2>; rel="next"` 헤더로 주면 원시 문자열 정규식 `<([^>]+)>;\s*rel="next"`을 `regex.find(get(res.headers, "link", ""), pat)`에 넘겨 얻은 첫 조각이 다음 주소다. 이때 `page`는 본문과 함께 헤더도 돌려주게 바꾼다.
+- **Link 헤더 방식**: GitHub처럼 다음 주소를 `link: <https://…?page=2>; rel="next"` 헤더로 주면 원시 문자열 정규식 `<([^>]+)>;\s*rel="next"`을 `regex.find(get(res.headers, "link") ~ "", pat)`에 넘겨 얻은 첫 조각이 다음 주소다. 이때 `page`는 본문과 함께 헤더도 돌려주게 바꾼다.
 - **파일로 바로**: `each` 대신 `fs.write("hosts.json", json.stringify(items, indent: 2))!`. [CSV와 JSON으로 저장하기](save-csv-json.html).
 - **필드만 골라**: 항목마다 필요한 필드만 남기려면 [JSON API에서 필드 뽑기](json-fields.html)의 `dig`를 쓴다.
 - **동시에 받기**: 전체 페이지 수를 첫 응답에서 알 수 있으면 나머지 페이지 주소를 만들어 `conc.pmap(urls, page, limit: 4)`로 동시에 받는다. 서버에 부담을 주지 않도록 `limit`을 작게 둔다.

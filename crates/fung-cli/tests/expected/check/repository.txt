@@ -183,6 +183,10 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/alt_guarded_names.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/args.fung
 -- stdout
 -- stderr
@@ -267,6 +271,10 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/defaults.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/destructure.fung
 -- stdout
 -- stderr
@@ -311,10 +319,10 @@
 -- stdout
 -- stderr
 | error[E0218]: type `a` refers to itself
-|   --> tests/lang/err_alias_cycle.fung:1:1
+|   --> tests/lang/err_alias_cycle.fung:1:6
 |   |
 | 1 | type a = a
-|   | ^
+|   |      ^
 |   |
 -- exit: 2
 ==== check tests/lang/err_alias_dup.fung
@@ -336,6 +344,28 @@
 | 1 | fn f(): type a = int ;;
 |   |         ^
 |   |
+-- exit: 2
+==== check tests/lang/err_alt_dead_guarded.fung
+-- stdout
+-- stderr
+| error[E0241]: this alternative never matches: it repeats an alternative before it
+|   --> tests/lang/err_alt_dead_guarded.fung:6:19
+|   |
+| 6 |     "y" | "yes" | "y" when strict => true
+|   |                   ^
+|   |
+|  help: remove it
+-- exit: 2
+==== check tests/lang/err_alt_dead_inside.fung
+-- stdout
+-- stderr
+| error[E0241]: this alternative never matches: the arm on line 5 matches all it matches first
+|   --> tests/lang/err_alt_dead_inside.fung:7:6
+|   |
+| 7 |     ("GET" | "HEAD", "/") => "home without a body"
+|   |      ^
+|   |
+|  help: remove it
 -- exit: 2
 ==== check tests/lang/err_alt_names.fung
 -- stdout
@@ -391,12 +421,13 @@
 ==== check tests/lang/err_assign_literal.fung
 -- stdout
 -- stderr
-| error[E0112]: expected a name or a destructuring pattern, found string `"a"`
+| error[E0110]: unexpected string `"a"`
 |   --> tests/lang/err_assign_literal.fung:3:1
 |   |
 | 3 | "a" | "b" = "a"
 |   | ^
 |   |
+|   note: expected a name or a destructuring pattern
 -- exit: 2
 ==== check tests/lang/err_assign_top_fn_in_fn.fung
 -- stdout
@@ -473,13 +504,13 @@
 ==== check tests/lang/err_block_leak.fung
 -- stdout
 -- stderr
-| error[E0206]: `_y` is not visible here: it was defined inside a block
+| error[E0204]: undefined name `_y`
 |   --> tests/lang/err_block_leak.fung:2:7
 |   |
 | 2 | print(_y)
-|   |       ^^
+|   |       ^^ not found in this scope
 |   |
-|  help: assign the block's value instead: `_y = if … ;;`
+|  help: `_y` is bound inside a block, only there; assign the block's value instead: `_y = if … ;;`
 -- exit: 2
 ==== check tests/lang/err_bool.fung
 -- stdout
@@ -494,53 +525,44 @@
 ==== check tests/lang/err_bracket_item_newline.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `:` after the map key, found newline
+| error[E0110]: unexpected newline
 |   --> tests/lang/err_bracket_item_newline.fung:5:4
 |   |
 | 5 |   a
 |   |    ^
 |   |
+|   note: expected `:` after the map key
 -- exit: 2
 ==== check tests/lang/err_bracket_missing_comma.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `,` or `]`, found `-`
+| error[E0110]: unexpected `-`
 |   --> tests/lang/err_bracket_missing_comma.fung:6:3
 |   |
 | 6 |   -1
 |   |   ^
 |   |
+|   note: expected `,` or `]`
 |   note: the `[` opened at 4:6
 -- exit: 2
 ==== check tests/lang/err_branch_end_argument.fung
 -- stdout
 -- stderr
 | error[E0403]: argument `d` must be dur, got int
-|   --> tests/lang/err_branch_end_argument.fung:5:27
+|   --> tests/lang/err_branch_end_argument.fung:5:26
 |   |
-| 5 | sleep(get(cfg, "wait") ?? 5)
-|   |                           ^
+| 5 | sleep(get(cfg, "wait") ~ 5)
+|   |                          ^
 |   |
--- exit: 2
-==== check tests/lang/err_branch_end_coalesce.fung
--- stdout
--- stderr
-| error[E0243]: `??` after a string: it is never nil or a result, so the right side is never used
-|   --> tests/lang/err_branch_end_coalesce.fung:3:52
-|   |
-| 3 | fn level(debug) = (debug then "debug" else "info") ?? "warn"
-|   |                                                    ^^
-|   |
-|  help: remove the `??`, or put it after the value that can be missing
 -- exit: 2
 ==== check tests/lang/err_branch_end_condition.fung
 -- stdout
 -- stderr
 | error[E0505]: expected bool, got int
-|   --> tests/lang/err_branch_end_condition.fung:2:45
+|   --> tests/lang/err_branch_end_condition.fung:2:44
 |   |
-| 2 | fn verbose(cfg) = if get(cfg, "verbose") ?? 1: "on" else: "off" ;;
-|   |                                             ^
+| 2 | fn verbose(cfg) = if get(cfg, "verbose") ~ 1: "on" else: "off" ;;
+|   |                                            ^
 |   |
 -- exit: 2
 ==== check tests/lang/err_branch_end_interp.fung
@@ -552,27 +574,37 @@
 | 3 | fn label(name) = "host=${name == "" then nil else name}"
 |   |                                          ^
 |   |
-|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`
 -- exit: 2
 ==== check tests/lang/err_branch_end_operand.fung
 -- stdout
 -- stderr
 | error[E0501]: cannot add str and int
-|   --> tests/lang/err_branch_end_operand.fung:3:44
+|   --> tests/lang/err_branch_end_operand.fung:3:43
 |   |
-| 3 | fn total(cfg) = (get(cfg, "count") ?? "0") + 1
-|   |                                            ^
+| 3 | fn total(cfg) = (get(cfg, "count") ~ "0") + 1
+|   |                                           ^
 |   |
 |  help: put the value into the text with `"${…}"`, or convert it with `str(…)`
+-- exit: 2
+==== check tests/lang/err_branch_end_result_default.fung
+-- stdout
+-- stderr
+| error[E0605]: `~!` on a value of type str, which is not a result (Ok(x) or Err(e))
+|   --> tests/lang/err_branch_end_result_default.fung:3:52
+|   |
+| 3 | fn level(debug) = (debug then "debug" else "info") ~! "warn"
+|   |                                                    ^
+|   |
 -- exit: 2
 ==== check tests/lang/err_branch_end_return.fung
 -- stdout
 -- stderr
 | error[E0404]: return value must be int, got str
-|   --> tests/lang/err_branch_end_return.fung:3:43
+|   --> tests/lang/err_branch_end_return.fung:3:42
 |   |
-| 3 | fn port(cfg) -> int = get(cfg, "port") ?? "8080"
-|   |                                           ^
+| 3 | fn port(cfg) -> int = get(cfg, "port") ~ "8080"
+|   |                                          ^
 |   |
 -- exit: 2
 ==== check tests/lang/err_call_count_static.fung
@@ -643,24 +675,24 @@
 ==== check tests/lang/err_closed_name_in_lambda.fung
 -- stdout
 -- stderr
-| error[E0206]: `_found` is not visible here: it was defined inside a block
+| error[E0204]: undefined name `_found`
 |   --> tests/lang/err_closed_name_in_lambda.fung:6:11
 |   |
 | 6 | g = () => _found
-|   |           ^^^^^^
+|   |           ^^^^^^ not found in this scope
 |   |
-|  help: assign the block's value instead: `_found = if … ;;`
+|  help: `_found` is bound inside a block, only there; assign the block's value instead: `_found = if … ;;`
 -- exit: 2
 ==== check tests/lang/err_coalesce_pipe.fung
 -- stdout
 -- stderr
-| error[E0127]: `??` and `|>` cannot be mixed without parentheses
-|   --> tests/lang/err_coalesce_pipe.fung:5:19
+| error[E0127]: `~!` and `|>` cannot be mixed without parentheses
+|   --> tests/lang/err_coalesce_pipe.fung:6:19
 |   |
-| 5 | print(Err("none") ?? "{}" |> json.parse)
+| 6 | print(Err("none") ~! "{}" |> json.parse)
 |   |                   ^^
 |   |
-|  help: say which one goes first: `(a ?? b) |> f` or `a ?? (b |> f)`
+|  help: say which one goes first: `(a ~! b) |> f` or `a ~! (b |> f)`
 -- exit: 2
 ==== check tests/lang/err_cond_not_bool.fung
 -- stdout
@@ -688,6 +720,14 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_default_nil.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/err_default_not_result.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_destructure.fung
 -- stdout
 -- stderr
@@ -712,6 +752,17 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_discard_default_fn.fung
+-- stdout
+-- stderr
+| error[E0234]: the result of `sorted_on(…)` is computed and discarded
+|   --> tests/lang/err_discard_default_fn.fung:7:1
+|   |
+| 7 | sorted_on(names)
+|   | ^^^^^^^^^
+|   |
+|  help: the function given to `sorted_on` has no effect, so this call has none: use its result, or give it a function that does something
+-- exit: 2
 ==== check tests/lang/err_discard_each.fung
 -- stdout
 -- stderr
@@ -874,13 +925,14 @@
 ==== check tests/lang/err_dup_pattern_name.fung
 -- stdout
 -- stderr
-| error[E0221]: name `a` is bound twice in one pattern
+| error[E0238]: cannot bind `a` again: a name is bound once
 |   --> tests/lang/err_dup_pattern_name.fung:1:5
 |   |
 | 1 | [a, a] = [1, 2]
 |   |     ^
 |   |
-|  help: use a guard to compare the two positions: `[a, b] when a == b`
+|   note: `a` is already bound in this pattern
+|  help: give each position a name of its own; in a `match`, a guard compares two positions: `[a, b] when a == b`
 -- exit: 2
 ==== check tests/lang/err_dur_below_range.fung
 -- stdout
@@ -893,12 +945,13 @@
 ==== check tests/lang/err_dur_floor_div_int.fung
 -- stdout
 -- stderr
-| error[E0501]: cannot divide dur and int
+| error[E0501]: cannot floor-divide dur and int
 |   --> tests/lang/err_dur_floor_div_int.fung:2:11
 |   |
 | 2 | print(10s // 3)
 |   |           ^
 |   |
+|  help: a duration is divided by a number with `/`
 -- exit: 2
 ==== check tests/lang/err_duration_fraction_part.fung
 -- stdout
@@ -1139,12 +1192,13 @@
 ==== check tests/lang/err_expected_colon.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `:` after the if condition, found integer `1`
+| error[E0110]: unexpected integer `1`
 |   --> tests/lang/err_expected_colon.fung:1:9
 |   |
 | 1 | if true 1 ;;
 |   |         ^
 |   |
+|   note: expected `:` after the if condition
 -- exit: 2
 ==== check tests/lang/err_fail.fung
 -- stdout
@@ -1213,12 +1267,13 @@
 ==== check tests/lang/err_for_literal.fung
 -- stdout
 -- stderr
-| error[E0112]: expected a name or a destructuring pattern, found integer `1`
+| error[E0110]: unexpected integer `1`
 |   --> tests/lang/err_for_literal.fung:2:5
 |   |
 | 2 | for 1 in [1, 2]: print("x") ;;
 |   |     ^
 |   |
+|   note: expected a name or a destructuring pattern
 -- exit: 2
 ==== check tests/lang/err_for_no_effect.fung
 -- stdout
@@ -1234,11 +1289,11 @@
 ==== check tests/lang/err_for_var_after.fung
 -- stdout
 -- stderr
-| error[E0206]: `item` is not visible here: it was defined inside a block
+| error[E0204]: undefined name `item`
 |   --> tests/lang/err_for_var_after.fung:5:7
 |   |
 | 5 | print(item)
-|   |       ^^^^
+|   |       ^^^^ not found in this scope
 |   |
 |  help: `item` is bound in a `for` body, only there, and a `for` has no value: make the values with `map`, or one value with `fold` or `find`
 -- exit: 2
@@ -1246,6 +1301,16 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_get_default.fung
+-- stdout
+-- stderr
+| error[E0402]: get takes 2 argument(s), got 3
+|   --> tests/lang/err_get_default.fung:2:10
+|   |
+| 2 | print(get({}, "port", 8080))
+|   |          ^
+|   |
+-- exit: 2
 ==== check tests/lang/err_glob_pattern.fung
 -- stdout
 -- stderr
@@ -1284,12 +1349,13 @@
 ==== check tests/lang/err_habit_compare.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `:` after the if condition, found `=`
+| error[E0110]: unexpected `=`
 |   --> tests/lang/err_habit_compare.fung:3:6
 |   |
 | 3 | if x = 1:
 |   |      ^
 |   |
+|   note: expected `:` after the if condition
 |  help: to compare, write `==`; `=` binds a name, and only as a statement
 -- exit: 2
 ==== check tests/lang/err_habit_elif.fung
@@ -1599,7 +1665,7 @@
 | 3 | print("p=${nil}")
 |   |            ^
 |   |
-|  help: unwrap a result with `!` or `?` and give `nil` a default with `??` first; to show any value as `print` does, write `str(x)`
+|  help: unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`
 -- exit: 2
 ==== check tests/lang/err_interp_nil_run.fung
 -- stdout
@@ -1680,13 +1746,13 @@
 ==== check tests/lang/err_local_fn_later.fung
 -- stdout
 -- stderr
-| error[E0208]: local function `b` is defined later in this block
+| error[E0204]: undefined name `b`
 |   --> tests/lang/err_local_fn_later.fung:2:12
 |   |
 | 2 |   fn a() = b()
-|   |            ^
+|   |            ^ not found in this scope
 |   |
-|  help: a local function can call itself and the local functions defined before it; define this one before the function that calls it, or move both to the top level
+|  help: `b` is a local function defined later in this block: a local function can call itself and the local functions defined before it; define this one before the function that calls it, or move both to the top level
 -- exit: 2
 ==== check tests/lang/err_local_fn_twice.fung
 -- stdout
@@ -1718,12 +1784,13 @@
 ==== check tests/lang/err_map_pattern_wild.fung
 -- stdout
 -- stderr
-| error[E0112]: expected a name to bind, found `_`
+| error[E0110]: unexpected `_`
 |   --> tests/lang/err_map_pattern_wild.fung:4:4
 |   |
 | 4 |   {_} => 1
 |   |    ^
 |   |
+|   note: expected a name to bind
 |  help: `{_}` binds nothing; write `{key: _}`, or `{...}` for any map
 -- exit: 2
 ==== check tests/lang/err_match_after_all.fung
@@ -1820,29 +1887,41 @@
 ==== check tests/lang/err_missing_comma.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `,` or `]`, found name `print`
+| error[E0110]: unexpected name `print`
 |   --> tests/lang/err_missing_comma.fung:4:1
 |   |
 | 4 | print(ports)
 |   | ^^^^^
 |   |
+|   note: expected `,` or `]`
 |   note: the `[` opened at 3:9
 -- exit: 2
 ==== check tests/lang/err_missing_end.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `;;` to close the if, found end of file
+| error[E0110]: unexpected end of file
 |   --> tests/lang/err_missing_end.fung:3:1
 |   |
 | 3 | 
 |   | ^
 |   |
+|   note: expected `;;` to close the if
 |   note: the `if` opened at 1:1
 -- exit: 2
 ==== check tests/lang/err_mixed_inexact.fung
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_named_arg_twice.fung
+-- stdout
+-- stderr
+| error[E0405]: argument `greeting` given twice
+|   --> tests/lang/err_named_arg_twice.fung:4:37
+|   |
+| 4 | print(greet("fung", greeting: "hi", greeting: "hey"))
+|   |                                     ^
+|   |
+-- exit: 2
 ==== check tests/lang/err_named_literal.fung
 -- stdout
 -- stderr
@@ -1939,6 +2018,19 @@
 |   |
 |  help: put several values in a tuple: `Ok((a, b))` or `Err((a, b))`
 -- exit: 2
+==== check tests/lang/err_old_default.fung
+-- stdout
+-- stderr
+| error[E0110]: unexpected string `"/root"`
+|   --> tests/lang/err_old_default.fung:2:22
+|   |
+| 2 | print(env("HOME") ?? "/root")
+|   |                      ^
+|   |
+|   note: expected `,` or `)`
+|   note: the `(` opened at 2:6
+|  help: a default is written `a ~ b` (when `a` is `nil`) or `a ~! b` (when `a` is an `Err`); `??` unwraps two results
+-- exit: 2
 ==== check tests/lang/err_open_if_assign.fung
 -- stdout
 -- stderr
@@ -2013,6 +2105,22 @@
 |   |
 |  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 -- exit: 2
+==== check tests/lang/err_param_pattern.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/err_param_twice.fung
+-- stdout
+-- stderr
+| error[E0238]: cannot bind `w` again: a name is bound once
+|   --> tests/lang/err_param_twice.fung:2:12
+|   |
+| 2 | fn area(w, w) = w * w
+|   |            ^
+|   |
+|   note: `w` is already a parameter of this function
+|  help: give each parameter a name of its own
+-- exit: 2
 ==== check tests/lang/err_partial_literal.fung
 -- stdout
 -- stderr
@@ -2037,13 +2145,13 @@
 ==== check tests/lang/err_pipe_coalesce.fung
 -- stdout
 -- stderr
-| error[E0127]: `??` and `|>` cannot be mixed without parentheses
+| error[E0127]: `~` and `|>` cannot be mixed without parentheses
 |   --> tests/lang/err_pipe_coalesce.fung:4:18
 |   |
-| 4 | print("x" |> env ?? "d")
-|   |                  ^^
+| 4 | print("x" |> env ~ "d")
+|   |                  ^
 |   |
-|  help: say which one goes first: `(x |> f) ?? d` or `x |> (f ?? d)`
+|  help: say which one goes first: `(x |> f) ~ d` or `x |> (f ~ d)`
 -- exit: 2
 ==== check tests/lang/err_pipe_hole.fung
 -- stdout
@@ -2147,7 +2255,7 @@
 ==== check tests/lang/err_question_in_for.fung
 -- stdout
 -- stderr
-| error[E0237]: `?` inside a `for` body
+| error[E0211]: `?` inside a `for` body
 |   --> tests/lang/err_question_in_for.fung:3:17
 |   |
 | 3 |   for x in xs: x? ;;
@@ -2162,7 +2270,7 @@
 ==== check tests/lang/err_question_top.fung
 -- stdout
 -- stderr
-| error[E0214]: `?` outside a function
+| error[E0211]: `?` outside a function
 |   --> tests/lang/err_question_top.fung:1:6
 |   |
 | 1 | Ok(1)?
@@ -2248,17 +2356,6 @@
 |   |
 |  help: annotate it `list`, or not at all
 -- exit: 2
-==== check tests/lang/err_rest_type_any.fung
--- stdout
--- stderr
-| error[E0228]: the rest parameter `...xs` is always a list
-|   --> tests/lang/err_rest_type_any.fung:3:9
-|   |
-| 3 | fn f(...xs: any) = xs
-|   |         ^^
-|   |
-|  help: annotate it `list`, or not at all
--- exit: 2
 ==== check tests/lang/err_result_arity_pattern.fung
 -- stdout
 -- stderr
@@ -2314,18 +2411,18 @@
 ==== check tests/lang/err_return_in_default.fung
 -- stdout
 -- stderr
-| error[E0211]: return inside a parameter default
+| error[E0211]: `return` inside a parameter default
 |   --> tests/lang/err_return_in_default.fung:3:10
 |   |
 | 3 | fn f(a = return 5) = a
-|   |          ^
+|   |          ^^^^^^
 |   |
 |  help: compute the value in the body: give the parameter a `nil` default and test it there
 -- exit: 2
 ==== check tests/lang/err_return_in_for.fung
 -- stdout
 -- stderr
-| error[E0237]: `return` inside a `for` body
+| error[E0211]: `return` inside a `for` body
 |   --> tests/lang/err_return_in_for.fung:2:16
 |   |
 | 2 |   for x in xs: return x ;;
@@ -2342,7 +2439,7 @@
 | 5 |   x = 1 + return a
 |   |           ^^^^^^
 |   |
-|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `~`, `~!`, `and`, `or`); compute the value first, then return it
 -- exit: 2
 ==== check tests/lang/err_return_paren_operand.fung
 -- stdout
@@ -2353,7 +2450,7 @@
 | 2 | fn f(a) = (return a) + 1
 |   |            ^^^^^^
 |   |
-|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `??`, `and`, `or`); compute the value first, then return it
+|  help: `return` stands as a statement or ends a branch (`if`, `match`, `then … else`, the right side of `~`, `~!`, `and`, `or`); compute the value first, then return it
 -- exit: 2
 ==== check tests/lang/err_return_type.fung
 -- stdout
@@ -2375,16 +2472,20 @@
 |   note: `fs` is the module imported on line 1
 |  help: import it under another name: `import fs as m`
 -- exit: 2
+==== check tests/lang/err_slice_backwards.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_slice_coalesce_end.fung
 -- stdout
 -- stderr
-| error[E0125]: `??` binds looser than `..`, so it cannot be an end of a slice
+| error[E0125]: `~` binds looser than `..`, so it cannot be an end of a slice
 |   --> tests/lang/err_slice_coalesce_end.fung:6:12
 |   |
-| 6 | print(xs[a ?? 0..3])
+| 6 | print(xs[a ~ 0..3])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a or b)..]`
+|  help: put the end in parentheses: `xs[(a ~ 0)..]`
 -- exit: 2
 ==== check tests/lang/err_slice_loose_end.fung
 -- stdout
@@ -2395,7 +2496,7 @@
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a or b)..]`
+|  help: put the end in parentheses: `xs[(a ~ 0)..]`
 -- exit: 2
 ==== check tests/lang/err_slice_negative_end.fung
 -- stdout
@@ -2414,7 +2515,7 @@
 | 5 | print(xs[4 |> half..])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a or b)..]`
+|  help: put the end in parentheses: `xs[(a ~ 0)..]`
 -- exit: 2
 ==== check tests/lang/err_slice_range_chain.fung
 -- stdout
@@ -2711,11 +2812,11 @@
 ==== check tests/lang/err_top_return.fung
 -- stdout
 -- stderr
-| error[E0211]: return outside a function
+| error[E0211]: `return` outside a function
 |   --> tests/lang/err_top_return.fung:1:1
 |   |
 | 1 | return 1
-|   | ^
+|   | ^^^^^^
 |   |
 |  help: use `exit()` to stop a script early
 -- exit: 2
@@ -2745,6 +2846,17 @@
 |   |         ^
 |   |
 -- exit: 2
+==== check tests/lang/err_type_any.fung
+-- stdout
+-- stderr
+| error[E0212]: unknown type `any`
+|   --> tests/lang/err_type_any.fung:2:9
+|   |
+| 2 | fn f(v: any) = v
+|   |         ^^^
+|   |
+|  help: a parameter or a result without an annotation takes any value: leave the annotation out
+-- exit: 2
 ==== check tests/lang/err_types_enum.fung
 -- stdout
 -- stderr
@@ -2752,12 +2864,13 @@
 ==== check tests/lang/err_unclosed_block.fung
 -- stdout
 -- stderr
-| error[E0112]: expected `;;` to close the if, found end of file
+| error[E0110]: unexpected end of file
 |   --> tests/lang/err_unclosed_block.fung:8:1
 |   |
 | 8 | 
 |   | ^
 |   |
+|   note: expected `;;` to close the if
 |   note: the `if` opened at 3:3
 |   note: line 6 is not indented under the `if`: was the block meant to close before it?
 -- exit: 2
@@ -3259,6 +3372,10 @@
 -- stderr
 -- exit: 0
 ==== check tests/lang/stdlib_fns.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/str_append_held.fung
 -- stdout
 -- stderr
 -- exit: 0

@@ -6,4 +6,4 @@ xs = [
   -1
 ]
 print(xs)
-# expect-error: E0112
+# expect-error: E0110

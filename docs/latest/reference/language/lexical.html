@@ -137,11 +137,11 @@ print(1s / 3, 90m * 1.5, (2600h + ns) * 1.0, ns * 0.5, 1s * 0.0000000001)</code>
 print(ǅx + Ⅷ, type_of(Red))</code></pre><pre class="out plain"><code>3 'sym</code></pre></div>
 <p>숫자의 밑줄은 숫자 사이에만 온다. 잘못된 모양은 그 자리에서 멈춘다.</p>
 <div class="run"><pre><code>print(1_000_000)
-print(1__0)</code></pre><pre class="out err plain" data-code="2"><code>error[E0102]: malformed number &quot;1_&quot;
+print(1__0)</code></pre><pre class="out err plain" data-code="2"><code>error[E0102]: malformed number &quot;1__0&quot;
   --&gt; example.fung:2:7
   |
 2 | print(1__0)
-  |       ^^
+  |       ^^^^
   |</code></pre></div>
 <p>기간은 큰 단위부터 쓴다. 작은 단위 뒤에 큰 단위가 오면 기간이 아니다.</p>
 <div class="run"><pre><code>print(1h30m, 90s)

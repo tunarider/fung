@@ -7,7 +7,7 @@ import time
 
 # The top-level keys of a JSON body, [] for anything else.
 fn json_keys(resp):
-  ct = get(resp.headers, "content-type", "")
+  ct = get(resp.headers, "content-type") ~ ""
   if not regex.is_match(ct, "^application/json"): return [] ;;
   match json.parse(resp.body):
     Ok(m) when type_of(m) == 'map => keys(m)

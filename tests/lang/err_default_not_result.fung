@@ -1,0 +1,4 @@
+# `~!` takes a result (D184): any other value is E0605, as for `!` and `?`.
+n = len("ab")
+print(n ~! 0)
+# expect-error: E0605

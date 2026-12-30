@@ -76,12 +76,13 @@
 ==== unfinished block at the end
 -- stdout
 -- stderr
-| error[E0112]: expected `;;` to close the function, found end of file
+| error[E0110]: unexpected end of file
 |   --> <repl>:1:8
 |   |
 | 1 | fn f():
 |   |        ^
 |   |
+|   note: expected `;;` to close the function
 |   note: the `fn` opened at 1:1
 -- exit: 1
 ==== commands
@@ -158,12 +159,13 @@
 ==== unfinished at the end without newline
 -- stdout
 -- stderr
-| error[E0112]: expected `;;` to close the if, found end of file
+| error[E0110]: unexpected end of file
 |   --> <repl>:2:4
 |   |
 | 2 |   1
 |   |    ^
 |   |
+|   note: expected `;;` to close the if
 |   note: the `if` opened at 1:1
 -- exit: 1
 ==== crlf

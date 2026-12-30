@@ -63,7 +63,10 @@ fn spacing() {
         ("()=>work()", "() => work()\n"),
         ("fs.read(p) !", "fs.read(p)!\n"),
         ("parse(s) ?", "parse(s)?\n"),
-        ("x ?? y", "x ?? y\n"),
+        ("x~y", "x ~ y\n"),
+        ("x~!y", "x ~! y\n"),
+        ("r!~5", "r! ~ 5\n"),
+        ("r?~!5", "r? ~! 5\n"),
         ("xs|>map(f)|>sum", "xs |> map(f) |> sum\n"),
         ("- x", "-x\n"),
         ("a - b", "a - b\n"),
@@ -111,13 +114,15 @@ fn spacing() {
 
 #[test]
 fn tokens_that_would_join_keep_a_space() {
-    // `; ;` and `? ?` must not become `;;` and `??`, and `; ;;` must not
-    // become `;;;` (which reads as `;;` then `;`).
+    // `; ;` must not become `;;`, and `; ;;` must not become `;;;` (which
+    // reads as `;;` then `;`). Two `?` are two postfix operators however
+    // they are spaced, as two `!` are (D185).
     check_all(&[
         ("print(1); ; print(2)", "print(1); ; print(2)\n"),
-        ("fn f() = Ok(Ok(1))? ?", "fn f() = Ok(Ok(1))? ?\n"),
+        ("fn f() = Ok(Ok(1))? ?", "fn f() = Ok(Ok(1))??\n"),
+        ("x = f() ! !", "x = f()!!\n"),
         ("fn f(): a; ;;", "fn f(): a; ;;\n"),
-        ("x = f()? ?? 1", "x = f()? ?? 1\n"),
+        ("x = f()? ~ 1", "x = f()? ~ 1\n"),
     ]);
 }
 
@@ -193,7 +198,7 @@ fn indentation() {
         ("xs\n|> map(f)\n|> sum\n", "xs\n  |> map(f)\n  |> sum\n"),
         ("a = b\n.c\n.d\n", "a = b\n  .c\n  .d\n"),
         ("x = a\nand b\nor c\n", "x = a\n  and b\n  or c\n"),
-        ("v = f(x) ?? 1\n", "v = f(x) ?? 1\n"),
+        ("v = f(x) ~ 1\n", "v = f(x) ~ 1\n"),
         (
             "fn f():\n  xs\n  |> sum\n;;\n",
             "fn f():\n  xs\n    |> sum\n;;\n",
@@ -278,8 +283,8 @@ fn repository_findings() {
         ("total = a +\nb\n", "total = a +\n  b\n"),
         ("xs |> map(x =>\nx + 1)\n", "xs |> map(x =>\n  x + 1)\n"),
         (
-            "fn g():\n  v = f(x) ??\n  d\n  v\n;;\n",
-            "fn g():\n  v = f(x) ??\n    d\n  v\n;;\n",
+            "fn g():\n  v = f(x) ~\n  d\n  v\n;;\n",
+            "fn g():\n  v = f(x) ~\n    d\n  v\n;;\n",
         ),
         (
             "match v:\n  Ok(t) =>\n    t\n;;\n",
@@ -529,10 +534,7 @@ fn parentheses_that_change_the_meaning_stay() {
     check_all(&[
         ("y = x |> ( f(1) )", "y = x |> (f(1))\n"),
         ("y = xs[ (0..2) ]", "y = xs[(0..2)]\n"),
-        (
-            "y = xs[(a ?? 0) .. (b ?? 2)]",
-            "y = xs[(a ?? 0)..(b ?? 2)]\n",
-        ),
+        ("y = xs[(a ~ 0) .. (b ~ 2)]", "y = xs[(a ~ 0)..(b ~ 2)]\n"),
     ]);
 }
 

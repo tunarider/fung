@@ -1024,8 +1024,12 @@ mod tests {
             ("/p/Big.fung", "x = 1"),
             ("/p/nil.fung", "x = 1"),
             ("/p/ok_1.fung", "x = 1"),
+            ("/p/_.fung", "x = 1"),
         ]);
         for (src, want) in [
+            // `_` binds nothing, so it names no module either (FE95)
+            ("import \"./_\"", vec!["E0305"]),
+            ("import \"./_\" as under\nprint(under.x)", vec![]),
             ("import \"./if\"", vec!["E0305"]),
             ("import \"./nil\"", vec!["E0305"]),
             ("import \"./Big\"", vec!["E0305"]),
@@ -1220,6 +1224,34 @@ mod tests {
         assert_eq!(exports, crate::builtins::builtins().prelude_fung);
     }
 
+    /// FE91: a default of another file's function is known as one of this
+    /// file's is: the call that leaves the parameter out has no effect
+    /// when the default has none.
+    #[test]
+    fn a_default_of_another_files_function_is_known() {
+        set_files(&[(
+            "/p/lib.fung",
+            "fn sorted_on(xs, key = x => x) = sort_by(xs, key)\n\
+             fn shown(xs, f = print) = map(xs, f)\n\
+             fn both(xs, f, g = f) = map(map(xs, f), g)\n\
+             fn wrap(xs, f, g = x => f(x)) = map(xs, g)",
+        )]);
+        for (call, want) in [
+            ("lib.sorted_on([2, 1])", vec!["E0234"]),
+            ("lib.sorted_on([2, 1], x => x)", vec!["E0234"]),
+            ("lib.both([1], x => x)", vec!["E0234"]),
+            ("lib.wrap([1], x => x)", vec!["E0234"]),
+            ("lib.shown([1])", vec![]),
+            ("lib.sorted_on([2, 1], print)", vec![]),
+            ("lib.both([1], print)", vec![]),
+            ("lib.wrap([1], print)", vec![]),
+        ] {
+            let src = format!("import \"./lib\"\n{call}\nprint(1)");
+            let (_, errs) = mem_loader().compile("/p/main.fung", &src, Stage::All);
+            assert_eq!(codes(&errs), want, "{call}");
+        }
+    }
+
     /// E0234 for a call through a module member shows the member as it is
     /// written, whatever the function is called where it was made (a
     /// lambda has no name, an alias has another's), and underlines just
@@ -1289,7 +1321,9 @@ mod tests {
         assert_eq!(module_stem("/p/q/x.fung"), "x");
         use crate::lexer::is_name;
         assert!(is_name("x_1") && !is_name("bad-name") && !is_name("Up") && !is_name(""));
-        assert!(is_name("_") && !is_name("if") && !is_name("true") && is_name("iff"));
+        assert!(
+            !is_name("_") && is_name("_x") && !is_name("if") && !is_name("true") && is_name("iff")
+        );
         // UAX #31: So and No are not name characters, Ll and Nd are.
         assert!(!is_name("mⓐ") && !is_name("x²") && is_name("ß1") && is_name("x٣"));
         // a character that does not show is in no name (D102, VA77)

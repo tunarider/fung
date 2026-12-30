@@ -125,7 +125,7 @@ print(1 + a * 3)</code></pre><pre class="out dump plain"><code>$ fung dump bytec
 │  (8비트)   │            (24비트)                │
 └────────────┴────────────────────────────────────┘
  CONST 5  =  명령 0번(CONST) | 피연산자 5</code></pre>
-<p>8비트면 명령을 256가지까지 둘 수 있고, fung은 지금 59가지를 쓴다. 24비트면 피연산자로 1,600만 남짓(16,777,215)까지 적을 수 있어서 상수 번호, 슬롯 번호, 점프할 명령 번호에 충분하다. 그래도 넘는 함수(프로그램이 만든 거대한 코드)는 잘라 담지 않고 컴파일 에러 E0230으로 멈춘다. 명령을 풀 때는 비트 연산 둘(오른쪽으로 24칸 밀기, 아래 24비트 걸러내기)이면 된다. 다만 VM은 실행할 때마다 풀지 않는다. 함수 원형을 VM에 들여올 때(링크, <code>vm/link.rs</code>) 명령 목록을 <code>{명령 종류, 둘째 피연산자, 피연산자}</code>의 배열로 한 번 풀어 두고, 실행 루프는 그 필드를 읽기만 한다. 명령 종류 1바이트 뒤의 빈 3바이트에 둘째 피연산자를 담아 명령 하나가 8바이트 그대로다.</p>
+<p>8비트면 명령을 256가지까지 둘 수 있고, fung은 지금 60가지를 쓴다. 24비트면 피연산자로 1,600만 남짓(16,777,215)까지 적을 수 있어서 상수 번호, 슬롯 번호, 점프할 명령 번호에 충분하다. 그래도 넘는 함수(프로그램이 만든 거대한 코드)는 잘라 담지 않고 컴파일 에러 E0230으로 멈춘다. 명령을 풀 때는 비트 연산 둘(오른쪽으로 24칸 밀기, 아래 24비트 걸러내기)이면 된다. 다만 VM은 실행할 때마다 풀지 않는다. 함수 원형을 VM에 들여올 때(링크, <code>vm/link.rs</code>) 명령 목록을 <code>{명령 종류, 둘째 피연산자, 피연산자}</code>의 배열로 한 번 풀어 두고, 실행 루프는 그 필드를 읽기만 한다. 명령 종류 1바이트 뒤의 빈 3바이트에 둘째 피연산자를 담아 명령 하나가 8바이트 그대로다.</p>
 <p>수가 둘 필요한 명령은 둘째 피연산자를 쓴다. <code>CALL</code>·<code>TAILCALL</code>·<code>CALLSPREAD</code>·<code>TAILCALLSPREAD</code>는 위치 인자 수와 이름 인자 수(역어셈블 출력의 <code>; 1 positional, 0 named</code>), <code>MATCH</code>는 패턴이 맞지 않을 때 갈 명령 번호와 패턴 번호, <code>TAG</code>는 값의 수와 이름 상수, <code>MAP</code>은 값의 수와 키 목록 상수, <code>CHECKTYPE</code>은 매개변수 칸과 타입 번호, <code>JUMPIFSET</code>은 갈 명령 번호와 매개변수 칸이다(2026-11-11 점검 VM29·VM30·VM32, 2026-11-13 점검 VM42·VM43). 한 피연산자의 24비트를 둘로 쪼개 쓰는 명령은 없다: 쪼개면 그 명령만의 작은 한도(전에는 인자 4,095개)가 생긴다. 역어셈블 출력은 둘째 피연산자를 첫째 뒤에 적는다(<code>MATCH 8 0</code>).</p>
 <p>명령은 무리로 나눠 보면 다음과 같다.</p>
 <table>
@@ -137,12 +137,12 @@ print(1 + a * 3)</code></pre><pre class="out dump plain"><code>$ fung dump bytec
     <tr><td>변수</td><td><code>LOADLOCAL</code> <code>MOVELOCAL</code> <code>STORELOCAL</code> <code>CLEARLOCAL</code> <code>LOADGLOBAL</code> <code>STOREGLOBAL</code> <code>LOADCAPTURED</code> <code>LOADSELF</code></td></tr>
     <tr><td>흐름</td><td><code>JUMP</code> <code>JUMPIFFALSE</code> <code>JUMPIFTRUE</code> <code>JUMPIFSET</code></td></tr>
     <tr><td>함수</td><td><code>CLOSURE</code> <code>CALL</code> <code>TAILCALL</code> <code>CALLSPREAD</code> <code>TAILCALLSPREAD</code> <code>RETURN</code> <code>CHECKTYPE</code> <code>CHECKRETURN</code> <code>TAILCHECK</code> <code>TAILCHECKBOOL</code></td></tr>
-    <tr><td>결과값</td><td><code>UNWRAPABORT</code>(<code>!</code>) <code>UNWRAPTEST</code>(<code>?</code>) <code>COALESCE</code>(<code>??</code>)</td></tr>
+    <tr><td>결과값</td><td><code>UNWRAPABORT</code>(<code>!</code>) <code>UNWRAPTEST</code>(<code>?</code>) <code>UNWRAPOR</code>(<code>~!</code>) <code>COALESCE</code>(<code>~</code>)</td></tr>
     <tr><td>패턴</td><td><code>MATCH</code> <code>MATCHORFAIL</code> <code>NOMATCH</code></td></tr>
     <tr><td>기타</td><td><code>IMPORT</code> <code>ASSERT</code> <code>TEST</code></td></tr>
   </tbody>
 </table>
-<p>이 장에서는 값·연산·변수·흐름·호출의 기본 명령을 본다. 클로저와 기본값, 꼬리 호출은 9장, 모듈은 11장에서 다시 만난다. 패턴(<code>MATCH</code>)과 결과값 축약(<code>!</code>·<code>?</code>·<code>??</code>)의 명령은 부록 <a href="internals.html">내부 구조</a>에 있다. 명령 하나하나가 피연산자로 무엇을 받고 스택에서 무엇을 꺼내 무엇을 올리는지는 부록 <a href="instructions.html">명령 레퍼런스</a>에 표로 모았다. <code>fung dump</code>에서 처음 보는 명령을 만나면 거기서 찾는다.</p>
+<p>이 장에서는 값·연산·변수·흐름·호출의 기본 명령을 본다. 클로저와 기본값, 꼬리 호출은 9장, 모듈은 11장에서 다시 만난다. 패턴(<code>MATCH</code>)과 결과값 축약(<code>!</code>·<code>?</code>·<code>~!</code>)과 기본값(<code>~</code>)의 명령은 부록 <a href="internals.html">내부 구조</a>에 있다. 명령 하나하나가 피연산자로 무엇을 받고 스택에서 무엇을 꺼내 무엇을 올리는지는 부록 <a href="instructions.html">명령 레퍼런스</a>에 표로 모았다. <code>fung dump</code>에서 처음 보는 명령을 만나면 거기서 찾는다.</p>
 <h2 id="proto">함수 원형: Proto</h2>
 <p>컴파일러는 <strong>함수마다</strong> 명령 목록을 하나씩 만든다. 파일 본문도 <code>&lt;main&gt;</code>이라는 이름의 함수다. 그 결과물을 <strong>함수 원형</strong>(prototype, 코드에서 <code>Proto</code>)이라고 한다. 원형에는 명령만 있는 게 아니다.</p>
 <ul>
@@ -207,7 +207,7 @@ params:   x
 0003  1:14  RETURN</code></pre></div>
 <ul>
 <li><code>== &lt;main&gt; ==</code>, <code>== double ==</code>: 원형 하나에 절 하나. 파일 본문 다음에 안쪽 함수들이 차례로 나온다.</li>
-<li><code>params:</code>: 그 함수의 매개변수. 차례가 곧 칸 번호다(<code>x</code>가 0번 칸). 기본값이 있으면 <code>= ?</code>, 타입 표기가 있으면 <code>x: int</code>로 적힌다. 반환 타입이 있으면 <code>returns:</code>, 바깥 값을 붙잡는 함수면 <code>captures:</code> 줄이 더 나온다(9장).</li>
+<li><code>params:</code>: 그 함수의 매개변수. 차례가 곧 칸 번호다(<code>x</code>가 0번 칸). 기본값이 있으면 <code>= ?</code>, 타입 표기가 있으면 <code>x: int</code>로 적힌다. 패턴으로 적은 매개변수는 숨은 이름과, 호출이 인자를 대 보는 모양으로 적힌다(<code>$a0 as (_, _)</code>). 반환 타입이 있으면 <code>returns:</code>, 바깥 값을 붙잡는 함수면 <code>captures:</code> 줄이 더 나온다(9장).</li>
 <li>첫 열 <code>0000</code>: 명령 번호. 점프는 이 번호로 간다.</li>
 <li>둘째 열 <code>1:16</code>: 그 명령의 소스 위치(줄:칸). 호출(<code>CALL</code>)은 여는 괄호 <code>(</code>의 자리, 연산은 연산자의 자리를 갖는다. 그래서 <code>double(21)</code>의 호출은 2:13, <code>print(…)</code>의 호출은 2:6이다.</li>
 <li>셋째, 넷째 열: 명령 이름과 피연산자.</li>
@@ -325,7 +325,7 @@ params:   n
 <p>조건이 <code>a and b</code>나 <code>a or b</code>이면(5장에서 <code>if</code>로 풀렸다) 컴파일러는 불 값을 만들었다가 다시 <code>JUMPIFFALSE</code>로 검사하지 않는다. <code>a</code>가 거짓이면 곧바로 else로, <code>a or b</code>의 <code>a</code>가 참이면 <code>JUMPIFTRUE</code>로 곧바로 then으로 점프한다. 비교 같은 불 값의 <code>not</code>은 <code>NOT</code>을 내지 않고 두 갈 곳을 바꾼다(<code>if not (x &lt; 0):</code>는 <code>LT; JUMPIFTRUE</code>). 비교의 결과처럼 이미 불인 값에는 <code>CHECKBOOL</code>도 붙이지 않는다. 조건이 <code>true</code>·<code>false</code> 리터럴이면 검사하지 않는다. 문장 자리의 <code>else</code> 없는 <code>if</code>는 <code>nil</code>을 만들어 버리는 대신 then 가지만 자기 값을 버린다(<code>POP</code>).</p>
 <p>함수를 다 만들면 컴파일러가 점프를 한 번 더 손본다(<code>Proto::thread_jumps</code>). 무조건 <code>JUMP</code>로 가는 점프는 그 <code>JUMP</code>가 가는 곳으로 바로 가게 고치고, <code>RETURN</code>으로 가는 <code>JUMP</code>는 그 자리의 <code>RETURN</code>이 된다. <code>return</code>으로 끝난 가지 뒤에는 다른 가지를 건너뛰는 <code>JUMP</code>를 내지 않는다(2026-11-11 점검 VM27·VM28·VM31). 문자열 리터럴끼리의 <code>+</code>와 리터럴만 넣은 보간(<code>&quot;a${1}&quot;</code>)도 수 계산처럼 미리 접힌다.</p>
 <h2 id="statements">문장과 지역 변수</h2>
-<p>블록 안의 문장들은 차례로 컴파일된다. 대입은 "값 계산, 그다음 <code>STORELOCAL</code>(블록 안) 또는 <code>STOREGLOBAL</code>(최상위)"이다. 식 문장은 값을 계산한 뒤 <code>POP</code>으로 버린다. 버리는 값이 <code>Err</code>이면 <code>POP</code>이 <code>E0606</code>을 낸다. 실패를 조용히 버리지 않게 하는 장치다.</p>
+<p>블록 안의 문장들은 차례로 컴파일된다. 대입은 "값 계산, 그다음 <code>STORELOCAL</code>(블록 안) 또는 <code>STOREGLOBAL</code>(최상위)"이다. 식 문장은 값을 계산한 뒤 <code>POP</code>으로 버린다. 버리는 값이 <code>Err</code>이거나 그 안 어느 깊이에든 <code>Err</code>를 품은 리스트·맵·튜플·태그 값이면 <code>POP</code>이 <code>E0606</code>을 낸다(안에 있으면 어디 있는지를 note로 알린다). 실패를 조용히 버리지 않게 하는 장치다.</p>
 <div class="run"><pre><code>fn report(xs):
   total = sum(xs)
   avg = total / len(xs)
@@ -463,7 +463,7 @@ print(grade(95), grade(85), grade(10))</code></pre><pre class="out plain"><code>
 <ul>
 <li>스택 머신의 명령은 스택 맨 위의 값을 꺼내 계산하고 결과를 올린다. 컴파일러는 트리를 자식 먼저 걸으며 명령을 낸다.</li>
 <li>레지스터 머신은 명령이 칸 번호를 직접 말한다. 명령 수는 줄지만 컴파일러가 복잡해진다.</li>
-<li>fung 명령은 고정 폭 한 단어(8비트 명령 + 24비트 피연산자, 몇 명령은 둘째 피연산자)이고, 59가지다.</li>
+<li>fung 명령은 고정 폭 한 단어(8비트 명령 + 24비트 피연산자, 몇 명령은 둘째 피연산자)이고, 60가지다.</li>
 <li>함수마다 원형(<code>Proto</code>)이 하나: 명령 목록, 상수 풀, 명령마다 위치, 슬롯 수, 매개변수 표, 자식 원형들.</li>
 <li>VM은 반복문 하나로 명령을 가져와 실행한다. 프레임마다 <code>base</code>가 있고, 슬롯 n은 <code>stack[base + n]</code>이다. 인자는 그 자리에서 슬롯이 된다.</li>
 <li><code>if</code>는 <code>JUMPIFFALSE</code>(<code>or</code>·<code>not</code>은 <code>JUMPIFTRUE</code>도)와 <code>JUMP</code>로 펴지고(꼬리 자리의 가지와 <code>RETURN</code>으로 가는 점프는 <code>RETURN</code>), 점프 위치는 나중에 채운다. 수만으로 된 계산은 컴파일러가 미리 접는다.</li>

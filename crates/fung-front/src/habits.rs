@@ -133,8 +133,15 @@ pub fn reserved(word: &str) -> String {
     format!("`{word}` is a reserved word, so it cannot be a name; pick another one")
 }
 
+/// The help for `a ?? b`: two `?` unwrap two results, and a default has
+/// its own two operators (D185).
+pub const DEFAULT: &str = "a default is written `a ~ b` (when `a` is `nil`) or `a ~! b` (when `a` is an `Err`); `??` unwraps two results";
+
 /// The help for `=` where a condition or an argument goes on.
 pub const COMPARE: &str = "to compare, write `==`; `=` binds a name, and only as a statement";
+
+/// The help for `=` between a lambda's parameters (FE96).
+pub const LAMBDA_DEFAULT: &str = "a lambda's parameter has no default: write `fn(a, b = 2): … ;;`";
 
 /// The help for `=` between a call's arguments.
 pub const NAMED_ARG: &str = "a named argument is written `name: value`; to compare, write `==`";

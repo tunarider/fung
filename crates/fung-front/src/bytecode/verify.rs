@@ -187,6 +187,11 @@ fn pattern_fault(p: &Pattern, locals: usize, globals: usize) -> Option<String> {
         .find_map(|k| pattern_fault(k, locals, globals))
 }
 
+/// Whether `p` binds a name anywhere, a rest's too.
+fn binds_any(p: &Pattern) -> bool {
+    p.kind == PatKind::Bind || p.kids.iter().chain(p.rest.as_deref()).any(binds_any)
+}
+
 /// Whether `c` is a string constant: text or bytes (L4).
 fn is_str(c: &Const) -> bool {
     matches!(c, Const::Str(_) | Const::Bytes(_))
@@ -237,6 +242,24 @@ fn one(p: &Proto, globals: usize) -> Result<(), Violation> {
     for (i, pattern) in p.patterns.iter().enumerate() {
         if let Some(what) = pattern_fault(pattern, p.num_locals, globals) {
             return Err(fail(0, format!("pattern {i}{what}")));
+        }
+    }
+    // The pattern a call tests an argument against (D190): the call has
+    // no frame of the function yet, so it binds nothing.
+    for (i, prm) in p.params.iter().enumerate() {
+        let Some(pi) = prm.pat else { continue };
+        let Some(pattern) = p.patterns.get(pi) else {
+            let n = p.patterns.len();
+            return Err(fail(
+                0,
+                format!("parameter {i} tests pattern {pi}: patterns has {n}"),
+            ));
+        };
+        if binds_any(pattern) {
+            return Err(fail(
+                0,
+                format!("parameter {i} tests pattern {pi}, which binds a name"),
+            ));
         }
     }
     if p.body >= len.max(1) {
@@ -532,7 +555,7 @@ fn one(p: &Proto, globals: usize) -> Result<(), Violation> {
         let flow = op.info().flow;
         let taken = || {
             let mut t = s.clone();
-            if op == Op::Coalesce {
+            if matches!(op, Op::Coalesce | Op::UnwrapOr) {
                 t.height += 1;
             }
             // The jump of JUMPIFSET is taken when its slot holds a value.

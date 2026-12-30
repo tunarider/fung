@@ -72,7 +72,7 @@ fung의 명령 하나는 **고정 폭 단어 하나**다. 8비트가 명령의 �
  CONST 5  =  명령 0번(CONST) | 피연산자 5
 ```
 
-8비트면 명령을 256가지까지 둘 수 있고, fung은 지금 59가지를 쓴다. 24비트면 피연산자로 1,600만 남짓(16,777,215)까지 적을 수 있어서 상수 번호, 슬롯 번호, 점프할 명령 번호에 충분하다. 그래도 넘는 함수(프로그램이 만든 거대한 코드)는 잘라 담지 않고 컴파일 에러 E0230으로 멈춘다. 명령을 풀 때는 비트 연산 둘(오른쪽으로 24칸 밀기, 아래 24비트 걸러내기)이면 된다. 다만 VM은 실행할 때마다 풀지 않는다. 함수 원형을 VM에 들여올 때(링크, `vm/link.rs`) 명령 목록을 `{명령 종류, 둘째 피연산자, 피연산자}`의 배열로 한 번 풀어 두고, 실행 루프는 그 필드를 읽기만 한다. 명령 종류 1바이트 뒤의 빈 3바이트에 둘째 피연산자를 담아 명령 하나가 8바이트 그대로다.
+8비트면 명령을 256가지까지 둘 수 있고, fung은 지금 60가지를 쓴다. 24비트면 피연산자로 1,600만 남짓(16,777,215)까지 적을 수 있어서 상수 번호, 슬롯 번호, 점프할 명령 번호에 충분하다. 그래도 넘는 함수(프로그램이 만든 거대한 코드)는 잘라 담지 않고 컴파일 에러 E0230으로 멈춘다. 명령을 풀 때는 비트 연산 둘(오른쪽으로 24칸 밀기, 아래 24비트 걸러내기)이면 된다. 다만 VM은 실행할 때마다 풀지 않는다. 함수 원형을 VM에 들여올 때(링크, `vm/link.rs`) 명령 목록을 `{명령 종류, 둘째 피연산자, 피연산자}`의 배열로 한 번 풀어 두고, 실행 루프는 그 필드를 읽기만 한다. 명령 종류 1바이트 뒤의 빈 3바이트에 둘째 피연산자를 담아 명령 하나가 8바이트 그대로다.
 
 수가 둘 필요한 명령은 둘째 피연산자를 쓴다. `CALL`·`TAILCALL`·`CALLSPREAD`·`TAILCALLSPREAD`는 위치 인자 수와 이름 인자 수(역어셈블 출력의 `; 1 positional, 0 named`), `MATCH`는 패턴이 맞지 않을 때 갈 명령 번호와 패턴 번호, `TAG`는 값의 수와 이름 상수, `MAP`은 값의 수와 키 목록 상수, `CHECKTYPE`은 매개변수 칸과 타입 번호, `JUMPIFSET`은 갈 명령 번호와 매개변수 칸이다(2026-11-11 점검 VM29·VM30·VM32, 2026-11-13 점검 VM42·VM43). 한 피연산자의 24비트를 둘로 쪼개 쓰는 명령은 없다: 쪼개면 그 명령만의 작은 한도(전에는 인자 4,095개)가 생긴다. 역어셈블 출력은 둘째 피연산자를 첫째 뒤에 적는다(`MATCH 8 0`).
 
@@ -87,13 +87,13 @@ fung의 명령 하나는 **고정 폭 단어 하나**다. 8비트가 명령의 �
     <tr><td>변수</td><td><code>LOADLOCAL</code> <code>MOVELOCAL</code> <code>STORELOCAL</code> <code>CLEARLOCAL</code> <code>LOADGLOBAL</code> <code>STOREGLOBAL</code> <code>LOADCAPTURED</code> <code>LOADSELF</code></td></tr>
     <tr><td>흐름</td><td><code>JUMP</code> <code>JUMPIFFALSE</code> <code>JUMPIFTRUE</code> <code>JUMPIFSET</code></td></tr>
     <tr><td>함수</td><td><code>CLOSURE</code> <code>CALL</code> <code>TAILCALL</code> <code>CALLSPREAD</code> <code>TAILCALLSPREAD</code> <code>RETURN</code> <code>CHECKTYPE</code> <code>CHECKRETURN</code> <code>TAILCHECK</code> <code>TAILCHECKBOOL</code></td></tr>
-    <tr><td>결과값</td><td><code>UNWRAPABORT</code>(<code>!</code>) <code>UNWRAPTEST</code>(<code>?</code>) <code>COALESCE</code>(<code>??</code>)</td></tr>
+    <tr><td>결과값</td><td><code>UNWRAPABORT</code>(<code>!</code>) <code>UNWRAPTEST</code>(<code>?</code>) <code>UNWRAPOR</code>(<code>~!</code>) <code>COALESCE</code>(<code>~</code>)</td></tr>
     <tr><td>패턴</td><td><code>MATCH</code> <code>MATCHORFAIL</code> <code>NOMATCH</code></td></tr>
     <tr><td>기타</td><td><code>IMPORT</code> <code>ASSERT</code> <code>TEST</code></td></tr>
   </tbody>
 </table>
 
-이 장에서는 값·연산·변수·흐름·호출의 기본 명령을 본다. 클로저와 기본값, 꼬리 호출은 9장, 모듈은 11장에서 다시 만난다. 패턴(`MATCH`)과 결과값 축약(`!`·`?`·`??`)의 명령은 부록 [내부 구조](internals.html)에 있다. 명령 하나하나가 피연산자로 무엇을 받고 스택에서 무엇을 꺼내 무엇을 올리는지는 부록 [명령 레퍼런스](instructions.html)에 표로 모았다. `fung dump`에서 처음 보는 명령을 만나면 거기서 찾는다.
+이 장에서는 값·연산·변수·흐름·호출의 기본 명령을 본다. 클로저와 기본값, 꼬리 호출은 9장, 모듈은 11장에서 다시 만난다. 패턴(`MATCH`)과 결과값 축약(`!`·`?`·`~!`)과 기본값(`~`)의 명령은 부록 [내부 구조](internals.html)에 있다. 명령 하나하나가 피연산자로 무엇을 받고 스택에서 무엇을 꺼내 무엇을 올리는지는 부록 [명령 레퍼런스](instructions.html)에 표로 모았다. `fung dump`에서 처음 보는 명령을 만나면 거기서 찾는다.
 
 ## 함수 원형: Proto {#proto}
 
@@ -128,7 +128,7 @@ print(double(21))
 ```
 
 - `== <main> ==`, `== double ==`: 원형 하나에 절 하나. 파일 본문 다음에 안쪽 함수들이 차례로 나온다.
-- `params:`: 그 함수의 매개변수. 차례가 곧 칸 번호다(`x`가 0번 칸). 기본값이 있으면 `= ?`, 타입 표기가 있으면 `x: int`로 적힌다. 반환 타입이 있으면 `returns:`, 바깥 값을 붙잡는 함수면 `captures:` 줄이 더 나온다(9장).
+- `params:`: 그 함수의 매개변수. 차례가 곧 칸 번호다(`x`가 0번 칸). 기본값이 있으면 `= ?`, 타입 표기가 있으면 `x: int`로 적힌다. 패턴으로 적은 매개변수는 숨은 이름과, 호출이 인자를 대 보는 모양으로 적힌다(`$a0 as (_, _)`). 반환 타입이 있으면 `returns:`, 바깥 값을 붙잡는 함수면 `captures:` 줄이 더 나온다(9장).
 - 첫 열 `0000`: 명령 번호. 점프는 이 번호로 간다.
 - 둘째 열 `1:16`: 그 명령의 소스 위치(줄:칸). 호출(`CALL`)은 여는 괄호 `(`의 자리, 연산은 연산자의 자리를 갖는다. 그래서 `double(21)`의 호출은 2:13, `print(…)`의 호출은 2:6이다.
 - 셋째, 넷째 열: 명령 이름과 피연산자.
@@ -256,7 +256,7 @@ print(sign(-3))
 
 ## 문장과 지역 변수 {#statements}
 
-블록 안의 문장들은 차례로 컴파일된다. 대입은 "값 계산, 그다음 `STORELOCAL`(블록 안) 또는 `STOREGLOBAL`(최상위)"이다. 식 문장은 값을 계산한 뒤 `POP`으로 버린다. 버리는 값이 `Err`이면 `POP`이 `E0606`을 낸다. 실패를 조용히 버리지 않게 하는 장치다.
+블록 안의 문장들은 차례로 컴파일된다. 대입은 "값 계산, 그다음 `STORELOCAL`(블록 안) 또는 `STOREGLOBAL`(최상위)"이다. 식 문장은 값을 계산한 뒤 `POP`으로 버린다. 버리는 값이 `Err`이거나 그 안 어느 깊이에든 `Err`를 품은 리스트·맵·튜플·태그 값이면 `POP`이 `E0606`을 낸다(안에 있으면 어디 있는지를 note로 알린다). 실패를 조용히 버리지 않게 하는 장치다.
 
 ```dump bytecode
 fn report(xs):
@@ -350,7 +350,7 @@ print(grade(95), grade(85), grade(10))
 
 - 스택 머신의 명령은 스택 맨 위의 값을 꺼내 계산하고 결과를 올린다. 컴파일러는 트리를 자식 먼저 걸으며 명령을 낸다.
 - 레지스터 머신은 명령이 칸 번호를 직접 말한다. 명령 수는 줄지만 컴파일러가 복잡해진다.
-- fung 명령은 고정 폭 한 단어(8비트 명령 + 24비트 피연산자, 몇 명령은 둘째 피연산자)이고, 59가지다.
+- fung 명령은 고정 폭 한 단어(8비트 명령 + 24비트 피연산자, 몇 명령은 둘째 피연산자)이고, 60가지다.
 - 함수마다 원형(`Proto`)이 하나: 명령 목록, 상수 풀, 명령마다 위치, 슬롯 수, 매개변수 표, 자식 원형들.
 - VM은 반복문 하나로 명령을 가져와 실행한다. 프레임마다 `base`가 있고, 슬롯 n은 `stack[base + n]`이다. 인자는 그 자리에서 슬롯이 된다.
 - `if`는 `JUMPIFFALSE`(`or`·`not`은 `JUMPIFTRUE`도)와 `JUMP`로 펴지고(꼬리 자리의 가지와 `RETURN`으로 가는 점프는 `RETURN`), 점프 위치는 나중에 채운다. 수만으로 된 계산은 컴파일러가 미리 접는다.

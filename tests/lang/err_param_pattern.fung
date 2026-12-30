@@ -1,0 +1,12 @@
+# An argument that does not match its parameter's pattern is reported
+# at the call that gave it, also when that call is a tail call (D190).
+fn area((w, h)) = w * h
+# expect-error: E0602
+fn report(shape) = area(shape.size)
+fn main():
+  print(report({size: (2, 3)}))
+  # expect: 6
+  print(report({size: [2, 3]}))
+  nil
+;;
+main()

@@ -91,13 +91,13 @@ fn finish(code, summary):
   exit(code)
 ;;
 
-fn number(parsed, name, default) = match parse_int(get(parsed.flags, name, str(default))):
+fn number(parsed, name, default) = match parse_int(get(parsed.flags, name) ~ str(default)):
   Ok(n)  =&gt; n
   Err(_) =&gt; finish(3, &quot;--${name} is not a number&quot;)
 ;;
 
 opts = cli.parse(args, values: [&quot;warn&quot;, &quot;crit&quot;])!
-file = first(opts.rest) ?? finish(3, &quot;usage: check_errors.fung LOG [--warn N] [--crit N]&quot;)
+file = first(opts.rest) ~ finish(3, &quot;usage: check_errors.fung LOG [--warn N] [--crit N]&quot;)
 warn = number(opts, &quot;warn&quot;, 1)
 crit = number(opts, &quot;crit&quot;, 10)
 
@@ -121,7 +121,7 @@ exit 3</code></pre>
 <ul>
 <li><code>finish</code>: 상태 이름과 설명을 한 줄로 찍고 그 코드로 끝낸다. 모니터링 도구는 표준 출력의 첫 줄을 상태 메시지로 쓴다. <code>exit</code>는 돌아오지 않고, 끝나기 전에 열려 있는 <code>with</code>의 정리(파일 닫기 등)를 모두 돌린다.</li>
 <li><code>number</code>: 옵션 값을 정수로 바꾸고, 안 되면 <code>3</code>(점검 불가)으로 끝낸다. 설정 실수를 "문제 없음"이나 "경고"로 보고하지 않는다.</li>
-<li><code>first(opts.rest) ?? finish(3, …)</code>: 파일 이름이 없으면 사용법을 상태 메시지로 내고 3으로 끝난다.</li>
+<li><code>first(opts.rest) ~ finish(3, …)</code>: 파일 이름이 없으면 사용법을 상태 메시지로 내고 3으로 끝난다.</li>
 <li><code>match fs.read_lines(file)</code>: 파일을 못 읽은 경우를 <code>Err</code>로 받아 직접 3으로 바꾼다. <code>!</code>를 쓰지 않는 이유는 아래 상자에 있다.</li>
 <li><code>&quot; ERROR &quot; in l</code>: 문자열의 <code>in</code>은 부분 문자열 검사다. 앞뒤 공백까지 넣어 <code>ERRORS</code> 같은 단어에 걸리지 않게 한다.</li>
 <li><code>eprint(…)</code>: 사람을 위한 진단은 표준 에러로. 수동으로 돌릴 때는 보이고, 도구는 무시한다.</li>
@@ -146,7 +146,7 @@ print(len(log_lines))</code></pre><pre class="out err plain" data-code="1"><code
 <h2 id="vary">응용</h2>
 <ul>
 <li><strong>명령의 종료 코드 받기</strong>: <code>exec</code>는 0이 아닌 종료를 <code>Err({kind: 'exit, code, signal, out, err, message})</code>로 준다. <code>systemctl is-active nginx</code>는 멈춘 서비스에 3을 돌려주므로 <code>match exec([&quot;systemctl&quot;, &quot;is-active&quot;, &quot;nginx&quot;]): Ok(_) =&gt; finish(0, &quot;nginx active&quot;); Err({kind: 'exit, out, ...}) =&gt; finish(2, &quot;nginx ${trim(out)}&quot;); Err(e) =&gt; finish(3, e.message) ;;</code>처럼 옮긴다. 맵 패턴은 적은 키와 정확히 맞으므로, 다른 키가 더 있어도 되게 <code>...</code>로 연다.</li>
-<li><strong>종료 코드 그대로 넘기기</strong>: 감싸는 스크립트라면 <code>Err({kind: 'exit, code, signal, ...}) =&gt; exit(code ?? 128 + signal)</code>로 안쪽 명령의 코드를 그대로 돌려준다. 신호로 끝난 명령은 <code>code</code>가 <code>nil</code>이고 <code>signal</code>에 번호가 오므로, 쉘의 관례대로 128에 신호 번호를 더한다.</li>
+<li><strong>종료 코드 그대로 넘기기</strong>: 감싸는 스크립트라면 <code>Err({kind: 'exit, code, signal, ...}) =&gt; exit(code ~ 128 + signal)</code>로 안쪽 명령의 코드를 그대로 돌려준다. 신호로 끝난 명령은 <code>code</code>가 <code>nil</code>이고 <code>signal</code>에 번호가 오므로, 쉘의 관례대로 128에 신호 번호를 더한다.</li>
 <li><strong>cron과 systemd</strong>: cron은 출력이 있으면 메일을 보내고 종료 코드는 보지 않는다. systemd는 0이 아닌 코드를 실패로 기록하고 <code>Restart=on-failure</code>면 다시 띄운다. 어떤 프로그램이 부를지에 따라 출력과 코드를 정한다.</li>
 <li><strong>사용법 오류는 2</strong>: 일반 명령줄 도구에서는 잘못 쓴 인자에 2를 쓰는 관례가 있다. <a href="cli-options.html">명령줄 옵션과 도움말</a>.</li>
 <li><strong>실패한 서버만</strong>: 여러 대를 점검해 하나라도 실패하면 1로 끝내는 모양은 <a href="unreachable-servers.html">실패·무응답 서버만 알리기</a>.</li>

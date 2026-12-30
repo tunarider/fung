@@ -20,7 +20,7 @@ pub(super) struct Binding {
     pub(super) decl: u32,
 }
 
-/// What made a block, for the help of E0206 when one of its names is
+/// What made a block, for the help of E0204 when one of its names is
 /// read after it (FE33).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Made {
@@ -101,7 +101,7 @@ pub(super) struct FnScope {
     /// The parameters of a named local fn, for its calls of itself.
     pub(super) self_sig: Option<super::call::Sig>,
     /// The synthetic function of a `for`: `return` and `?` inside are
-    /// E0237 (D143).
+    /// E0211 (D143).
     pub(super) for_body: bool,
     /// How many parameters it has: its slots below this are they.
     pub(super) nparams: usize,
@@ -116,7 +116,7 @@ pub(super) struct FnScope {
     /// The blocks that bind each name, outermost first: a lookup takes
     /// the last without walking every block (FE16).
     pub(super) bound_in: HashMap<String, Vec<usize>>,
-    /// Names defined in blocks of this fn that have ended (E0206), with
+    /// Names defined in blocks of this fn that have ended (E0204's help), with
     /// what made the block.
     pub(super) closed: HashMap<String, Made>,
     /// The names bound in the outermost block or closed, each once, in the
@@ -124,7 +124,7 @@ pub(super) struct FnScope {
     /// resolved, so the "similar name" index takes them as they come
     /// (FE36).
     pub(super) lasting: Vec<String>,
-    /// Per block: local fn names declared later in that block (E0208).
+    /// Per block: local fn names declared later in that block (E0204's help).
     pub(super) later: Vec<HashSet<String>>,
     /// Per block: the names a statement of the block binds and that are
     /// not bound yet, with where. A prelude name among them is hidden by
@@ -182,7 +182,7 @@ impl FnScope {
         sc
     }
 
-    /// Records a name of a block that ended (E0206).
+    /// Records a name of a block that ended (for E0204's help).
     pub(super) fn close(&mut self, name: String, made: Made) {
         let lasting = !self.closed.contains_key(&name)
             && !self

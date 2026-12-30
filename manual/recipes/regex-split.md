@@ -53,7 +53,7 @@ label = `(\w+)="((?:[^"\\]|\\.)*)"`
 fn parse(line):
   m = regex.find(line, sample)
   if m == nil: return nil ;;
-  labels = regex.find_all(m.named.labels ?? "", label)
+  labels = regex.find_all(m.named.labels ~ "", label)
     |> fold({}, (acc, l) => put(acc, l.groups[0], l.groups[1]))
   match parse_float(m.named.value):
     Ok(v)  => {name: m.named.name, labels, value: v}
@@ -64,11 +64,11 @@ fn parse(line):
 # The samples of one metric as mountpoint → value.
 fn by_mount(xs, name) = xs
   |> filter(s => s.name == name and "mountpoint" in s.labels)
-  |> filter(s => get(s.labels, "fstype", "") != "tmpfs")
+  |> filter(s => (get(s.labels, "fstype") ~ "") != "tmpfs")
   |> fold({}, (acc, s) => put(acc, s.labels.mountpoint, s.value))
 
 opts = cli.parse(args, values: ["max"])!
-max_pct = parse_int(get(opts.flags, "max", "90")) ?? fail("--max takes a whole percent")
+max_pct = parse_int(get(opts.flags, "max") ~ "90") ~! fail("--max takes a whole percent")
 samples = read_lines()! |> map(parse) |> filter(s => s != nil)
 avail = by_mount(samples, "node_filesystem_avail_bytes")
 size = by_mount(samples, "node_filesystem_size_bytes")

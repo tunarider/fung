@@ -1,26 +1,33 @@
 # The shapes the compiler's jumps take (VM26-VM29, VM31) keep what the
-# program means. `??` goes on past its right side, `or` and `not` jump
+# program means. A default goes on past its right side, `or` and `not` jump
 # on true, a branch that returns needs no jump past the others, jumps to
 # jumps go straight to the end, and MATCH jumps by itself when it fails.
 
 # A branch that returns, in a value that is not the function's end: the
 # other branch still goes on after it.
 fn early(m, c):
-  v = c then return "none" else get(m, "a") ?? 0
+  v = c then return "none" else get(m, "a") ~ 0
   "got ${v}"
 ;;
 print(early({a: 1}, false), early({}, true), early({}, false))
 # expect: got 1 none got 0
 
-# `??` at the function's end, with an Ok, nil and Err on the left.
-fn pick(r, d) = r ?? d
+# A default at the function's end: `~` gives way for nil only, `~!` for
+# an Err only (D184).
+fn pick(r, d) = r ~ d
 print(pick(Ok(2), 9), pick(nil, 9), pick(Err('x), 9), pick(3, 9))
-# expect: 2 9 9 3
+# expect: Ok(2) 9 Err('x) 3
+fn pick_ok(r, d) = r ~! d
+print(pick_ok(Ok(2), 9), pick_ok(Err('x), 9), pick_ok(Ok(nil), 9))
+# expect: 2 9 nil
 
-# `??` at the end, where the left path lets go of a local the right
+# A default at the end, where the left path lets go of a local the right
 # side reads.
-fn either(r, xs) = r ?? len(xs)
-print(either(Ok(5), [1, 2]), either(nil, [1, 2]))
+fn either(r, xs) = r ~ len(xs)
+print(either(5, [1, 2]), either(nil, [1, 2]))
+# expect: 5 2
+fn either_ok(r, xs) = r ~! len(xs)
+print(either_ok(Ok(5), [1, 2]), either_ok(Err('x), [1, 2]))
 # expect: 5 2
 
 # `or`, `and` and `not` as conditions, and as values.

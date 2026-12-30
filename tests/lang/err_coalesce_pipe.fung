@@ -1,6 +1,7 @@
-# The other order is the same rule (D35): `??` before `|>`.
+# The other order is the same rule (D35), and it holds for `~!` as for
+# `~`. Here a default stands before `|>`.
 import json
 
-print((Err("none") ?? "{}") |> json.parse)
-print(Err("none") ?? "{}" |> json.parse)
+print((Err("none") ~! "{}") |> json.parse)
+print(Err("none") ~! "{}" |> json.parse)
 # expect-error: E0127

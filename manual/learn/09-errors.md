@@ -1,5 +1,5 @@
 ---
-description: 실패를 값(Ok·Err)으로 다루는 법: match, ?, !, ??, 버려진 Err(E0606), 런타임 에러와 fail.
+description: 실패를 값(Ok·Err)으로 다루는 법: match, ?, !, ~!, 버려진 Err(E0606), 런타임 에러와 fail.
 lede: 파일이 없거나, 숫자 자리에 글자가 오거나, 서버가 대답하지 않는다. 실패는 늘 일어난다. 이 장은 fung이 실패를 어떻게 다루는지 배운다.
 ---
 # 에러는 값이다
@@ -7,7 +7,7 @@ lede: 파일이 없거나, 숫자 자리에 글자가 오거나, 서버가 대�
 :::goals
 - 실패할 수 있는 일을 값으로 표현하는 법: `Ok`와 `Err`
 - `match`로 성공과 실패를 나눠 처리하고, 실패의 종류(`kind`)로 다시 나누기
-- `?`로 실패를 부른 쪽에 넘기기, `!`로 스크립트를 멈추기, `??`로 기본값 쓰기
+- `?`로 실패를 부른 쪽에 넘기기, `!`로 스크립트를 멈추기, `~!`로 기본값 쓰기
 - 실패를 그냥 버리면 왜 에러가 나는가(E0606)
 - 결과값과 런타임 에러의 차이, `fail`을 쓰는 자리
 :::
@@ -78,9 +78,9 @@ print(add_texts("1", "둘"))
 
 `add_texts`는 성공하면 `Ok(합)`, 실패하면 처음 실패한 `parse_int`의 `Err`를 돌려준다. 이런 함수를 부른 쪽도 다시 `match`나 `?`로 결과를 다룬다. 실패는 이렇게 호출을 거슬러 올라가며, 그것을 처리할 줄 아는 곳에서 처리된다.
 
-`?`는 "함수에서 돌아간다"는 뜻이므로 함수 안에서만 쓴다. 스크립트 최상위에 쓰면 컴파일 에러 E0214이고, 프로그램은 한 줄도 실행되지 않은 채 종료 코드 2로 끝난다. 최상위에서는 다음 절의 `!`를 쓴다.
+`?`는 "함수에서 돌아간다"는 뜻이므로 함수 안에서만 쓴다. 스크립트 최상위에 쓰면 컴파일 에러 E0211이고, 프로그램은 한 줄도 실행되지 않은 채 종료 코드 2로 끝난다. 최상위에서는 다음 절의 `!`를 쓴다.
 
-```fung run exit=2 error=E0214
+```fung run exit=2 error=E0211
 n = parse_int("x")?
 print(n)
 ```
@@ -98,13 +98,15 @@ print("never printed")
 
 `?`와 `!`의 차이는 "누가 처리하는가"다. `?`는 부른 쪽에 맡기고, `!`는 그 자리에서 끝낸다. 다른 코드가 쓰는 함수(10장의 모듈)에는 `?`가 어울리고, 스크립트 맨 위에서 한 번만 하는 일에는 `!`가 어울린다.
 
-## ??로 기본값 {#default}
+## ~!로 기본값 {#default}
 
-`a ?? b`는 `a`가 `Ok(v)`면 `v`, `Err`나 `nil`이면 `b`, 그 밖의 값이면 `a` 그대로다. 실패해도 쓸 기본값이 있을 때 쓴다. 환경 변수를 읽는 `env`는 변수가 없으면 `nil`을 돌려주므로 `??`와 잘 어울린다.
+`a ~! b`는 `a`가 `Ok(v)`면 `v`, `Err`면 `b`다. 실패해도 쓸 기본값이 있을 때 쓴다. `!`·`?`와 마찬가지로 결과값에만 쓴다. `nil`이나 그 밖의 값에 붙이면 에러다(E0604, E0605).
+
+`nil`의 기본값은 3장에서 본 `a ~ b`가 맡는다. `a`가 `nil`이면 `b`, 아니면 `a` 그대로다. 그래서 무엇이 "없음"을 알리는지에 따라 고른다. 글을 수로 읽는 `parse_int`는 `Err`를 돌려주므로 `~!`, 환경 변수를 읽는 `env`는 변수가 없으면 `nil`을 돌려주므로 `~`다.
 
 ```fung run
-retries = parse_int("three") ?? 3
-port = env("PORT") ?? "8080"
+retries = parse_int("three") ~! 3
+port = env("PORT") ~ "8080"
 print(retries, port)
 ```
 
@@ -147,7 +149,7 @@ print("not reached")
 
 ## 내 함수에서 실패 돌려주기 {#own}
 
-직접 만드는 함수도 같은 모양을 따르면 `match`·`?`·`!`·`??`가 그대로 통한다. 성공은 `Ok(값)`, 실패는 `Err(…)`로 돌려준다. `Err` 안에는 아무 값이나 넣을 수 있지만, 표준 라이브러리처럼 `{kind, message}` 맵을 넣으면 부르는 쪽이 `kind`로 나누고 `message`를 보여 주기 쉽다. 일찍 돌아갈 때는 `return`을 쓴다(5장).
+직접 만드는 함수도 같은 모양을 따르면 `match`·`?`·`!`·`~!`가 그대로 통한다. 성공은 `Ok(값)`, 실패는 `Err(…)`로 돌려준다. `Err` 안에는 아무 값이나 넣을 수 있지만, 표준 라이브러리처럼 `{kind, message}` 맵을 넣으면 부르는 쪽이 `kind`로 나누고 `message`를 보여 주기 쉽다. 일찍 돌아갈 때는 `return`을 쓴다(5장).
 
 ```fung run
 fn check_port(p):
@@ -159,7 +161,7 @@ fn check_port(p):
 
 print(check_port(443))
 print(check_port(70000))
-print(check_port(0) ?? 8080)
+print(check_port(0) ~! 8080)
 ```
 
 ## 결과값과 런타임 에러 {#runtime}
@@ -171,12 +173,12 @@ limits = {cpu: "500m"}
 print(limits.memory)
 ```
 
-둘의 구분은 이렇다. 프로그램 바깥 세상 때문에 생기는, 정상적인 프로그램에서도 일어나는 실패(파일이 없다, 입력이 숫자가 아니다, 서버가 꺼졌다)는 결과값이다. 코드가 틀려서 생기는 실패(버그)는 런타임 에러다. 버그는 감추지 말고 빨리 드러내는 편이 낫기 때문이다. 없을 수도 있는 키는 `get(m, 키, 기본값)`으로 읽으면 런타임 에러가 나지 않는다. `limits.memory ?? "128Mi"`처럼 `??`를 붙이는 것으로는 안 된다. `??`에 닿기 전에 키를 읽는 순간 멈추기 때문이다.
+둘의 구분은 이렇다. 프로그램 바깥 세상 때문에 생기는, 정상적인 프로그램에서도 일어나는 실패(파일이 없다, 입력이 숫자가 아니다, 서버가 꺼졌다)는 결과값이다. 코드가 틀려서 생기는 실패(버그)는 런타임 에러다. 버그는 감추지 말고 빨리 드러내는 편이 낫기 때문이다. 없을 수도 있는 키는 `get(m, 키) ~ 기본값`으로 읽으면 런타임 에러가 나지 않는다. `limits.memory ~ "128Mi"`처럼 `~`를 붙이는 것으로는 안 된다. `~`에 닿기 전에 키를 읽는 순간 멈추기 때문이다.
 
-직접 "여기 오면 버그다"라고 말하고 싶으면 `fail(메시지)`로 런타임 에러를 낸다(E0803). 꼭 있어야 하는 값이 없을 때 `??`와 함께 자주 쓴다.
+직접 "여기 오면 버그다"라고 말하고 싶으면 `fail(메시지)`로 런타임 에러를 낸다(E0803). 꼭 있어야 하는 값이 없을 때 `~`와 함께 자주 쓴다.
 
 ```fung run exit=1 error=E0803
-fn require_port(cfg) = get(cfg, "port", nil) ?? fail("config.port is required")
+fn require_port(cfg) = get(cfg, "port") ~ fail("config.port is required")
 
 print(require_port({port: 8080}))
 print(require_port({}))
@@ -256,9 +258,9 @@ print(try_map(["1", "2", "3"], parse_int))
 print(try_map(["1", "b", "c"], parse_int))
 ```
 
-`for`의 본문은 함수가 아니라서 돌아갈 곳이 없다. 그래서 `for` 본문 안의 `?`와 `return`은 컴파일 에러 E0237이다. 여기서도 `try_map`을 쓴다.
+`for`의 본문은 함수가 아니라서 돌아갈 곳이 없다. 그래서 `for` 본문 안의 `?`와 `return`은 컴파일 에러 E0211이다. 여기서도 `try_map`을 쓴다.
 
-```fung run exit=2 error=E0237
+```fung run exit=2 error=E0211
 fn show_all(texts):
   for t in texts: print(parse_int(t)?) ;;
   Ok(nil)
@@ -269,8 +271,8 @@ print(show_all(["1", "x"]))
 
 :::
 
-:::box mistake ??는 모든 실패를 덮는다
-`fs.read(p) ?? "{}"`는 파일이 없을 때만이 아니라 권한이 없을 때도 `"{}"`다. 정말 문제인 실패까지 조용히 덮을 수 있다. 특정한 실패만 기본값으로 바꾸려면 위의 `load_config`처럼 `match`로 `kind`를 가린다.
+:::box mistake ~!는 모든 실패를 덮는다
+`fs.read(p) ~! "{}"`는 파일이 없을 때만이 아니라 권한이 없을 때도 `"{}"`다. 정말 문제인 실패까지 조용히 덮을 수 있다. 특정한 실패만 기본값으로 바꾸려면 위의 `load_config`처럼 `match`로 `kind`를 가린다.
 :::
 
 :::box learn 값을 쓰는 자리와 버리는 자리
@@ -312,15 +314,15 @@ for s in ["8080", "http", "70000"]:
 
 :::exercise 기본값 붙이기
 
-설정 맵 `{timeout: "30", retries: "x"}`에서 `timeout`과 `retries`를 정수로 읽되, 없거나 숫자가 아니면 각각 10과 3을 쓰자. `??`를 쓴다.
+설정 맵 `{timeout: "30", retries: "x"}`에서 `timeout`과 `retries`를 정수로 읽되, 없거나 숫자가 아니면 각각 10과 3을 쓰자. `~`와 `~!`를 쓴다.
 
 :::solution
 
-`get`으로 없는 키를 `nil`로 받고, `parse_int`의 `Err`도 `??`가 기본값으로 바꾼다. `??`는 모든 실패를 덮는다는 점을 기억한다.
+`get`으로 없는 키를 `nil`로 받아 `~`로 빈 문자열을 주고, `parse_int`의 `Err`는 `~!`가 기본값으로 바꾼다. `~!`는 모든 실패를 덮는다는 점을 기억한다.
 
 ```fung run
 cfg = {timeout: "30", retries: "x"}
-fn int_or(m, key, d) = parse_int(get(m, key, "")) ?? d
+fn int_or(m, key, d) = parse_int(get(m, key) ~ "") ~! d
 print(int_or(cfg, "timeout", 10), int_or(cfg, "retries", 3), int_or(cfg, "delay", 5))
 ```
 
@@ -351,9 +353,9 @@ print(total, bad)
 
 - 실패할 수 있는 함수는 `Ok(값)` 또는 `Err(이유)`를 돌려준다. 표준 라이브러리의 이유는 `{kind, message}` 맵이다.
 - `match`로 성공과 실패를 나누고, `Err({kind: 'not_found, ...})`처럼 종류로 다시 나눈다.
-- `?`는 실패를 부른 쪽에 넘기고(함수 안에서만), `!`는 그 자리에서 멈추고(E0603), `??`는 모든 실패와 `nil`을 기본값으로 바꾼다.
+- `?`는 실패를 부른 쪽에 넘기고(함수 안에서만), `!`는 그 자리에서 멈추고(E0603), `~!`는 모든 실패를 기본값으로 바꾼다. `nil`의 기본값은 `~`다.
 - 버려진 `Err`는 에러다(E0606). 일부러 버릴 때는 `_ = …`.
 - 리스트를 바꾸다 처음 실패에서 멈추려면 `try_map`.
 - 버그는 결과값이 아니라 런타임 에러다. `fail(메시지)`로 직접 낼 수 있다.
 
-정확한 규칙은 레퍼런스의 [결과값과 에러](../reference/language/results.html), 함수는 [결과값](../reference/prelude/results.html)과 [`try_map`](../reference/prelude/collections.html#fn-try_map), [`fail`](../reference/prelude/program.html#fn-fail)에 있다. 에러 번호는 [E0603](../reference/errors.html#E0603), [E0606](../reference/errors.html#E0606), [E0214](../reference/errors.html#E0214), [E0237](../reference/errors.html#E0237)을 보라.
+정확한 규칙은 레퍼런스의 [결과값과 에러](../reference/language/results.html), 함수는 [결과값](../reference/prelude/results.html)과 [`try_map`](../reference/prelude/collections.html#fn-try_map), [`fail`](../reference/prelude/program.html#fn-fail)에 있다. 에러 번호는 [E0603](../reference/errors.html#E0603), [E0606](../reference/errors.html#E0606), [E0211](../reference/errors.html#E0211)을 보라.

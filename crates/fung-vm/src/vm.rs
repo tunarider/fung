@@ -826,7 +826,7 @@ impl<'rt> Task<'rt> {
         let size = parts
             .iter()
             .map(|p| match p {
-                Some(Value::Str(s)) => s.len(),
+                Some(Value::Str(s)) => s.byte_len(),
                 _ => 8,
             })
             .sum();
@@ -1181,6 +1181,7 @@ impl<'rt> Task<'rt> {
                 | Op::UnwrapAbort
                 | Op::UnwrapTest
                 | Op::Coalesce
+                | Op::UnwrapOr
                 | Op::MatchOrFail
                 | Op::NoMatch => {
                     let pos = self.here(fi);
