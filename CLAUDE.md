@@ -115,7 +115,7 @@ fung은 Rust로 구현한 개인용 실용적 함수형 스크립트 언어다 (
 - **커밋 전 검사** (CI `ci.yml`도 같은 것을 돌린다):
   - `cargo fmt --check`
   - `cargo clippy --all-targets --locked -- -D warnings`와 같은 명령에 `--release`
-  - `cargo test --locked --no-fail-fast`와 같은 명령에 `--release` (릴리스 전용 `perf` 테스트가 컬렉션 누적을 0.3초로 지키고, 동시성 실행 사례를 50번씩 반복한다)
+  - `cargo test --locked --no-fail-fast`와 같은 명령에 `--release` (릴리스 전용 `perf` 테스트가 컬렉션 누적을 0.3초로 지키고, 동시성 실행 사례를 50번씩 반복한다; 한도를 넘은 측정은 쉬었다가 두 번까지 다시 잰다: `perf.rs`의 `tried`)
   - `cargo deny check`·`cargo audit` (설치되어 있으면; CI는 버전을 고정해 돌린다)
   `cargo test` 안에 언어 골든 테스트, 기대 출력 비교, `fung fmt --check`(`fmt_repo`: `extras`·`examples`·`tests/lang`(`err_*` 일부 예외)·`crates/fung-cli/tests/data`),
   매뉴얼 생성·검사(`manual_build.rs`·`manual.rs`), `install.sh`·CHANGELOG 검사, 크레이트 허용 목록 검사가 모두 들어 있다.

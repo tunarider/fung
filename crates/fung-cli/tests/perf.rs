@@ -25,6 +25,83 @@ fn serial() -> MutexGuard<'static, ()> {
 
 const LIMIT: Duration = Duration::from_millis(300);
 
+/// The waits before a measurement is taken again: the second and the
+/// third of at most three.
+const WAITS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+
+/// Takes a measurement again, up to three times in all, until one
+/// passes: the one that passed, or the last. A shared CI runner stalls
+/// for a moment now and then: in one macOS run two cases that take 0.17
+/// and 0.12 s took 0.43 and 0.45 s, one after the other, and the case
+/// after them its usual time. A stall only adds time, so what is slow by
+/// itself is slow in every measurement and fails as before. A stall
+/// lasts longer than a measurement, though, so the next one waits first
+/// (`WAITS`): taken at once it would sit in the same stall.
+fn tried<T>(measure: impl FnMut() -> T, passes: impl Fn(&T) -> bool) -> T {
+    retried(measure, passes, std::thread::sleep)
+}
+
+/// `tried` with the pause given: the tests of it wait for nothing.
+fn retried<T>(
+    mut measure: impl FnMut() -> T,
+    passes: impl Fn(&T) -> bool,
+    mut pause: impl FnMut(Duration),
+) -> T {
+    let mut got = measure();
+    for wait in WAITS {
+        if passes(&got) {
+            break;
+        }
+        eprintln!("  over the limit: measuring again in {wait:?}");
+        pause(wait);
+        got = measure();
+    }
+    got
+}
+
+/// `tried` for a time that must stay under `limit`.
+fn within<T>(limit: Duration, measure: impl FnMut() -> (T, Duration)) -> (T, Duration) {
+    tried(measure, |(_, took)| *took < limit)
+}
+
+/// `retried` over measurements that took `times` milliseconds, judged
+/// against `LIMIT`: the time that counted and the pauses taken.
+fn replay(times: &[u64]) -> (Duration, Vec<Duration>) {
+    let mut times = times.iter().map(|&ms| Duration::from_millis(ms));
+    let mut waits = Vec::new();
+    let took = retried(
+        || times.next().expect("measured more often than expected"),
+        |took| *took < LIMIT,
+        |wait| waits.push(wait),
+    );
+    assert_eq!(times.next(), None, "a measurement was not taken");
+    (took, waits)
+}
+
+#[test]
+fn a_measurement_that_passes_is_taken_once() {
+    assert_eq!(replay(&[100]), (Duration::from_millis(100), vec![]));
+}
+
+#[test]
+fn a_slow_measurement_is_taken_again_after_a_pause() {
+    assert_eq!(
+        replay(&[900, 100]),
+        (Duration::from_millis(100), vec![WAITS[0]])
+    );
+    assert_eq!(
+        replay(&[900, 800, 100]),
+        (Duration::from_millis(100), WAITS.to_vec())
+    );
+}
+
+#[test]
+fn what_is_slow_every_time_fails_after_three_measurements() {
+    let (took, waits) = replay(&[900, 700, 800]);
+    assert!(took >= LIMIT, "{took:?}");
+    assert_eq!(waits, WAITS);
+}
+
 /// `(name, source, expected output)`.
 const CASES: &[(&str, &str, &str)] = &[
     (
@@ -219,7 +296,7 @@ fn collections_stay_linear() {
     let mut slow = Vec::new();
     for (name, src, want) in CASES {
         run(src); // warm-up: the first run pays for loading the binary
-        let (out, took) = run(src);
+        let (out, took) = within(LIMIT, || run(src));
         eprintln!("{name:<14} {took:?}");
         assert_eq!(out, *want, "{name}");
         if took > LIMIT {
@@ -270,7 +347,7 @@ fn a_dead_match_subject_does_not_slow_appending() {
     let mut slow = Vec::new();
     for (name, src, want) in CASES {
         run_file("append", src); // warm-up
-        let (out, took) = run_file("append", src);
+        let (out, took) = within(LIMIT, || run_file("append", src));
         eprintln!("{name:<14} {took:?}");
         assert_eq!(out, *want, "{name}");
         if took > LIMIT {
@@ -356,7 +433,7 @@ fn appending_to_a_string_another_value_holds_stays_linear() {
     let mut slow = Vec::new();
     for (name, src, want) in CASES {
         run_file("held", src); // warm-up
-        let (out, took) = run_file("held", src);
+        let (out, took) = within(LIMIT, || run_file("held", src));
         eprintln!("{name:<14} {took:?}");
         assert_eq!(out, *want, "{name}");
         if took > LIMIT {
@@ -400,7 +477,7 @@ fn comparing_with_nil_does_not_walk_the_other_side() {
     let mut slow = Vec::new();
     for (name, src, want) in CASES {
         run_file("eqnil", src); // warm-up
-        let (out, took) = run_file("eqnil", src);
+        let (out, took) = within(LIMIT, || run_file("eqnil", src));
         eprintln!("{name:<16} {took:?}");
         assert_eq!(out, *want, "{name}");
         if took > LIMIT {
@@ -422,7 +499,7 @@ fn regex_find_all_stays_linear() {
     let _serial = serial();
     let src = "import regex\ns = repeat(\"가나다라 마바 1 \", 100000)\nms = regex.find_all(s, `\\d`)\nprint(len(s), len(ms), last(ms).end)";
     run(src);
-    let (out, took) = run(src);
+    let (out, took) = within(Duration::from_secs(1), || run(src));
     eprintln!("regex find_all {took:?}");
     assert_eq!(out, "1000000 100000 999999\n");
     assert!(
@@ -442,7 +519,7 @@ fn many_constants_compile_in_linear_time() {
     let items: Vec<String> = (0..32_768).map(|i| format!("str({i})")).collect();
     let src = format!("print(len([{}]))", items.join(", "));
     run_file("consts", &src);
-    let (out, took) = run_file("consts", &src);
+    let (out, took) = within(Duration::from_millis(500), || run_file("consts", &src));
     eprintln!("many constants {took:?}");
     assert_eq!(out, "32768\n");
     assert!(
@@ -466,7 +543,7 @@ fn many_literal_arms_compile_in_linear_time() {
         alts.join(" | ")
     );
     run_file("arms", &src);
-    let (out, took) = run_file("arms", &src);
+    let (out, took) = within(Duration::from_millis(500), || run_file("arms", &src));
     eprintln!("many literal arms {took:?}");
     assert_eq!(out, "7999 -1 true false\n");
     assert!(
@@ -545,7 +622,7 @@ fn many_structured_arms_compile_in_linear_time() {
             arms.join("\n")
         );
         run_file("shapes", &src);
-        let (out, took) = run_file("shapes", &src);
+        let (out, took) = within(Duration::from_millis(500), || run_file("shapes", &src));
         eprintln!("8,000 {name} arms {took:?}");
         assert_eq!(out, format!("{want} -1\n"), "{name}");
         if took > Duration::from_millis(500) {
@@ -605,7 +682,7 @@ fn many_arms_of_alternatives_compile_in_linear_time() {
             arms.join("\n")
         );
         run_file("alts", &src);
-        let (out, took) = run_file("alts", &src);
+        let (out, took) = within(Duration::from_millis(500), || run_file("alts", &src));
         eprintln!("8,000 {name} arms {took:?}");
         assert_eq!(out, format!("{want} -1\n"), "{name}");
         if took > Duration::from_millis(500) {
@@ -624,7 +701,7 @@ fn a_long_coalesce_chain_compiles_in_linear_time() {
     let names: Vec<String> = (0..6000).map(|i| format!("env(\"B{i}\")")).collect();
     let src = format!("x = {} ~ \"d\"\nprint(x)", names.join(" ~ "));
     run_file("coalesce", &src);
-    let (out, took) = run_file("coalesce", &src);
+    let (out, took) = within(Duration::from_millis(150), || run_file("coalesce", &src));
     eprintln!("6,000 `~` {took:?}");
     assert_eq!(out, "d\n");
     assert!(took < Duration::from_millis(150), "6,000 `~` took {took:?}");
@@ -647,7 +724,7 @@ fn many_locals_and_returns_compile_in_linear_time() {
         returns.join("\n")
     );
     run_file("returns", &src);
-    let (out, took) = run_file("returns", &src);
+    let (out, took) = within(Duration::from_millis(500), || run_file("returns", &src));
     eprintln!("many locals and returns {took:?}");
     assert_eq!(out, "0 7998 nil\n");
     assert!(
@@ -667,7 +744,7 @@ fn a_long_operator_chain_compiles_in_linear_time() {
         let chain = vec!["x"; 16_000].join(&format!(" {op} "));
         let src = format!("fn f(x) = {chain}\nprint(f(1))");
         run_file(name, &src);
-        let (out, took) = run_file(name, &src);
+        let (out, took) = within(Duration::from_millis(300), || run_file(name, &src));
         eprintln!("16,000 operators ({name}) {took:?}");
         assert_eq!(out, want);
         assert!(
@@ -703,7 +780,7 @@ fn a_long_call_chain_is_judged_in_linear_time() {
             let top = if down { n - 1 } else { 0 };
             src.push_str(&format!("_ = f{top}(1)\nprint(\"done\")\n"));
             run_file(name, &src);
-            let (out, took) = run_file(name, &src);
+            let (out, took) = within(Duration::from_secs(2), || run_file(name, &src));
             eprintln!("{n} chained functions ({name}, down: {down}) {took:?}");
             assert!(out.ends_with("done\n"), "{out}");
             assert!(
@@ -729,7 +806,7 @@ fn forty_thousand_live_locals_compile_in_linear_time() {
     let names: Vec<String> = (0..n).map(|i| format!("v{i}")).collect();
     src.push_str(&format!("  [{}]\n;;\nprint(len(f()))\n", names.join(", ")));
     run_file("live", &src);
-    let (out, took) = run_file("live", &src);
+    let (out, took) = within(Duration::from_secs(1), || run_file("live", &src));
     eprintln!("40,000 live locals {took:?}");
     assert_eq!(out, "40000\n");
     assert!(
@@ -751,7 +828,7 @@ fn a_deep_literal_with_a_variable_compiles_in_linear_time() {
     }
     let src = format!("fn f(x) = len({lit})\nprint(f(1))\n");
     run_file("nest", &src);
-    let (out, took) = run_file("nest", &src);
+    let (out, took) = within(Duration::from_secs(1), || run_file("nest", &src));
     eprintln!("a literal 8,000 deep {took:?}");
     assert_eq!(out, "21\n");
     assert!(
@@ -777,7 +854,7 @@ fn four_thousand_named_arguments_bind_quickly() {
         args.join(", ")
     );
     run_file("named", &src);
-    let (out, took) = run_file("named", &src);
+    let (out, took) = within(Duration::from_secs(1), || run_file("named", &src));
     eprintln!("4,095 named arguments {took:?}");
     assert_eq!(out, format!("{}\n", n * (n - 1) / 2));
     assert!(
@@ -817,7 +894,7 @@ fn similar_names_for_many_errors_stay_linear() {
         src += &format!("print(u{i})\n");
     }
     check_file("similar", &src);
-    let (out, took) = check_file("similar", &src);
+    let (out, took) = within(Duration::from_secs(2), || check_file("similar", &src));
     eprintln!("8,000 undefined names {took:?}");
     let err = String::from_utf8_lossy(&out.stderr);
     assert_eq!(err.matches("error[E0204]").count(), n, "{}", &err[..500]);
@@ -836,7 +913,8 @@ fn similar_names_for_many_errors_stay_linear() {
 /// line: about 5 s for 120,000, now about 1 s). A runner three times
 /// slower than this machine failed fixed bounds, so the test asks what
 /// "linear" means: twice the input takes well under the four times a
-/// quadratic pass would (the best of two runs each).
+/// quadratic pass would (the best of two runs for the smaller input; the
+/// larger one is measured again when it is over, as everywhere here).
 #[test]
 fn three_long_shapes_compile_in_linear_time() {
     let _serial = serial();
@@ -858,13 +936,14 @@ fn three_long_shapes_compile_in_linear_time() {
         ("errors", &errors, false, 60_000),
     ];
     for (name, make, ok, n) in shapes {
-        let time = |n: usize| {
-            let src = make(n);
-            let (out, first) = check_file(name, &src);
+        let time = |src: &str| {
+            let (out, took) = check_file(name, src);
             assert_eq!(out.status.success(), ok, "{name}");
-            first.min(check_file(name, &src).1)
+            took
         };
-        let (one, two) = (time(n), time(2 * n));
+        let (small, large) = (make(n), make(2 * n));
+        let one = time(&small).min(time(&small));
+        let two = tried(|| time(&large), |two| *two < one * 3);
         eprintln!("{name}: {one:?} for {n}, {two:?} for twice that");
         assert!(
             two < one * 3,
@@ -884,7 +963,7 @@ fn nested_lambdas_desugar_in_linear_time() {
     let params: String = (0..9_000).map(|i| format!("_x{i} => ")).collect();
     let src = format!("f = {params}_x0\nprint(f(1)(2)(3) != nil)\n");
     check_file("lambdas", &src);
-    let (out, took) = check_file("lambdas", &src);
+    let (out, took) = within(Duration::from_millis(300), || check_file("lambdas", &src));
     eprintln!("9,000 nested lambdas {took:?}");
     assert!(
         out.status.success(),
@@ -910,21 +989,23 @@ fn fmt_aligns_a_long_run_in_linear_time() {
         src += &format!("  {i} => {i}\n");
     }
     src += ";;\n";
-    let start = Instant::now();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_fung"))
-        .args(["fmt", "-"])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(src.as_bytes())
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    let took = start.elapsed();
+    let (out, took) = within(Duration::from_secs(2), || {
+        let start = Instant::now();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_fung"))
+            .args(["fmt", "-"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(src.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        (out, start.elapsed())
+    });
     eprintln!("fmt 20,000 arms {took:?}");
     assert!(out.status.success());
     assert!(String::from_utf8_lossy(&out.stdout).contains("\n  19999 => 19999\n"));
@@ -939,7 +1020,7 @@ fn fmt_aligns_a_long_run_in_linear_time() {
 fn twenty_thousand_waiting_tasks() {
     let _serial = serial();
     let src = "fn worker(s):\n  (tx, rx) = channel()\n  t = spawn(s, () => recv(rx)!)\n  [tx, t]\n;;\nprint(scope(fn(s):\n  ws = map(0..20000, _ => worker(s))\n  each(ws, w => send(w[0], 1))\n  fold(ws, 0, (a, w) => a + await(w[1])!)\n;;)!)";
-    let (out, took) = run(src);
+    let (out, took) = within(Duration::from_secs(3), || run(src));
     eprintln!("20,000 tasks {took:?}");
     assert_eq!(out, "20000\n");
     assert!(took < Duration::from_secs(3), "{took:?}");
@@ -955,37 +1036,38 @@ fn twenty_thousand_waiting_tasks() {
 #[test]
 fn two_thousand_connections_at_once() {
     let _serial = serial();
-    let child = Command::new("sh")
-        .arg("-c")
-        .arg("ulimit -Sn 256 && exec \"$0\" -e \"$1\" 20")
-        .arg(fung_bin())
-        .arg(CONNS)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut child = Reaped::new(child);
-    let start = Instant::now();
-    let mut out = BufReader::new(child.stdout.take().unwrap());
-    let mut line = String::new();
-    out.read_line(&mut line).unwrap();
-    assert_eq!(line, "ready\n", "{:?}", child.stderr.take());
-    let threads = threads_of(child.id());
-    eprintln!(
-        "2,000 connections: ready after {:?}, {threads} threads",
+    let limit = Duration::from_secs(10);
+    let once = || {
+        let child = Command::new("sh")
+            .arg("-c")
+            .arg("ulimit -Sn 256 && exec \"$0\" -e \"$1\" 20")
+            .arg(fung_bin())
+            .arg(CONNS)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut child = Reaped::new(child);
+        let start = Instant::now();
+        let mut out = BufReader::new(child.stdout.take().unwrap());
+        let mut line = String::new();
+        out.read_line(&mut line).unwrap();
+        assert_eq!(line, "ready\n", "{:?}", child.stderr.take());
+        let threads = threads_of(child.id());
+        eprintln!(
+            "2,000 connections: ready after {:?}, {threads} threads",
+            start.elapsed()
+        );
+        assert!(threads < 100, "{threads} threads");
+        child.stdin.take().unwrap().write_all(b"\n").unwrap();
+        let mut rest = String::new();
+        std::io::Read::read_to_string(&mut out, &mut rest).unwrap();
+        assert_eq!(rest, "2000\n");
         start.elapsed()
-    );
-    assert!(threads < 100, "{threads} threads");
-    child.stdin.take().unwrap().write_all(b"\n").unwrap();
-    let mut rest = String::new();
-    std::io::Read::read_to_string(&mut out, &mut rest).unwrap();
-    assert_eq!(rest, "2000\n");
-    assert!(
-        start.elapsed() < Duration::from_secs(10),
-        "{:?}",
-        start.elapsed()
-    );
+    };
+    let took = tried(once, |took| *took < limit);
+    assert!(took < limit, "{took:?}");
 }
 
 /// `fs.read` of a FIFO keeps up with a writer that streams 4 MB in
@@ -997,41 +1079,46 @@ fn two_thousand_connections_at_once() {
 #[test]
 fn a_fifo_read_keeps_up_with_a_streaming_writer() {
     let _serial = serial();
-    let dir = std::env::temp_dir().join(format!("fung-perf-fifo-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir(&dir).unwrap();
-    let fifo = dir.join("pipe");
-    let made = Command::new("mkfifo").arg(&fifo).status().unwrap();
-    assert!(made.success());
-    let start = Instant::now();
-    let reader = Command::new(fung_bin())
-        .args(["-e", "import fs\nprint(byte_len(fs.read(args[0])!))"])
-        .arg(&fifo)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let reader = Reaped::new(reader);
-    let writer = Command::new("sh")
-        .arg("-c")
-        .arg("head -c 4000000 /dev/zero | cat > \"$0\"")
-        .arg(&fifo)
-        .spawn()
-        .unwrap();
-    let mut writer = Reaped::new(writer);
-    let (out, killed) = reader.output_within(Duration::from_secs(30)).unwrap();
-    let took = start.elapsed();
-    assert!(writer.wait().unwrap().success());
-    let _ = std::fs::remove_dir_all(&dir);
-    eprintln!("4 MB through a FIFO {took:?}");
-    assert!(!killed, "{took:?}");
-    assert_eq!(
-        String::from_utf8_lossy(&out.stdout),
-        "4000000\n",
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    assert!(took < Duration::from_secs(1), "{took:?}");
+    let limit = Duration::from_secs(1);
+    let once = || {
+        let dir = std::env::temp_dir().join(format!("fung-perf-fifo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir(&dir).unwrap();
+        let fifo = dir.join("pipe");
+        let made = Command::new("mkfifo").arg(&fifo).status().unwrap();
+        assert!(made.success());
+        let start = Instant::now();
+        let reader = Command::new(fung_bin())
+            .args(["-e", "import fs\nprint(byte_len(fs.read(args[0])!))"])
+            .arg(&fifo)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let reader = Reaped::new(reader);
+        let writer = Command::new("sh")
+            .arg("-c")
+            .arg("head -c 4000000 /dev/zero | cat > \"$0\"")
+            .arg(&fifo)
+            .spawn()
+            .unwrap();
+        let mut writer = Reaped::new(writer);
+        let (out, killed) = reader.output_within(Duration::from_secs(30)).unwrap();
+        let took = start.elapsed();
+        assert!(writer.wait().unwrap().success());
+        let _ = std::fs::remove_dir_all(&dir);
+        eprintln!("4 MB through a FIFO {took:?}");
+        assert!(!killed, "{took:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout),
+            "4000000\n",
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        took
+    };
+    let took = tried(once, |took| *took < limit);
+    assert!(took < limit, "{took:?}");
 }
 
 /// The threads of process `pid` now.
@@ -1095,7 +1182,7 @@ fn fifty_commands_at_once() {
 fn many_receivers_on_one_channel() {
     let _serial = serial();
     let src = "(tx, rx) = channel()\nprint(scope(fn(s):\n  ts = map(0..50000, _ => spawn(s, () => recv(rx)!))\n  each(0..50000, _i => send(tx, 1))\n  fold(ts, 0, (a, t) => a + await(t)!)\n;;)!)";
-    let (out, took) = run(src);
+    let (out, took) = within(Duration::from_secs(1), || run(src));
     eprintln!("50,000 receivers on one channel {took:?}");
     assert_eq!(out, "50000\n");
     assert!(took < Duration::from_secs(1), "{took:?}");
@@ -1110,7 +1197,7 @@ fn many_receivers_on_one_channel() {
 fn many_awaits_on_one_task() {
     let _serial = serial();
     let src = "(go_tx, go) = channel()\nprint(scope(fn(s):\n  t = spawn(s, () => recv(go))\n  scope(c => each(0..50000, _ => spawn(c, fn(): _ = timeout(() => await(t), 1ms); nil ;;)))\n  ws = map(0..50000, _ => spawn(s, () => await(t)))\n  close(go_tx)\n  fold(ws, 0, (a, w) => a + (is_err(await(w)!!) then 1 else 0))\n;;)!)";
-    let (out, took) = run(src);
+    let (out, took) = within(Duration::from_millis(1500), || run(src));
     eprintln!("100,000 awaits on one task {took:?}");
     assert_eq!(out, "50000\n");
     assert!(took < Duration::from_millis(1500), "{took:?}");
@@ -1129,7 +1216,7 @@ fn many_cancelled_receivers_on_one_channel() {
     let src = format!(
         "{UNTIL_ALL}(_tx, rx) = channel()\nprint(scope(fn(s):\n  each(0..80000, _ => spawn(s, fn(): swap(ready, n => n + 1); recv(rx) ;;))\n  wait_for(() => deref(ready) == 80000)\n  cancel(s)\n;;))"
     );
-    let (out, took) = run(&src);
+    let (out, took) = within(Duration::from_millis(1500), || run(&src));
     eprintln!("80,000 cancelled receivers {took:?}");
     assert_eq!(out, "Err({kind: 'cancelled, message: \"cancelled\"})\n");
     assert!(took < Duration::from_millis(1500), "{took:?}");
@@ -1145,7 +1232,7 @@ fn many_releases_that_park() {
     let src = format!(
         "{UNTIL_ALL}print(scope(fn(s):\n  each(0..80000, i => spawn(s, () => with(() => i, fn(_r): swap(ready, n => n + 1); sleep(10s) ;;, _r => sleep(1ms))))\n  wait_for(() => deref(ready) == 80000)\n  cancel(s)\n;;))"
     );
-    let (out, took) = run(&src);
+    let (out, took) = within(Duration::from_millis(1500), || run(&src));
     eprintln!("80,000 releases that park {took:?}");
     assert_eq!(out, "Err({kind: 'cancelled, message: \"cancelled\"})\n");
     assert!(took < Duration::from_millis(1500), "{took:?}");
@@ -1161,28 +1248,31 @@ fn many_releases_that_park() {
 fn a_light_request_beside_a_heavy_parse() {
     let _serial = serial();
     for mode in ["light", "heavy"] {
-        let child = Command::new(fung_bin())
-            .args(["-e", LATENCY, mode])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let (out, late) = Reaped::new(child)
-            .output_within(Duration::from_secs(30))
-            .unwrap();
-        assert!(!late, "{mode}: still running after 30 s");
-        let text = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            out.status.success(),
-            "{text}\n{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        eprintln!("latency ({mode}): {}", text.trim().replace('\n', ", "));
-        let light = text
-            .lines()
-            .find(|l| l.starts_with("light "))
-            .unwrap_or_else(|| panic!("{mode}: {text}"));
-        assert!(light.ends_with(" true"), "{text}");
+        let once = || {
+            let child = Command::new(fung_bin())
+                .args(["-e", LATENCY, mode])
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let (out, late) = Reaped::new(child)
+                .output_within(Duration::from_secs(30))
+                .unwrap();
+            assert!(!late, "{mode}: still running after 30 s");
+            let text = String::from_utf8_lossy(&out.stdout).into_owned();
+            assert!(
+                out.status.success(),
+                "{text}\n{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            eprintln!("latency ({mode}): {}", text.trim().replace('\n', ", "));
+            text.lines()
+                .find(|l| l.starts_with("light "))
+                .unwrap_or_else(|| panic!("{mode}: {text}"))
+                .to_string()
+        };
+        let light = tried(once, |light| light.ends_with(" true"));
+        assert!(light.ends_with(" true"), "{mode}: {light}");
     }
 }
 
@@ -1197,8 +1287,9 @@ fn a_light_request_beside_a_heavy_parse() {
 /// slow or busy machine stretches both (a fixed 10 ms failed on a CI
 /// runner that took 11.3 ms beside `unique`, while the shortest native
 /// here took 9 ms in all, so a held run thread would have passed). A
-/// busy machine can still stall one run, so the best of three counts: a
-/// native that holds the run thread does in all three.
+/// busy machine can still stall one run, so a run over the bound is
+/// measured again (`tried`): a native that holds the run thread does in
+/// all three.
 #[test]
 fn long_natives_give_their_turn() {
     let _serial = serial();
@@ -1206,20 +1297,16 @@ fn long_natives_give_their_turn() {
         let src = format!(
             "{LONG_SETUP}{GAP}work = () => {work}\n(gap_ms, work_ms) = gap(work)\nprint(gap_ms, work_ms)"
         );
-        let (part, waited, took) = (0..3)
-            .map(|_| {
-                let (out, _) = run_file("gap", &src);
-                let ms: Vec<f64> = out
-                    .split_whitespace()
-                    .map(|n| n.parse().unwrap_or_else(|_| panic!("{what}: {out}")))
-                    .collect();
-                assert_eq!(ms.len(), 2, "{what}: {out}");
-                (ms[0] / ms[1], ms[0], ms[1])
-            })
-            .fold(
-                (f64::INFINITY, 0.0, 0.0),
-                |a, b| if b.0 < a.0 { b } else { a },
-            );
+        let once = || {
+            let (out, _) = run_file("gap", &src);
+            let ms: Vec<f64> = out
+                .split_whitespace()
+                .map(|n| n.parse().unwrap_or_else(|_| panic!("{what}: {out}")))
+                .collect();
+            assert_eq!(ms.len(), 2, "{what}: {out}");
+            (ms[0] / ms[1], ms[0], ms[1])
+        };
+        let (part, waited, took) = tried(once, |m| m.0 < 0.5);
         eprintln!("worst gap beside {what}: {waited} ms of {took} ms");
         assert!(
             part < 0.5,
@@ -1237,7 +1324,10 @@ fn deadlines_cut_long_natives() {
         let src = format!(
             "{LONG_SETUP}t0 = time.monotonic()\nr = timeout(() => {work}, 5ms)\ntook = time.monotonic() - t0\nprint(match r:\n  Err({{kind: 'timeout, ...}}) => \"timeout\"\n  _ => \"value\"\n;;, took < 30ms)"
         );
-        let (out, _) = run_file("deadline", &src);
+        let (out, _) = tried(
+            || run_file("deadline", &src),
+            |(out, _)| out == "timeout true\n",
+        );
         assert_eq!(out, "timeout true\n", "{what}");
     }
 }
@@ -1271,7 +1361,7 @@ fn interpolation_builds_text_in_linear_time() {
     let _serial = serial();
     let src = "s = fold(0..200000, \"\", (acc, i) => \"${acc}line ${i};\")\nprint(len(s))";
     run(src);
-    let (out, took) = run(src);
+    let (out, took) = within(LIMIT, || run(src));
     assert_eq!(out, "2288890\n");
     assert!(took < LIMIT, "{took:?}");
 }
