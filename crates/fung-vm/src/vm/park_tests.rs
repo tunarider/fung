@@ -427,27 +427,44 @@ fn a_panic_in_a_pool_job_is_e0801() {
 /// A deadline that passes while a job that changes something runs does
 /// not cut the job short, but once the job has ended the deadline wins
 /// over its value (review CC2; 05 "끝나는 즉시 끊긴다"). The job waits on a
-/// latch that a sibling opens only once the job runs (a job still queued
-/// at the deadline is dropped, so a timed job made this racy on a busy
-/// machine) and the deadline has passed.
+/// latch that a sibling opens only once the job runs and the deadline has
+/// passed.
+///
+/// A job still queued at the deadline is dropped and never runs, so the
+/// test needs a pool thread to take the job before the deadline. That is
+/// a matter of time, not of state: a runner once took longer than 10 ms
+/// and the sibling waited for a running job for ever. So the sibling
+/// waits for the job to run or for the timeout to end, says so when the
+/// timeout ended first, and the test asks again with ten times the
+/// deadline (and a latch of its own: latches are the process's).
 #[test]
 fn a_deadline_while_a_job_runs_wins_once_it_ends() {
-    for (latch, body) in [
-        ("nc1", "() => block_job(\"nc1\")"),
-        ("nc2", "fn(): block_job(\"nc2\"); len(\"x\") ;;"),
-    ] {
-        let o = with_job_natives(&format!(
-            "{}print(scope(fn(s):\n  spawn(s, fn():\n    wait_for(() => pool_state() == [1, 0, 0])\n    sleep(20ms)\n    open_latch(\"{latch}\")\n  ;;)\n  print(timeout({body}, 10ms))\n;;))",
-            crate::testutil::UNTIL
-        ));
-        assert_eq!(
-            (o.out.as_str(), o.err.as_str()),
-            (
-                "Err({kind: 'timeout, message: \"timed out after 10ms\"})\nOk(nil)\n",
-                ""
-            ),
-            "{latch}"
-        );
+    const MISSED: &str = "the job never ran";
+    // the job as the body's last call, and with a call after it
+    for (name, head, tail) in [("nc1", "() => ", ""), ("nc2", "fn(): ", "; len(\"x\") ;;")] {
+        let mut held = false;
+        for d in ["10ms", "100ms", "1s", "10s"] {
+            let latch = format!("{name}-{d}");
+            let o = with_job_natives(&format!(
+                "{}ended = atom(false)\nprint(scope(fn(s):\n  spawn(s, fn():\n    wait_for(() => pool_state() == [1, 0, 0] or deref(ended))\n    sleep({d} + 10ms)\n    if deref(ended): print(\"{MISSED}\") ;;\n    open_latch(\"{latch}\")\n  ;;)\n  r = timeout({head}block_job(\"{latch}\"){tail}, {d})\n  reset(ended, true)\n  print(r)\n;;))",
+                crate::testutil::UNTIL
+            ));
+            if o.out.contains(MISSED) {
+                continue;
+            }
+            assert_eq!(
+                (o.out.as_str(), o.err.as_str()),
+                (
+                    format!("Err({{kind: 'timeout, message: \"timed out after {d}\"}})\nOk(nil)\n")
+                        .as_str(),
+                    ""
+                ),
+                "{latch}"
+            );
+            held = true;
+            break;
+        }
+        assert!(held, "{name}: no pool thread took the job within 10s");
     }
 }
 
