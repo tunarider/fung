@@ -100,7 +100,9 @@ pub(super) struct Site {
 /// The arguments `args` (as written; `got` resolved) by parameter index
 /// of `sig`: positional ones in order (those past the fixed parameters
 /// go to the rest one), named ones by name. After a spread the positions
-/// are unknown: those arguments are left out.
+/// are unknown: a spread gives any number of values, so every parameter
+/// from its place on that no name gives is given a value not known here
+/// (and not left to its default).
 fn by_param(r: &mut Resolver<'_>, sig: &Sig, args: &[Node], got: &[Node]) -> Vec<(usize, ArgVal)> {
     let n = sig.params.len();
     let rest = n > 0 && sig.params[n - 1].rest;
@@ -124,6 +126,13 @@ fn by_param(r: &mut Resolver<'_>, sig: &Sig, args: &[Node], got: &[Node]) -> Vec
                 i += 1;
             }
             _ => {}
+        }
+    }
+    if spread {
+        for j in i.min(n)..n {
+            if out.iter().all(|(k, _)| *k != j) {
+                out.push((j, ArgVal::Unknown));
+            }
         }
     }
     out
@@ -210,6 +219,7 @@ impl Resolver<'_> {
                         own,
                         at,
                         takes_fn,
+                        given: false,
                     }),
                 )
             }
@@ -285,8 +295,14 @@ impl Resolver<'_> {
             if eval(&site.call, &cx).is_some_and(|ps| ps.is_empty()) {
                 // it calls a function it is given: its help points at
                 // `each` (worked out from the body for the file's own)
-                if let Effect::Call(Callee::Known(sig), _) = &site.call {
-                    site.shown.takes_fn = summary(sig, &table).is_some_and(|ps| !ps.is_empty());
+                if let Effect::Call(Callee::Known(sig), args) = &site.call {
+                    let calls = summary(sig, &table).unwrap_or_default();
+                    site.shown.takes_fn = !calls.is_empty();
+                    // whether the call wrote one of them, or left them
+                    // to their defaults
+                    site.shown.given = calls
+                        .iter()
+                        .any(|(owner, j)| *owner == sig.body && args.iter().any(|(i, _)| i == j));
                 }
                 self.pure_calls.insert(site.at, site.shown);
             }

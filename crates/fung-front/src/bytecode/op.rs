@@ -193,7 +193,7 @@ instructions! {
     /// right side follows (VM26, D184)
     Coalesce "COALESCE" Target Fixed(1, 0), BranchKeep;
     /// `~!`: an Ok's payload goes to arg; an Err is dropped and the right
-    /// side follows; nil is E0604 and any other value E0605
+    /// side follows; any other value, nil too, is E0605
     UnwrapOr "UNWRAPOR" Target Fixed(1, 0), BranchKeep;
     /// b = patterns index; binds and goes on on success, else ip = arg
     Match "MATCH" Target Fixed(1, 0), Branch;

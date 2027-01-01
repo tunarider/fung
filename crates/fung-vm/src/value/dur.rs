@@ -1,12 +1,19 @@
 use fung_front::diag::Diag;
 
-use super::arith::{divzero, overflow, type_error};
+use super::arith::{divzero, type_error};
 use super::{Value, type_name};
 
 /// A duration from a count of nanoseconds, the one way an operation
 /// makes one. The range is symmetric (D179): the least duration is the
 /// greatest one negated, so the least `i64` is past it like any count
 /// that does not fit (E0503), and every duration can be negated.
+/// E0503 for a duration past its range: the message says "integer" for
+/// every count that does not fit, so the help says what a duration holds
+/// (VA90), as for a literal.
+fn overflow() -> Diag {
+    super::arith::overflow().with_help(fung_front::lexer::DUR_RANGE)
+}
+
 pub(super) fn fit(v: Option<i64>) -> Result<Value, Diag> {
     v.filter(|v| *v != i64::MIN)
         .map(Value::Dur)

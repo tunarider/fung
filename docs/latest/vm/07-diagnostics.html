@@ -229,10 +229,12 @@ main()</code></pre><pre class="out err plain" data-code="1"><code>error[E0403]: 
 2 |   take(xs, n)
   |       ^
   |
+  note: `n` is a parameter of `take`
  call path (innermost first):
    example.fung:2 firsts
    example.fung:6 main
-   example.fung:10 &lt;entry&gt;</code></pre></div>
+   example.fung:10 &lt;entry&gt;
+ help: read a number from text with `parse_int(s)!`, or handle its Err</code></pre></div>
 <p>에러는 <code>firsts</code>의 2줄을 가리키고, 경로에는 <code>firsts</code>가 남는다. <code>take</code>의 프레임은 내장 함수의 것이라 경로에 보이지 않는다(내장 함수는 Rust로 썼든 fung으로 썼든 같다, <a href="11-modules.html#builtin-errors">모듈</a>).</p>
 <h3 id="warnings">경고는 없다</h3>
 <p>fung에는 경고가 없다. 예전 경고 가운데 쓰지 않는 이름(W0101·W0102)은 에러 E0239가 되었고, prelude 이름 가리기(W0103)는 허용되는 코드가 되었다. 경고는 <code>run</code>에서 보이지 않으면 아무도 읽지 않고, 보이면 cron 메일과 로그를 더럽힌다. 둘 다 아니려면 에러이거나 아무것도 아니어야 한다. 쓰지 않는 이름은 다른 에러의 결과일 때가 많으므로(오타로 읽지 못한 변수), E0239는 파일에 다른 에러가 없을 때만 낸다. "같은 원인에서 따라 나오는 에러는 억제한다"와 같은 생각이다.</p>
@@ -285,7 +287,7 @@ print(f())</code></pre>
 </div>
 <h2 id="source">코드에서 찾아보기</h2>
 <ul>
-<li><code>crates/fung-front/src/diag.rs</code>: 진단 하나 <code>Diag { code, pos, len, args, help, notes, call_path }</code>. 만드는 함수 <code>error(code, pos, args)</code>와 꾸미는 메서드 <code>Diag::span</code>(밑줄 길이), <code>Diag::with_help</code>, <code>Diag::with_pos</code>(위치가 없을 때만 채운다), <code>Diag::with_call_path</code>.</li>
+<li><code>crates/fung-front/src/diag.rs</code>: 진단 하나 <code>Diag { code, pos, len, args, help, owner, notes, call_path }</code>(<code>owner</code>는 호출 에러가 이름으로 든 매개변수의 주인이고 첫 <code>note:</code> 줄로 찍힌다). 만드는 함수 <code>error(code, pos, args)</code>와 꾸미는 메서드 <code>Diag::span</code>(밑줄 길이), <code>Diag::with_help</code>, <code>Diag::with_pos</code>(위치가 없을 때만 채운다), <code>Diag::with_call_path</code>.</li>
 <li><code>message</code>: 카탈로그의 틀을 인자로 채운다(<code>%s</code> <code>%q</code> <code>%d</code> <code>%v</code>). <code>headline</code>: <code>error[E0204]: …</code> 머리줄.</li>
 <li><code>format</code>: 진단 전체를 찍는다. 발췌는 <code>write_excerpt</code>(탭 펴기 <code>TAB_WIDTH</code>), 호출 경로는 <code>write_call_path</code>(<code>CALL_PATH_HEAD</code> 8, <code>CALL_PATH_TAIL</code> 2).</li>
 <li>종료 코드 <code>EXIT_OK</code>·<code>EXIT_RUNTIME</code>·<code>EXIT_COMPILE</code>·<code>EXIT_USAGE</code>, 그리고 <code>is_compile_error</code>.</li>

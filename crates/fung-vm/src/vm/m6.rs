@@ -5,7 +5,7 @@ use fung_front::bytecode::{Cmp, Op};
 use fung_front::diag::{Arg, Diag, error};
 use fung_front::source::Pos;
 
-use super::{Runtime, Stop, Task, at, discarded, err, internal};
+use super::{Runtime, Stop, Task, at, err, internal};
 use crate::value::{Value, eq, index, type_name};
 
 /// One registered test block: its name, the function to run and where
@@ -33,8 +33,9 @@ impl Runtime {
         let Some((f, pos)) = t.world.tests.get(i).map(|c| (c.func.clone(), c.pos)) else {
             return Err(internal(vec![Arg::Str(format!("no test block {i}"))]));
         };
-        // What the block returns is discarded: an Err in it fails it (02).
-        let r = match discarded(t.call_root(&f, Vec::new())) {
+        // The block's statements discard their own values, an Err among
+        // them where it stands (02, VM71): the block returns nil.
+        let r = match t.call_root(&f, Vec::new()) {
             Err(Stop::Error(d)) => Err(at(*d, pos)),
             r => r.map(|_| ()),
         };

@@ -177,7 +177,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0205",
         "cannot assign to `%s` here: it is bound outside this block",
         "",
-        "a name is bound once, and a block cannot bind an outer one again; build the value with an expression instead, e.g. `x = if … ;;` or `fold`",
+        "not used: merged into E0238",
     ],
     // not raised since it was merged into E0204 (D183)
     [
@@ -198,10 +198,15 @@ const CATALOG: &[[&str; 4]] = &[
         "E0209",
         "cannot reassign `%s`: it is a function or an imported name",
         "",
-        "",
+        "not used: merged into E0238",
     ],
     // not raised since it was merged into E0238 (D122)
-    ["E0210", "function `%s` is defined twice", "", ""],
+    [
+        "E0210",
+        "function `%s` is defined twice",
+        "",
+        "not used: merged into E0238",
+    ],
     ["E0211", "%s %s", "", "use `exit()` to stop a script early"],
     ["E0212", "unknown type `%s`", "", ""],
     // not raised since it was merged into E0237 (D42)
@@ -350,12 +355,7 @@ const CATALOG: &[[&str; 4]] = &[
         "remove it, or start its name with `_` if it is kept on purpose",
     ],
     // not raised since it was merged into E0238 (D122)
-    [
-        "E0240",
-        "`%s` hides %s",
-        "",
-        "a visible name means one thing: give the new one a name of its own",
-    ],
+    ["E0240", "`%s` hides %s", "", "not used: merged into E0238"],
     [
         "E0241",
         "this alternative never matches: %s",
@@ -372,7 +372,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0243",
         "`??` after %s: it is never nil or a result, so the right side is never used",
         "",
-        "not used: `~` takes any value, and `~!` after what is no result is E0604 or E0605",
+        "not used: `~` takes any value, and `~!` after what is no result is E0605",
     ],
     [
         "E0301",
@@ -402,7 +402,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0308",
         "cannot shadow module `%s`",
         "",
-        "import it under another name: `import fs as m`",
+        "not used: merged into E0238",
     ],
     [
         "E0309",
@@ -467,7 +467,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0517",
         "cannot compare values of different types: %s and %s",
         "",
-        "they are never equal; convert one side first (`int(s)`, `str(n)`, `sym(s)`), or test the type with a pattern or `type_of`",
+        "not used: values of different types compare unequal",
     ],
     [
         "E0518",
@@ -514,7 +514,9 @@ const CATALOG: &[[&str; 4]] = &[
     ["E0601", "no pattern matched %s", "", ""],
     ["E0602", "value %s does not match the pattern", "", ""],
     ["E0603", "unhandled Err: %s", "", ""],
-    ["E0604", "`%s` on nil", "", ""],
+    // not raised since nil became a value that is no result like any
+    // other (D197)
+    ["E0604", "`%s` on nil", "", "not used: merged into E0605"],
     [
         "E0605",
         "`%s` on %s, which is not a result (Ok(x) or Err(e))",
@@ -525,7 +527,7 @@ const CATALOG: &[[&str; 4]] = &[
         "E0606",
         "discarded Err: %s",
         "this value is discarded",
-        "handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`",
+        "handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`",
     ],
     [
         "E0607",
@@ -721,7 +723,7 @@ mod tests {
         );
         assert!(!e0508.help.contains("get(m, key, "), "{}", e0508.help);
         // E0243 is retired: `~` takes any value on its left, and `~!`
-        // after what is no result is E0604 or E0605 (D184).
+        // after what is no result is E0605 (D184, D197).
         let e0243 = super::entry("E0243").unwrap();
         assert!(e0243.help.starts_with("not used"), "{}", e0243.help);
         // `??` is no operator (D185): only retired entries still name it.
@@ -737,6 +739,87 @@ mod tests {
         );
     }
 
+    /// Every string literal `"E0123"` in the text.
+    fn codes_in(src: &str) -> Vec<&str> {
+        let b = src.as_bytes();
+        let mut found = Vec::new();
+        for i in 0..b.len().saturating_sub(6) {
+            if b[i] == b'"'
+                && matches!(b[i + 1], b'E' | b'W')
+                && b[i + 2..i + 6].iter().all(u8::is_ascii_digit)
+                && b[i + 6] == b'"'
+            {
+                found.push(&src[i + 1..i + 6]);
+            }
+        }
+        found
+    }
+
+    /// The code outside the tests of the three crates: what can raise an
+    /// error. A file of tests, the tests module at a file's end and the
+    /// comment lines are left out, and so is this table.
+    fn raising_sources() -> String {
+        fn walk(dir: &std::path::Path, out: &mut String) {
+            let mut entries: Vec<_> = std::fs::read_dir(dir)
+                .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+                .map(|e| e.unwrap().path())
+                .collect();
+            entries.sort();
+            for path in entries {
+                if path.is_dir() {
+                    walk(&path, out);
+                    continue;
+                }
+                let name = path.file_name().unwrap().to_str().unwrap();
+                let tests = name.ends_with("tests.rs")
+                    || matches!(name, "testutil.rs" | "run_cases.rs" | "catalog.rs");
+                if !name.ends_with(".rs") || tests {
+                    continue;
+                }
+                let src = std::fs::read_to_string(&path).unwrap();
+                let code = src.split("#[cfg(test)]\nmod tests {").next().unwrap();
+                for line in code.lines() {
+                    if !line.trim_start().starts_with("//") {
+                        out.push_str(line);
+                        out.push('\n');
+                    }
+                }
+            }
+        }
+        let crates = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
+        let mut out = String::new();
+        for c in ["fung-front", "fung-vm", "fung-cli"] {
+            walk(&std::path::Path::new(crates).join(c).join("src"), &mut out);
+        }
+        out
+    }
+
+    /// A number the code raises no more says so in the table (`not
+    /// used: …` in place of its help), and one the table shows as live
+    /// is raised somewhere (FE101): the two lists are the same.
+    #[test]
+    fn a_code_is_retired_exactly_when_nothing_raises_it() {
+        let src = raising_sources();
+        let raised: std::collections::BTreeSet<&str> = codes_in(&src).into_iter().collect();
+        assert!(raised.len() > 100, "{}", raised.len());
+        let mut wrong = Vec::new();
+        for e in CATALOG {
+            let retired = e[3].starts_with("not used: ");
+            match (retired, raised.contains(e[0])) {
+                (false, false) => {
+                    wrong.push(format!("{}: nothing raises it, yet it is live", e[0]))
+                }
+                (true, true) => wrong.push(format!("{}: retired, yet raised", e[0])),
+                _ => {}
+            }
+        }
+        let known: std::collections::BTreeSet<&str> = CATALOG.iter().map(|e| e[0]).collect();
+        for code in raised.difference(&known) {
+            wrong.push(format!("{code}: raised, yet not in the table"));
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     #[test]
     fn spec_file_matches_the_catalog() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/errors.txt");
@@ -750,5 +833,16 @@ mod tests {
             got == want,
             "spec/errors.txt is out of date: run `FUNG_UPDATE_SPEC=1 cargo test spec_file`"
         );
+    }
+
+    /// What is left out of an example is written `…`: three ASCII dots
+    /// are fung's spread (FE102).
+    #[test]
+    fn an_example_in_a_help_elides_with_an_ellipsis() {
+        for [code, _, _, help] in CATALOG {
+            assert!(!help.contains("= ...`"), "{code}: {help}");
+        }
+        let e0606 = super::entry("E0606").unwrap();
+        assert!(e0606.help.ends_with("`_ = …`"), "{}", e0606.help);
     }
 }

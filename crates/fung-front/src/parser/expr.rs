@@ -705,7 +705,11 @@ impl<'a> Parser<'a> {
         self.expect_desc(Kind::RBracket, "`]`")?;
         for bound in [&start, &end] {
             if let Some(op) = looser_than_a_slice(bound) {
-                return Err(err("E0125", bound.pos, vec![s(op)]));
+                let mut e = err("E0125", bound.pos, vec![s(op)]);
+                if bound.head == Head::Then {
+                    e.help = Some(crate::habits::SLICE_THEN.to_string());
+                }
+                return Err(e);
             }
         }
         let lit = if inclusive {

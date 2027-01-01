@@ -1,0 +1,8 @@
+# A spread says that more positional arguments may follow. An argument
+# given twice stays given twice whatever follows, so the call is refused
+# when the file is compiled, like one without a spread (D199).
+fn exec_in(dir, cmd, ...args) = [dir, cmd, args]
+rest = ["-l"]
+print("never")
+print(exec_in("/tmp", "ls", ...rest, dir: "/x"))
+# expect-error: E0405

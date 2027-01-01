@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use fung_front::diag::{Arg, Diag, error};
+use fung_front::diag::{Arg, Diag, Owner, error};
 use fung_front::source::Pos;
 
 use super::cont::{Cont, ContFrame, Flow, Next, Wake};
@@ -104,6 +104,14 @@ impl<'a> Callee<'a> {
         }
     }
 
+    /// Whose parameter `i` is, for a call error that names it (D200).
+    fn owner(self, i: usize) -> Owner {
+        match self {
+            Callee::Fung(p) => fung_owner(p, i),
+            Callee::Native(n) => n.owner(i),
+        }
+    }
+
     /// The slot of the fixed parameter named `k`, if any.
     fn slot_of(self, k: Sym, fixed: usize) -> Option<usize> {
         match self {
@@ -111,6 +119,22 @@ impl<'a> Callee<'a> {
             Callee::Native(n) => n.param_syms[..fixed].iter().position(|&s| s == k),
         }
     }
+}
+
+/// Whose parameter `slot` of a fung function is (D200): where it is
+/// declared too, unless the function is a built-in one, which reads like
+/// one written in Rust (VA19).
+pub(super) fn fung_owner(p: &RtProto, slot: usize) -> Owner {
+    Owner::new(&p.params[slot].name, slot + 1, &p.name, declared(p, slot))
+}
+
+/// Where parameter `slot` of `p` is declared, unknown for a built-in.
+fn declared(p: &RtProto, slot: usize) -> Pos {
+    let decl = match p.builtin {
+        true => None,
+        false => p.param_pos.get(slot).copied(),
+    };
+    decl.unwrap_or_else(no_pos)
 }
 
 /// The stand-in for a continuation's box while it runs (`deliver`).
@@ -367,10 +391,9 @@ impl Task<'_> {
     /// so the error stands where the value was given, also when the call
     /// is a tail call and the caller's frame is about to go (VM61, D190).
     /// A parameter left for its default is checked when the prologue
-    /// fills it (CHECKTYPE). A note says whose parameter it is and where
-    /// it is declared, file and line as a call path writes them: the
-    /// error points at the call, which may be in another file. A builtin
-    /// written in fung reads like one written in Rust, without a note.
+    /// fills it (CHECKTYPE). The error says whose parameter it is
+    /// (`fung_owner`): it points at the call, which may be another
+    /// function's or in another file.
     #[inline(never)]
     fn check_given(&self, c: &Closure, at: usize) -> Result<(), Diag> {
         let p = &*c.proto;
@@ -379,7 +402,7 @@ impl Task<'_> {
             let Some(v) = &self.fiber.stack[at + slot] else {
                 continue;
             };
-            let (mut d, what) = match check {
+            let (d, owner) = match check {
                 ArgCheck::Type(ti) => {
                     let ty = &p.types[ti as usize];
                     if ty.matches(v) {
@@ -395,10 +418,10 @@ impl Task<'_> {
                             Arg::Str(type_name(v)),
                         ],
                     );
-                    if let Some(h) = crate::value::sender_help(ty.text(), v) {
-                        d = d.with_help(h);
+                    if let Some(h) = crate::value::arg_help(ty.text(), v) {
+                        d = d.with_help(&h);
                     }
-                    (d, format!("`{name}` is a parameter"))
+                    (d, fung_owner(p, slot))
                 }
                 // The names are bound by the match at the top of the
                 // body, which this one lets through.
@@ -408,28 +431,10 @@ impl Task<'_> {
                     }
                     let d = error("E0602", no_pos(), vec![Arg::Str(shown_value(v))]);
                     // a pattern has no name: its place among the parameters
-                    (d, format!("the pattern is parameter {}", slot + 1))
+                    (d, Owner::pattern(slot + 1, &p.name, declared(p, slot)))
                 }
             };
-            if !p.builtin {
-                // a `fn` without a name writes types and patterns too
-                let of = match p.name.as_str() {
-                    "" => "the function".to_string(),
-                    n => format!("`{n}`"),
-                };
-                let decl = p
-                    .param_pos
-                    .get(slot)
-                    .map(|q| (self.world.file_name(q.file), q.line))
-                    .filter(|(file, line)| !file.is_empty() && *line > 0);
-                d.notes.push(match decl {
-                    Some((file, line)) => {
-                        format!("note: {what} of {of}, declared at {file}:{line}")
-                    }
-                    None => format!("note: {what} of {of}"),
-                });
-            }
-            return Err(d);
+            return Err(d.owned(owner));
         }
         Ok(())
     }
@@ -484,11 +489,8 @@ impl Task<'_> {
                     ));
                 };
                 if i < npos || filled[i] {
-                    return Err(error(
-                        "E0405",
-                        no_pos(),
-                        vec![Arg::Str(k.name().to_string())],
-                    ));
+                    let d = error("E0405", no_pos(), vec![Arg::Str(k.name().to_string())]);
+                    return Err(d.owned(callee.owner(i)));
                 }
                 filled[i] = true;
                 named.push((i, Value::Nil));
@@ -503,7 +505,8 @@ impl Task<'_> {
                     } else {
                         format!("`{p}`")
                     };
-                    return Err(error("E0407", no_pos(), vec![Arg::Str(which)]));
+                    let d = error("E0407", no_pos(), vec![Arg::Str(which)]);
+                    return Err(d.owned(callee.owner(i)));
                 }
             }
             Ok(())
@@ -580,7 +583,7 @@ impl Task<'_> {
                 self.fiber.native = outer;
                 match r {
                     Ok(v) => Ok(Entered::Value(v)),
-                    Err(e) => Err(self.raised(e, pos)),
+                    Err(e) => Err(self.raised(e, pos, Some(nat))),
                 }
             }
             NativeBody::Step(step) => {
@@ -589,7 +592,7 @@ impl Task<'_> {
                 match r {
                     Ok(Flow::Done(v)) => match returned(v) {
                         Ok(v) => Ok(Entered::Value(v)),
-                        Err(e) => Err(self.raised(e, pos)),
+                        Err(e) => Err(self.raised(e, pos, Some(nat))),
                     },
                     Ok(Flow::Call(k, f, nargs)) => {
                         self.fiber.conts.push(ContFrame {
@@ -613,7 +616,7 @@ impl Task<'_> {
                         });
                         Ok(Entered::Park(w))
                     }
-                    Err(e) => Err(self.raised(e, pos)),
+                    Err(e) => Err(self.raised(e, pos, Some(nat))),
                 }
             }
         }
@@ -766,7 +769,7 @@ impl Task<'_> {
                     }
                     Err(e) => {
                         let c = self.fiber.conts.pop().expect("a continuation");
-                        return Err(self.raised(e, c.pos));
+                        return Err(self.raised(e, c.pos, c.native));
                     }
                 }
                 continue;
@@ -819,7 +822,7 @@ impl Task<'_> {
                 }
                 self.finish(w)
             }
-            Err(e) => Err(self.raised(e, c.pos)),
+            Err(e) => Err(self.raised(e, c.pos, c.native)),
         }
     }
 
@@ -936,10 +939,16 @@ impl Task<'_> {
         let outer = self.fiber.native.replace(nat);
         let r = func(self, args).and_then(returned);
         self.fiber.native = outer;
-        if let Err(Stop::Exit(code)) = r {
-            self.request_exit(code);
-        }
-        Some(r)
+        Some(match r {
+            Err(Stop::Exit(code)) => {
+                self.request_exit(code);
+                Err(Stop::Exit(code))
+            }
+            // the caller places the error; whose argument it names is
+            // known here
+            Err(Stop::Error(d)) => Err(Stop::Error(Box::new(self.own(*d, nat)))),
+            r => r,
+        })
     }
 
     /// The arguments from `at` to the top of the stack, taken off it: a
@@ -954,16 +963,41 @@ impl Task<'_> {
         args
     }
 
-    /// A stop a native raised: an exit ends the whole program (05); an
-    /// error without a position gets the native's call site.
-    pub(super) fn raised(&mut self, e: Stop, pos: Pos) -> Stop {
+    /// A stop the native `nat` raised: an exit ends the whole program
+    /// (05); an error without a position gets the native's call site,
+    /// and says whose argument it names (`own`).
+    pub(super) fn raised(&mut self, e: Stop, pos: Pos, nat: Option<&'static Native>) -> Stop {
         match e {
             Stop::Exit(code) => {
                 self.request_exit(code);
                 Stop::Exit(code)
             }
-            Stop::Error(d) => at(*d, pos),
+            Stop::Error(d) => match nat {
+                Some(nat) => at(self.own(*d, nat), pos),
+                None => at(*d, pos),
+            },
         }
+    }
+
+    /// An E0403 the body of `nat` raised names one of its parameters:
+    /// the error says so (D200). One with a position or an owner is
+    /// another call's, passing through. A check (`nat::check`) names a
+    /// parameter of the built-in function written in fung that asked for
+    /// it: the one user code called (`Frame::entry`).
+    fn own(&self, d: Diag, nat: &'static Native) -> Diag {
+        if d.code != "E0403" || d.owner.is_some() || !d.pos.is_zero() {
+            return d;
+        }
+        let Some(Arg::Str(param)) = d.args.first() else {
+            return d;
+        };
+        let entry = match nat.for_caller {
+            true => self.fiber.frames.last().and_then(|f| f.entry.as_ref()),
+            false => None,
+        };
+        let of = entry.map_or(nat.name, |p| p.name.as_str());
+        let owner = Owner::new(param, 0, of, no_pos());
+        d.owned(owner)
     }
 
     /// Pushes an argument for the call a step native asks for next

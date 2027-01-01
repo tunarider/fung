@@ -5,8 +5,8 @@
 //! `fung check` finds what running would.
 
 use super::{Resolver, lit_str};
-use crate::diag::{Arg, Diag, error};
-use crate::source::Pos;
+use crate::diag::{Arg, Diag, Owner, error};
+use crate::source::{FileId, Pos};
 use crate::tree::{FnInfo, Head, Node};
 
 /// One parameter of a known function, as a call binds it.
@@ -18,7 +18,17 @@ pub struct SigParam {
     /// The parameter's type annotation with aliases expanded, as the run
     /// checks it (D113); `None` when unchecked.
     pub types: Option<Vec<String>>,
+    /// Where it is declared, for the note of a call error that names it
+    /// (D200); unknown (line 0) for a built-in function's.
+    pub decl: Pos,
 }
+
+/// No declaration to point at: a built-in function's parameter.
+const NO_DECL: Pos = Pos {
+    file: FileId(0),
+    line: 0,
+    col: 0,
+};
 
 /// The parameters of a known function, in order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -96,6 +106,7 @@ impl Sig {
                     default,
                     rest,
                     types,
+                    decl: NO_DECL,
                 }
             })
             .collect();
@@ -134,6 +145,7 @@ impl Sig {
                 default: p.has_default,
                 rest: p.rest,
                 types: None,
+                decl: p.pos,
             })
             .collect();
         Sig {
@@ -144,6 +156,22 @@ impl Sig {
             body: None,
             unset: Vec::new(),
         }
+    }
+
+    /// The parameters without where they are declared: a built-in
+    /// function written in fung reads like one written in Rust (VA19).
+    pub fn undeclared(mut self) -> Sig {
+        for p in &mut self.params {
+            p.decl = NO_DECL;
+        }
+        self
+    }
+
+    /// Whose parameter `i` is, for a call error that names it (D200):
+    /// `name` is what the function's errors call it.
+    pub(super) fn owner(&self, name: &str, i: usize) -> Owner {
+        let p = &self.params[i];
+        Owner::new(&p.name, i + 1, name, p.decl)
     }
 
     /// The list as [`Sig::parse`] reads it.
@@ -170,21 +198,39 @@ impl Sig {
     /// The first error binding these arguments gives, as `bind_in_place`
     /// finds it: too many positional arguments (E0402), a named one that
     /// is no parameter (E0406) or fills one already filled (E0405), a
-    /// parameter left without a value (E0407). A spread (`...xs`, D45)
-    /// leaves the count to the call: only the names are checked then, and
-    /// the arguments written before it when they are already too many
-    /// (D110).
+    /// parameter left without a value (E0407).
+    ///
+    /// A spread (`...xs`, D45) is the last positional argument and says
+    /// that zero or more follow (D199): the ones written before it are
+    /// the fewest the call gives. An error that more arguments cannot
+    /// take away is found here as in any call; the one they may take
+    /// away, a parameter left without a value, is the call's.
     pub(super) fn check(&self, name: &str, args: &[Node], pos: Pos) -> Option<Diag> {
         let n = self.params.len();
         let rest = n > 0 && self.params[n - 1].rest;
         let fixed = if rest { n - 1 } else { n };
         let spread = args.iter().any(|a| a.head == Head::Spread);
-        let npos = args.iter().filter(|a| a.head != Head::Named).count();
+        // the positional arguments written: all of them, or the fewest
+        let npos = args
+            .iter()
+            .filter(|a| a.head != Head::Named && a.head != Head::Spread)
+            .count();
         let named: Vec<&str> = args
             .iter()
             .filter(|a| a.head == Head::Named)
             .map(lit_str)
             .collect();
+        if named.is_empty() && npos == n && !rest && !spread {
+            return None;
+        }
+        if npos > fixed && !rest {
+            let got = match spread {
+                true => Arg::Str(format!("at least {npos}")),
+                false => Arg::Int(npos as i64),
+            };
+            let args = vec![Arg::Str(name.to_string()), Arg::Int(fixed as i64), got];
+            return Some(error("E0402", pos, args));
+        }
         // Each name is looked up in a table made once, and what the names
         // fill is marked once: a call with many named arguments is checked
         // in linear time.
@@ -194,45 +240,19 @@ impl Sig {
             .rev()
             .map(|(i, p)| (p.name.as_str(), i))
             .collect();
-        let slot_of = |k: &str| slots.get(k).copied();
-        if spread {
-            if let Some(k) = named.iter().find(|k| slot_of(k).is_none()) {
-                return Some(no_such(name, k, pos));
-            }
-            let written = args
-                .iter()
-                .filter(|a| a.head != Head::Named && a.head != Head::Spread)
-                .count();
-            if written > fixed && !rest {
-                let args = vec![
-                    Arg::Str(name.to_string()),
-                    Arg::Int(fixed as i64),
-                    Arg::Str(format!("at least {written}")),
-                ];
-                return Some(error("E0402", pos, args));
-            }
-            return None;
-        }
-        if named.is_empty() && npos == n && !rest {
-            return None;
-        }
-        if npos > fixed && !rest {
-            let args = vec![
-                Arg::Str(name.to_string()),
-                Arg::Int(fixed as i64),
-                Arg::Int(npos as i64),
-            ];
-            return Some(error("E0402", pos, args));
-        }
         let mut filled = vec![false; fixed];
         for k in &named {
-            let Some(i) = slot_of(k) else {
+            let Some(&i) = slots.get(k) else {
                 return Some(no_such(name, k, pos));
             };
             if i < npos {
-                return Some(error("E0405", pos, vec![Arg::Str(k.to_string())]));
+                let d = error("E0405", pos, vec![Arg::Str(k.to_string())]);
+                return Some(d.owned(self.owner(name, i)));
             }
             filled[i] = true;
+        }
+        if spread {
+            return None;
         }
         let unfilled = self.params[..fixed].iter().zip(&filled).enumerate();
         for (i, (p, filled)) in unfilled.skip(npos.min(fixed)) {
@@ -245,7 +265,8 @@ impl Sig {
             } else {
                 format!("`{}`", p.name)
             };
-            return Some(error("E0407", pos, vec![Arg::Str(which)]));
+            let d = error("E0407", pos, vec![Arg::Str(which)]);
+            return Some(d.owned(self.owner(name, i)));
         }
         None
     }
@@ -398,8 +419,8 @@ impl Resolver<'_> {
         // what the call binds is checked as the run does (D113): the
         // literals written as arguments, not what a name holds (D164)
         let wrong = wrong.or_else(|| {
-            let (_, sig) = known.as_ref()?;
-            super::annot::argument_error(sig, &n.kids[1..], &|name| self.kept.get(name))
+            let (name, sig) = known.as_ref()?;
+            super::annot::argument_error(name, sig, &n.kids[1..], &|name| self.kept.get(name))
         });
         self.note_call(n, &kids, known, wrong.is_some());
         self.errs.extend(wrong);

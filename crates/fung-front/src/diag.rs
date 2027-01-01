@@ -36,10 +36,71 @@ pub struct Diag {
     pub args: Vec<Arg>,
     /// Overrides the catalog help line when set.
     pub help: Option<String>,
+    /// Whose parameter a call error names (D200): a note, the first.
+    pub owner: Option<Owner>,
     /// Extra lines after the excerpt.
     pub notes: Vec<String>,
     /// Runtime call path, innermost first; set by the VM.
     pub call_path: Vec<CallSite>,
+}
+
+/// The function whose parameter a call error names (D200). A call error
+/// stands at the call, which need not be a call of that function
+/// (`map(rows, first)`: the argument is `first`'s) nor in its file. The
+/// compiler and the run say it with the same words: `text`, and where
+/// the parameter is declared when the function is the program's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Owner {
+    /// "`xs` is a parameter of `first`".
+    pub text: String,
+    /// The parameter; unknown (line 0) for a built-in function.
+    pub decl: Pos,
+}
+
+impl Owner {
+    /// The parameter `param` of the function its errors call `of`, the
+    /// `place`th (from 1). A parameter with no name in the source (one
+    /// written as a pattern, the `_` of a partial application: its
+    /// hidden name starts with `$`) goes by its place, as the error
+    /// does. A function made without a name is "the function".
+    pub fn new(param: &str, place: usize, of: &str, decl: Pos) -> Owner {
+        let of = Owner::function(of);
+        let text = if param.is_empty() || crate::tree::is_hidden(param) {
+            format!("parameter {place} of {of}")
+        } else {
+            format!("`{param}` is a parameter of {of}")
+        };
+        Owner { text, decl }
+    }
+
+    /// The parameter written as a pattern that a value did not match
+    /// (E0602): the `place`th of the function `of`.
+    pub fn pattern(place: usize, of: &str, decl: Pos) -> Owner {
+        let of = Owner::function(of);
+        Owner {
+            text: format!("the pattern is parameter {place} of {of}"),
+            decl,
+        }
+    }
+
+    fn function(of: &str) -> String {
+        match of {
+            "" | crate::resolve::NAMELESS => crate::resolve::NAMELESS.to_string(),
+            name => format!("`{name}`"),
+        }
+    }
+
+    /// The note: the text, then file and line as a call path writes
+    /// them when the declaration is known.
+    pub fn note(&self, sources: &SourceMap) -> String {
+        let known = !self.decl.is_zero() && (self.decl.file.0 as usize) < sources.len();
+        match known.then(|| sources.name(self.decl.file)) {
+            Some(file) if !file.is_empty() => {
+                format!("note: {}, declared at {file}:{}", self.text, self.decl.line)
+            }
+            _ => format!("note: {}", self.text),
+        }
+    }
 }
 
 /// One frame of the call path shown with runtime errors.
@@ -60,6 +121,7 @@ pub fn error(code: &str, pos: Pos, args: Vec<Arg>) -> Diag {
         len: 0,
         args,
         help: None,
+        owner: None,
         notes: Vec::new(),
         call_path: Vec::new(),
     }
@@ -68,6 +130,13 @@ pub fn error(code: &str, pos: Pos, args: Vec<Arg>) -> Diag {
 impl Diag {
     pub fn span(mut self, n: usize) -> Self {
         self.len = n;
+        self
+    }
+
+    /// Says whose parameter the error names (D200), if nothing said so
+    /// yet: the innermost call knows.
+    pub fn owned(mut self, owner: Owner) -> Self {
+        self.owner.get_or_insert(owner);
         self
     }
 
@@ -162,6 +231,9 @@ pub fn format(d: &Diag, sources: &SourceMap) -> String {
         {
             write_excerpt(&mut b, d, line, chars);
         }
+    }
+    if let Some(o) = &d.owner {
+        b.push_str(&format!("  {}\n", o.note(sources)));
     }
     for note in &d.notes {
         b.push_str(&format!("  {note}\n"));

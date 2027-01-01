@@ -35,6 +35,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |                              ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -48,6 +49,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -60,6 +62,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -72,6 +75,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="America/New_York" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -185,6 +190,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -195,6 +201,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -205,6 +212,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -215,6 +223,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -227,6 +236,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -244,6 +254,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -259,6 +270,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -271,6 +283,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.utc(1))"
 -- stdout
@@ -281,6 +294,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.local(\"x\"))"
 -- stdout
@@ -291,6 +305,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.unix(nil))"
 -- stdout
@@ -301,6 +316,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="America/New_York" "print(time.parts([]))"
 -- stdout
@@ -311,6 +327,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="America/New_York" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -352,6 +369,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |                              ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -365,6 +383,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -377,6 +396,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -389,6 +409,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ=":America/New_York" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -502,6 +524,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -512,6 +535,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -522,6 +546,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -532,6 +557,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -544,6 +570,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -561,6 +588,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -576,6 +604,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -588,6 +617,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.utc(1))"
 -- stdout
@@ -598,6 +628,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.local(\"x\"))"
 -- stdout
@@ -608,6 +639,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.unix(nil))"
 -- stdout
@@ -618,6 +650,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ=":America/New_York" "print(time.parts([]))"
 -- stdout
@@ -628,6 +661,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ=":America/New_York" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -669,6 +703,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -682,6 +717,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -694,6 +730,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -706,6 +743,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -819,6 +858,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -829,6 +869,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -839,6 +880,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -849,6 +891,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -861,6 +904,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -878,6 +922,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -893,6 +938,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -905,6 +951,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.utc(1))"
 -- stdout
@@ -915,6 +962,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.local(\"x\"))"
 -- stdout
@@ -925,6 +973,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.unix(nil))"
 -- stdout
@@ -935,6 +984,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "print(time.parts([]))"
 -- stdout
@@ -945,6 +995,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="/usr/share/zoneinfo/Europe/Berlin" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -986,6 +1037,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -999,6 +1051,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1011,6 +1064,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1023,6 +1077,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="Europe/Berlin" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -1136,6 +1192,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -1146,6 +1203,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -1156,6 +1214,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -1166,6 +1225,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1178,6 +1238,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1195,6 +1256,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -1210,6 +1272,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -1222,6 +1285,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.utc(1))"
 -- stdout
@@ -1232,6 +1296,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.local(\"x\"))"
 -- stdout
@@ -1242,6 +1307,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.unix(nil))"
 -- stdout
@@ -1252,6 +1318,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="Europe/Berlin" "print(time.parts([]))"
 -- stdout
@@ -1262,6 +1329,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="Europe/Berlin" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -1303,6 +1371,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -1316,6 +1385,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1328,6 +1398,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1340,6 +1411,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="Asia/Seoul" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -1453,6 +1526,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -1463,6 +1537,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -1473,6 +1548,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -1483,6 +1559,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1495,6 +1572,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1512,6 +1590,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -1527,6 +1606,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -1539,6 +1619,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.utc(1))"
 -- stdout
@@ -1549,6 +1630,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.local(\"x\"))"
 -- stdout
@@ -1559,6 +1641,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.unix(nil))"
 -- stdout
@@ -1569,6 +1652,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="Asia/Seoul" "print(time.parts([]))"
 -- stdout
@@ -1579,6 +1663,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="Asia/Seoul" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -1620,6 +1705,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |                              ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -1633,6 +1719,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1645,6 +1732,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1657,6 +1745,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="UTC" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -1770,6 +1860,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="UTC" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -1780,6 +1871,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="UTC" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -1790,6 +1882,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="UTC" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -1800,6 +1893,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1812,6 +1906,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1829,6 +1924,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -1844,6 +1940,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -1856,6 +1953,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="UTC" "print(time.utc(1))"
 -- stdout
@@ -1866,6 +1964,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="UTC" "print(time.local(\"x\"))"
 -- stdout
@@ -1876,6 +1975,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="UTC" "print(time.unix(nil))"
 -- stdout
@@ -1886,6 +1986,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="UTC" "print(time.parts([]))"
 -- stdout
@@ -1896,6 +1997,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="UTC" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -1937,6 +2039,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |                              ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -1950,6 +2053,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1962,6 +2066,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -1974,6 +2079,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -2087,6 +2194,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -2097,6 +2205,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -2107,6 +2216,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -2117,6 +2227,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2129,6 +2240,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2146,6 +2258,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -2161,6 +2274,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -2173,6 +2287,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="" "print(time.utc(1))"
 -- stdout
@@ -2183,6 +2298,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="" "print(time.local(\"x\"))"
 -- stdout
@@ -2193,6 +2309,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="" "print(time.unix(nil))"
 -- stdout
@@ -2203,6 +2320,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="" "print(time.parts([]))"
 -- stdout
@@ -2213,6 +2331,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout
@@ -2256,6 +2375,7 @@
 | 3 |   t = time.utc(time.from_unix(n))
 |   |                              ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:3       <lambda>
 |    -e:2       <entry>
@@ -2270,6 +2390,7 @@
 | 2 | print(time.from_unix(4611686018427387904))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2283,6 +2404,7 @@
 | 2 | print(time.from_unix(-4611686018427387904), time.from_unix(-4611686018427387903))
 |   |                     ^
 |   |
+|   note: `n` is a parameter of `from_unix`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2295,6 +2417,8 @@
 | 2 | print(time.from_unix("1"))
 |   |                      ^
 |   |
+|   note: `n` is a parameter of `from_unix`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== TZ="No/Such_Zone" "for s in [\"2026-03-08 01:59\", \"2026-03-08 02:00\", \"202… (399 bytes, c825d06ba55ec9d4)
 -- stdout
@@ -2414,6 +2538,7 @@
 | 2 | print(time.format(1))
 |   |                   ^
 |   |
+|   note: `t` is a parameter of `format`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.format(time.from_unix(0), 1))"
 -- stdout
@@ -2424,6 +2549,7 @@
 | 2 | print(time.format(time.from_unix(0), 1))
 |   |                                      ^
 |   |
+|   note: `format` is a parameter of `format`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.parse(\"x\", 1))"
 -- stdout
@@ -2434,6 +2560,7 @@
 | 2 | print(time.parse("x", 1))
 |   |                       ^
 |   |
+|   note: `format` is a parameter of `parse`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.parse(\"12:30\", \"HH:mm\"))"
 -- stdout
@@ -2444,6 +2571,7 @@
 | 2 | print(time.parse("12:30", "HH:mm"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2456,6 +2584,7 @@
 | 2 | print(time.parse("x", "YYYY-MM-DD MMM"))
 |   |                 ^
 |   |
+|   note: `format` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2475,6 +2604,7 @@
 | 2 | print(time.format(time.from_unix(0), "%Y-%m-%d"))
 |   |                  ^
 |   |
+|   note: `format` is a parameter of `format`
 |  call path (innermost first):
 |    -e:2       <entry>
 |  help: tokens are `YYYY`, `YY`, `MM`, `MMM`, `DD`, `ddd`, `HH`, `mm`, `ss`, `SSS`, `Z`, `ZZ`, not `%Y`
@@ -2491,6 +2621,7 @@
 | 6 | print(time.utc(late))
 |   |               ^
 |   |
+|   note: `t` is a parameter of `utc`
 |  call path (innermost first):
 |    -e:6       <entry>
 -- exit: 1
@@ -2503,6 +2634,7 @@
 | 2 | print(time.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.utc(1))"
 -- stdout
@@ -2513,6 +2645,7 @@
 | 2 | print(time.utc(1))
 |   |                ^
 |   |
+|   note: `t` is a parameter of `utc`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.local(\"x\"))"
 -- stdout
@@ -2523,6 +2656,7 @@
 | 2 | print(time.local("x"))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `local`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.unix(nil))"
 -- stdout
@@ -2533,6 +2667,7 @@
 | 2 | print(time.unix(nil))
 |   |                 ^
 |   |
+|   note: `t` is a parameter of `unix`
 -- exit: 2
 ==== TZ="No/Such_Zone" "print(time.parts([]))"
 -- stdout
@@ -2543,6 +2678,7 @@
 | 2 | print(time.parts([]))
 |   |                  ^
 |   |
+|   note: `t` is a parameter of `parts`
 -- exit: 2
 ==== TZ="No/Such_Zone" "n = time.now()\nprint(type_of(n), time.unix(n) > 1790000000… (139 bytes, 8ba7ea2e0c0338a8)
 -- stdout

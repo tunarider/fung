@@ -214,7 +214,7 @@ mod tests {
         );
         assert_eq!(
             b.module_signature("conc", "pmap"),
-            Some("xs, f: fn, limit: int | nil=?")
+            Some("xs: list | range | receiver, f: fn, limit: int | nil=?")
         );
         assert_eq!(
             b.module_signature("conc", "retry"),

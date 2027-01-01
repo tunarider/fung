@@ -527,6 +527,13 @@ impl<'a> Parser<'a> {
                 e.help = Some(habits::compound(&p.text));
                 return Box::new(e);
             }
+            // `x === y`, and `x!== y` (`!=` then `=`, FE102)
+            (Some(p), Kind::Assign) if matches!(p.kind, Kind::Eq | Kind::Ne) && touching(p) => {
+                let op = format!("{}=", p.text);
+                let mut e = error("E0110", p.pos, vec![s(format!("`{op}`"))]).span(3);
+                e.help = habits::operator(&op).map(str::to_string);
+                return Box::new(e);
+            }
             // `x++`, and `++` between two values (FE82)
             (Some(p), Kind::Plus) if p.kind == Kind::Plus && touching(p) => {
                 let mut e = error("E0110", p.pos, vec![s("`++`")]).span(2);
@@ -628,6 +635,26 @@ impl<'a> Parser<'a> {
             return Err(self.expected(what, Some(k)));
         }
         Ok(self.next())
+    }
+
+    /// Reads the name a variable is bound to: a parameter, the rest of a
+    /// pattern, a module's alias, an imported name. Every such place
+    /// reads it here, so that the rule is one (D198): an uppercase name
+    /// is a tag and names no variable (E0225), wherever it would be
+    /// bound; any other token is E0110 with "expected `what`". The
+    /// places that tell a bound name by what follows it (`X = 1`,
+    /// `X => …`, `fn X(`) give the same error by `tag_as_name`.
+    fn bind_name(&mut self, what: &str) -> PResult<&'a Token> {
+        if self.at(Kind::Tag) {
+            return Err(tag_as_name(self.peek()));
+        }
+        self.expect_desc(Kind::Name, what)
+    }
+
+    /// Reads a name that is no variable's: a type alias's, which is
+    /// bound to no value (07). An uppercase one is a syntax error.
+    fn alias_name(&mut self, what: &str) -> PResult<&'a Token> {
+        self.expect_desc(Kind::Name, what)
     }
 
     fn skip_seps(&mut self) {

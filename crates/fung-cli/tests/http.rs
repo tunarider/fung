@@ -574,62 +574,63 @@ const NO_SERVER: &[&str] = &[
 /// Argument errors: E0403 at the user's call (the URL is read before the
 /// headers' values). `(program, the error and excerpt, the call path)`.
 /// The `http` functions are fung functions, and their frames are left out
-/// of the call path like every built-in function's (VA19).
+/// of the call path like every built-in function's (VA19). A note says
+/// whose parameter the error names (D200).
 const ARG_ERRORS: &[(&str, &str, &str)] = &[
     (
         "print(1)\nhttp.get(1)",
-        "error[E0403]: argument `url` must be str, got int\n  --> -e:3:10\n  |\n3 | http.get(1)\n  |          ^\n  |\n",
+        "error[E0403]: argument `url` must be str, got int\n  --> -e:3:10\n  |\n3 | http.get(1)\n  |          ^\n  |\n  note: `url` is a parameter of `get`\n",
         "",
     ),
     (
         "fn f() = print(http.post(\"x\", 1))\nf()",
-        "error[E0403]: argument `body` must be str | nil, got int\n  --> -e:2:31\n  |\n2 | fn f() = print(http.post(\"x\", 1))\n  |                               ^\n  |\n",
+        "error[E0403]: argument `body` must be str | nil, got int\n  --> -e:2:31\n  |\n2 | fn f() = print(http.post(\"x\", 1))\n  |                               ^\n  |\n  note: `body` is a parameter of `post`\n",
         "",
     ),
     (
         "http.get(\"http://x\", headers: {a: 1})",
-        "error[E0403]: argument `headers` must be a map of strings, got a map holding int\n  --> -e:2:9\n  |\n2 | http.get(\"http://x\", headers: {a: 1})\n  |         ^\n  |\n",
+        "error[E0403]: argument `headers` must be a map of strings, got a map holding int\n  --> -e:2:9\n  |\n2 | http.get(\"http://x\", headers: {a: 1})\n  |         ^\n  |\n  note: `headers` is a parameter of `get`\n",
         "   -e:2       <entry>\n",
     ),
     (
         "http.get(\"http://x\", headers: 1)",
-        "error[E0403]: argument `headers` must be map, got int\n  --> -e:2:31\n  |\n2 | http.get(\"http://x\", headers: 1)\n  |                               ^\n  |\n",
+        "error[E0403]: argument `headers` must be map, got int\n  --> -e:2:31\n  |\n2 | http.get(\"http://x\", headers: 1)\n  |                               ^\n  |\n  note: `headers` is a parameter of `get`\n",
         "",
     ),
     (
         "http.get(\"http://x\", timeout: 1)",
-        "error[E0403]: argument `timeout` must be dur | nil, got int\n  --> -e:2:31\n  |\n2 | http.get(\"http://x\", timeout: 1)\n  |                               ^\n  |\n",
+        "error[E0403]: argument `timeout` must be dur | nil, got int\n  --> -e:2:31\n  |\n2 | http.get(\"http://x\", timeout: 1)\n  |                               ^\n  |\n  note: `timeout` is a parameter of `get`\n",
         "",
     ),
     (
         "http.request(1, \"x\")",
-        "error[E0403]: argument `method` must be str, got int\n  --> -e:2:14\n  |\n2 | http.request(1, \"x\")\n  |              ^\n  |\n",
+        "error[E0403]: argument `method` must be str, got int\n  --> -e:2:14\n  |\n2 | http.request(1, \"x\")\n  |              ^\n  |\n  note: `method` is a parameter of `request`\n",
         "",
     ),
     (
         "http.request(\"GET\", 1)",
-        "error[E0403]: argument `url` must be str, got int\n  --> -e:2:21\n  |\n2 | http.request(\"GET\", 1)\n  |                     ^\n  |\n",
+        "error[E0403]: argument `url` must be str, got int\n  --> -e:2:21\n  |\n2 | http.request(\"GET\", 1)\n  |                     ^\n  |\n  note: `url` is a parameter of `request`\n",
         "",
     ),
     (
         "http.request(\"GET\", \"x\", 1)",
-        "error[E0403]: argument `body` must be str | nil, got int\n  --> -e:2:26\n  |\n2 | http.request(\"GET\", \"x\", 1)\n  |                          ^\n  |\n",
+        "error[E0403]: argument `body` must be str | nil, got int\n  --> -e:2:26\n  |\n2 | http.request(\"GET\", \"x\", 1)\n  |                          ^\n  |\n  note: `body` is a parameter of `request`\n",
         "",
     ),
     // `serve` (Task 5); `ready` is `fn | nil`, checked at the call (L13)
     (
         "http.serve(1, r => r)",
-        "error[E0403]: argument `addr` must be str, got int\n  --> -e:2:12\n  |\n2 | http.serve(1, r => r)\n  |            ^\n  |\n",
+        "error[E0403]: argument `addr` must be str, got int\n  --> -e:2:12\n  |\n2 | http.serve(1, r => r)\n  |            ^\n  |\n  note: `addr` is a parameter of `serve`\n",
         "",
     ),
     (
         "http.serve(\"a\", 1)",
-        "error[E0403]: argument `handler` must be fn, got int\n  --> -e:2:17\n  |\n2 | http.serve(\"a\", 1)\n  |                 ^\n  |\n",
+        "error[E0403]: argument `handler` must be fn, got int\n  --> -e:2:17\n  |\n2 | http.serve(\"a\", 1)\n  |                 ^\n  |\n  note: `handler` is a parameter of `serve`\n",
         "",
     ),
     (
         "http.serve(\"a\", r => r, ready: 1)",
-        "error[E0403]: argument `ready` must be fn | nil, got int\n  --> -e:2:32\n  |\n2 | http.serve(\"a\", r => r, ready: 1)\n  |                                ^\n  |\n",
+        "error[E0403]: argument `ready` must be fn | nil, got int\n  --> -e:2:32\n  |\n2 | http.serve(\"a\", r => r, ready: 1)\n  |                                ^\n  |\n  note: `ready` is a parameter of `serve`\n",
         "",
     ),
     // the call itself is wrong: caught when the file is compiled (D43),
@@ -637,7 +638,7 @@ const ARG_ERRORS: &[(&str, &str, &str)] = &[
     // argument its parameter's annotation refuses (D113, above)
     (
         "http.get()",
-        "error[E0407]: missing argument `url`\n  --> -e:2:9\n  |\n2 | http.get()\n  |         ^\n  |\n",
+        "error[E0407]: missing argument `url`\n  --> -e:2:9\n  |\n2 | http.get()\n  |         ^\n  |\n  note: `url` is a parameter of `get`\n",
         "",
     ),
     (
@@ -889,7 +890,7 @@ fn argument_errors_point_at_the_call() {
     // (L8): the error points at that call, and the path keeps `g`.
     let src = "import http\nfn g(x) = http.get(x)\nfn h() = print(g(1))\nh()";
     let want = format!(
-        "error[E0403]: argument `url` must be str, got int\n  --> -e:2:19\n  |\n2 | fn g(x) = http.get(x)\n  |                   ^\n  |\n call path (innermost first):\n{}",
+        "error[E0403]: argument `url` must be str, got int\n  --> -e:2:19\n  |\n2 | fn g(x) = http.get(x)\n  |                   ^\n  |\n  note: `url` is a parameter of `get`\n call path (innermost first):\n{}",
         "   -e:2       g\n   -e:3       h\n   -e:4       <entry>\n"
     );
     let r = run(&bin, src);

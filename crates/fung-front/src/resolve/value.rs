@@ -51,6 +51,9 @@ pub(super) struct PureCall {
     /// It calls a function it is given (`map`, `fold`): its help says
     /// where a pass for the effects goes.
     pub(super) takes_fn: bool,
+    /// This call gives it one: without, the default stands in and there
+    /// is no function of the caller's to speak of (FE102).
+    pub(super) given: bool,
 }
 
 /// The calls of functions known to have no effect, by `(line, col)`.
@@ -369,7 +372,10 @@ fn discarded(n: &Node, pure: &Pure) -> Diag {
     };
     let help = match n.head {
         Head::Name => {
-            format!("to call it, add `()`: `{op}()`; to discard it on purpose, write `_ = {op}`")
+            // what the name holds is not followed (D164)
+            format!(
+                "if `{op}` is a function, call it: `{op}()`; to discard its value on purpose, write `_ = {op}`"
+            )
         }
         Head::Fn => "call it, or assign it to a name".to_string(),
         Head::Do => {
@@ -400,6 +406,7 @@ fn pure_call(n: &Node, pure: &Pure) -> Option<Diag> {
         own,
         at,
         takes_fn,
+        given,
     } = pure.get(&(n.pos.line, n.pos.col))?;
     // a `for` is the statement, not a call the code shows (D174)
     if is_for(n) {
@@ -424,9 +431,13 @@ fn pure_call(n: &Node, pure: &Pure) -> Option<Diag> {
             .with_help("this function has no effect: it only computes its result; use the result, or write `_ = …` to discard it on purpose"),
         );
     }
-    let help = if *takes_fn {
+    let help = if *takes_fn && *given {
         format!(
             "the function given to `{own}` has no effect, so this call has none: use its result, or give it a function that does something"
+        )
+    } else if *takes_fn {
+        format!(
+            "`{own}` has no effect when called without a function that does something: use its result, or give it one"
         )
     } else {
         format!(
@@ -560,9 +571,26 @@ fn operator_types<'t>(op: &str, a: &'t str, b: &'t str) -> Option<Result<(), (&'
             }
             (num(a) && num(b)) || both("str") || both("dur")
         }
+        // a function has no sameness (D116): two of them are the error,
+        // any other pair an answer (values of two types are unequal, and
+        // what two lists hold the values decide)
+        "==" | "!=" => !both("fn"),
         _ => return None,
     };
     Some(if fine { Ok(()) } else { Err((a, b)) })
+}
+
+/// E0605: the operator `op` (`!`, `?`, `~!`) after a value of type `ty`,
+/// which is no result. nil is no result as an int is none (D197); under
+/// one of these it is most often "none" taken for a failure, and the
+/// help names the operator that is nil's.
+pub fn no_result(op: &str, ty: &str, pos: Pos) -> Diag {
+    let what = format!("a value of type {ty}");
+    let d = error("E0605", pos, vec![Arg::Str(op.into()), Arg::Str(what)]);
+    match ty {
+        "nil" => d.with_help("nil is not a failure; give it a default with `~`"),
+        _ => d,
+    }
 }
 
 /// What the types of the literals in `n` settle before the program runs
@@ -598,6 +626,13 @@ pub(super) fn literal_type_error<'n>(n: &'n Node) -> Option<Diag> {
         }
     }
     None
+}
+
+/// Whether computing `n` itself is an error whatever its branches do: a
+/// value that never comes out, so nothing around it sees where it ends
+/// (FE102; the error computed first is the one reported).
+pub(super) fn fails(n: &Node) -> bool {
+    operand_error(n, &|k| k).is_some()
 }
 
 /// The operands of `n` whose types `operand_error` reads.
@@ -712,7 +747,7 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
                 "//" => "floor-divide",
                 "%" => "take the remainder of",
                 "**" => "raise",
-                "<" | ">" | "<=" | ">=" => "compare",
+                "<" | ">" | "<=" | ">=" | "==" | "!=" => "compare",
                 _ => return None,
             };
             let (x, y) = operator_types(op, a, b)?.err()?;
@@ -731,6 +766,10 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
                 return Some(e.with_help(
                     "put the value into the text with `\"${…}\"`, or convert it with `str(…)`",
                 ));
+            }
+            // two functions under `==`: the run's help (FE99)
+            if matches!(op, "==" | "!=") {
+                return Some(e.with_help(FN_SAMENESS_HELP));
             }
             // `1s // 3`: a duration is divided by a number, with `/` (VA85)
             if op == "//" && a == "dur" && matches!(b, "int" | "float") {
@@ -778,15 +817,9 @@ fn operand_error<'n>(n: &'n Node, seen: &dyn Fn(&'n Node) -> &'n Node) -> Option
             if n.head == Head::Coalesce && lit_str(n) != "~!" {
                 return None;
             }
-            let op = Arg::Str(lit_str(n).into());
             match ty(&n.kids[0])? {
                 "Ok" | "Err" => None,
-                "nil" => Some(error("E0604", n.pos, vec![op])),
-                t => Some(error(
-                    "E0605",
-                    n.pos,
-                    vec![op, Arg::Str(format!("a value of type {t}"))],
-                )),
+                t => Some(no_result(lit_str(n), t, n.pos)),
             }
         }
         // `assert` takes a bool
@@ -866,6 +899,11 @@ fn field_error(e: Diag, t: &str, name: &str) -> Diag {
         e.with_help(&format!("{a} {t} has no fields: only maps and modules do"))
     }
 }
+
+/// The help of E0501 for two functions under `==` or `!=`: the
+/// compiler's for two function literals, and the run's.
+pub const FN_SAMENESS_HELP: &str =
+    "functions have no equality; compare a name or a value that stands for each";
 
 /// The run's help for an operator's type error on a result (VA39).
 fn run_help(e: Diag, types: &[&str]) -> Diag {

@@ -257,6 +257,13 @@ impl State<'_> {
             Err(errs) => return (b, errs),
         };
         b.sigs = std::mem::take(&mut res.sigs);
+        if is_stdlib {
+            // a built-in function has no declaration to point at (D200)
+            b.sigs = std::mem::take(&mut b.sigs)
+                .into_iter()
+                .map(|(name, sig)| (name, sig.undeclared()))
+                .collect();
+        }
         if up_to == Stage::Core {
             b.core = Some(res.core);
             return (b, Vec::new());
@@ -786,6 +793,12 @@ mod tests {
             "{:?}",
             codes(&errs)
         );
+        // The name just written is not the one imported before: a note
+        // says which import it repeats (FE102).
+        assert_eq!(
+            errs[0].notes,
+            ["note: it is the same file as `./lib`, imported on line 1"]
+        );
         let users: Vec<_> = b
             .modules
             .iter()
@@ -1176,6 +1189,15 @@ mod tests {
                 && !msg.contains("util → util"),
             "{msg}"
         );
+    }
+
+    #[test]
+    fn a_module_imported_twice_by_one_path_needs_no_note() {
+        let main = "import \"./lib/x\"\nimport \"./lib/x\" as y\nprint(x.a, y.a)";
+        set_files(&[("/p/lib/x.fung", "a = 1"), ("/p/main.fung", main)]);
+        let (_, errs) = mem_loader().compile("/p/main.fung", main, Stage::All);
+        assert_eq!(codes(&errs), ["E0309"]);
+        assert!(errs[0].notes.is_empty(), "{:?}", errs[0].notes);
     }
 
     #[test]

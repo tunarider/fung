@@ -272,14 +272,32 @@ pub fn div(a: &Value, b: &Value) -> Result<Value, Diag> {
     finite(x / y)
 }
 
-/// `dur / dur` (07): the whole quotient and the remainder's share apart,
-/// so a quotient past 2^53 loses nothing to an early rounding of `x`.
+/// `dur / dur` (07): the exact quotient of the two nanosecond counts,
+/// rounded once to the nearest float (D120, VA86). The dividend is
+/// shifted up until the integer quotient has at least 64 bits, more than
+/// a float keeps; a remainder is a bit below them all, so it only breaks
+/// a tie, and the one rounding is the conversion to a float. Scaling
+/// back by the power of two is exact.
 fn dur_ratio(x: i64, y: i64) -> Result<Value, Diag> {
     if y == 0 {
         return Err(divzero());
     }
-    let (x, y) = (i128::from(x), i128::from(y));
-    finite((x / y) as f64 + (x % y) as f64 / y as f64)
+    if x == 0 {
+        return Ok(Value::Float(0.0));
+    }
+    let (n, d) = (u128::from(x.unsigned_abs()), u128::from(y.unsigned_abs()));
+    // `n << shift` has its top bit at 126: the quotient by `d` <= 2^63 is
+    // at least 2^63 and below 2^127
+    let shift = n.leading_zeros() - 1;
+    let n = n << shift;
+    let mut q = n / d;
+    if !n.is_multiple_of(d) {
+        q |= 1;
+    }
+    // 2^-shift, exactly: the quotient is between 2^-63 and 2^63
+    let scale = f64::from_bits(u64::from(1023 - shift) << 52);
+    let f = q as f64 * scale;
+    Ok(Value::Float(if (x < 0) != (y < 0) { -f } else { f }))
 }
 
 /// `//` on ints, by the floor rule (07); `y` is not zero.

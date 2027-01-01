@@ -225,9 +225,9 @@ print(count, level)</code></pre><pre class="out plain"><code>2 critical</code></
 <p>쉘이나 Python 습관대로 반복문 안에서 <code>total = total + x</code>를 쓰면 E0238이다. 값이 바뀌지 않는 언어에서 이 코드를 허용하면, 블록 안의 대입은 바깥 변수를 고치지 못하고 <strong>블록 안에 같은 이름의 새 변수를 만드는</strong> 수밖에 없다. 그러면 반복이 끝난 뒤 바깥의 <code>total</code>은 조용히 <code>0</code>으로 남는다. 조용히 틀리는 대신 에러로 막은 것이다. 합계는 <code>sum(xs)</code>, 개수는 <code>len(xs)</code>, 그 밖의 누적은 4장의 <code>fold</code>로 쓴다.</p>
 </div>
 <div class="box mistake"><b>심볼과 문자열 비교</b>
-<p><code>'ok == &quot;ok&quot;</code>는 <strong>거짓</strong>이다. 심볼과 문자열은 다른 타입이고, 타입이 다른 값은 결코 같지 않다. 파일, 명령 출력, JSON에서 읽은 값은 늘 문자열이라서, <code>state == 'ok</code>처럼 쓰면 늘 거짓이 된다. 조건이 한 번도 참이 되지 않는다면 두 값의 타입부터 본다. 문자열을 심볼로 바꿔 비교하려면 <code>sym(s) == 'ok</code>라고 쓴다.</p>
+<p><code>'ok == &quot;ok&quot;</code>는 <strong>거짓</strong>이다. 심볼과 문자열은 다른 타입이고, 타입이 다른 값은 결코 같지 않다. 파일, 명령 출력, JSON에서 읽은 값은 늘 문자열이라서, <code>state == 'ok</code>처럼 쓰면 늘 거짓이 된다. 조건이 한 번도 참이 되지 않는다면 두 값의 타입부터 본다. 바깥에서 온 글은 글과 견준다: <code>state == &quot;ok&quot;</code>.</p>
 <div class="run"><pre><code>state = &quot;ok&quot;
-print(sym(state) == 'ok)</code></pre><pre class="out plain"><code>true</code></pre></div>
+print(state == 'ok, state == &quot;ok&quot;)</code></pre><pre class="out plain"><code>false true</code></pre></div>
 </div>
 <div class="box mistake"><b>대문자 상수 이름 (E0225)</b>
 <p>다른 언어의 관례대로 <code>MAX_RETRIES = 3</code>이라고 쓰면 E0225다. fung에서 대문자로 시작하는 이름은 태그(8장)다. 상수도 <code>max_retries = 3</code>처럼 소문자로 쓴다.</p>

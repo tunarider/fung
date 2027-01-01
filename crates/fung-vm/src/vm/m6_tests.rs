@@ -235,3 +235,50 @@ fn an_asserts_comparison_is_the_operators() {
     let o = exec("assert 1 in 5", Opts::default());
     assert!(o.err.contains(":1:10"), "{}", o.err);
 }
+
+/// VM71: an Err that leaves a test block through `?` or `return` is
+/// discarded where it leaves, and one at the block's end where it was
+/// made. A test block has no caller, so the help does not offer `?`.
+#[test]
+fn a_test_blocks_discarded_err_is_where_it_left() {
+    on_big_stack(|| {
+        const HELP: &str = "help: handle it with `!` or `match`, or discard it on purpose: `_ = …`";
+        let src = "fn load(p):\n  print(\"load\", p)\n  p == \"b\" then Err(\"no such file\") else Ok(p)\n;;\n\
+                   fn both():\n  load(\"b\")\n  nil\n;;\n\
+                   test \"question\":\n  a = load(\"a\")?\n  b = load(\"b\")?\n  assert a == \"a\"\n  print(\"end\", b)\n;;\n\
+                   test \"return\":\n  if load(\"a\")! == \"a\": return load(\"b\") ;;\n  print(\"end\")\n;;\n\
+                   test \"end\":\n  if len(args) == 0:\n    load(\"b\")\n  ;;\n;;\n\
+                   test \"middle\":\n  load(\"b\")\n  print(\"end\")\n;;\n\
+                   test \"callee\":\n  both()\n;;\n\
+                   test \"fine\":\n  a = load(\"a\")?\n  assert a == \"a\"\n;;";
+        let Setup { rt, out, .. } = with_tests(src);
+        rt.run().expect("the body runs");
+        for (i, at, in_block) in [
+            (0, "t.fung:11:16", true),
+            (1, "t.fung:16:25", true),
+            (2, "t.fung:21:5", true),
+            (3, "t.fung:25:3", true),
+            (4, "t.fung:6:3", false),
+        ] {
+            let d = match rt.call_test(i) {
+                Err(Stop::Error(d)) => d,
+                r => panic!("{i}: {r:?}"),
+            };
+            let report = rt.with_sources(|s| fung_front::diag::format(&d, s));
+            assert!(
+                report.starts_with(&format!(
+                    "error[E0606]: discarded Err: \"no such file\"\n  --> {at}\n"
+                )),
+                "{i}: {report}"
+            );
+            assert_eq!(report.contains(HELP), in_block, "{i}: {report}");
+            assert_eq!(
+                report.contains("`!`, `?` or `match`"),
+                !in_block,
+                "{i}: {report}"
+            );
+        }
+        assert!(rt.call_test(5).is_ok(), "an Ok under `?` goes on");
+        assert!(!out.text().contains("end"), "no block went past its Err");
+    });
+}

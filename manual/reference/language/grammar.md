@@ -27,7 +27,7 @@ params      = ( param { "," param } [ "," rest ] | rest ) [ "," ] .
 param       = NAME [ ":" type ] [ "=" expr ] | param_pat .  (* 기본값 뒤의 필수 매개변수는 E0120 *)
 rest        = "..." NAME [ ":" type ] .              (* 나머지 매개변수는 맨 끝 하나, 기본값 없음 *)
 param_pat   = destructure .                         (* 첫 토큰이 _ ( [ { TAG 인 것 *)
-import      = "import" ( NAME { "." NAME } | PLAIN_STRING ) [ "as" NAME ]
+import      = "import" ( NAME { "." NAME } | PLAIN_STRING ) [ "as" NAME ]   (* 대문자 별칭·이름은 E0225 *)
               [ "(" NAME { "," NAME } [ "," ] ")" ] .
                                                     (* 파일 맨 앞에만(블록 안은 E0311), 쓴 순서대로.
                                                        목록만 쓰면 모듈 이름은 묶이지 않고, as와 목록은 둘 다 묶는다.

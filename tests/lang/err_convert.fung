@@ -1,5 +1,6 @@
-# `int` converts between numbers; text is read by `parse_int` (D147).
+# `int` converts between numbers; a number that no int holds is E0513.
+# Text is another type: E0403, and it is read by `parse_int` (D147, D196).
 print(int(3.9))
 # expect: 3
-print(int("8080"))
+print(int(1e30))
 # expect-error: E0513

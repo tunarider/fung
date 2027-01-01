@@ -949,6 +949,7 @@
 | in/tests~lang~collections@contsplit.fung
 | in/tests~lang~collections@cpushed.fung
 | in/tests~lang~collections@crlf.fung
+| in/tests~lang~collections@halfbytes.fung
 | in/tests~lang~collections@moreblank.fung
 | in/tests~lang~collections@nofinal.fung
 | in/tests~lang~collections@opsplit.fung
@@ -1111,6 +1112,7 @@
 | in/tests~lang~dur_numbers@cglued.fung
 | in/tests~lang~dur_numbers@cpushed.fung
 | in/tests~lang~dur_numbers@crlf.fung
+| in/tests~lang~dur_numbers@halfbytes.fung
 | in/tests~lang~dur_numbers@moreblank.fung
 | in/tests~lang~dur_numbers@nofinal.fung
 | in/tests~lang~dur_numbers@opsplit.fung
@@ -1562,6 +1564,18 @@
 | in/tests~lang~err_call_name_static@split.fung
 | in/tests~lang~err_call_name_static@tight.fung
 | in/tests~lang~err_call_name_static@trailing.fung
+| in/tests~lang~err_callback_arg_owner@bom.fung
+| in/tests~lang~err_callback_arg_owner@cglued.fung
+| in/tests~lang~err_callback_arg_owner@cpushed.fung
+| in/tests~lang~err_callback_arg_owner@crlf.fung
+| in/tests~lang~err_callback_arg_owner@halfbytes.fung
+| in/tests~lang~err_callback_arg_owner@moreblank.fung
+| in/tests~lang~err_callback_arg_owner@nofinal.fung
+| in/tests~lang~err_callback_arg_owner@opsplit.fung
+| in/tests~lang~err_callback_arg_owner@spaced.fung
+| in/tests~lang~err_callback_arg_owner@split.fung
+| in/tests~lang~err_callback_arg_owner@tight.fung
+| in/tests~lang~err_callback_arg_owner@trailing.fung
 | in/tests~lang~err_cancel_closed_scope@bom.fung
 | in/tests~lang~err_cancel_closed_scope@cpushed.fung
 | in/tests~lang~err_cancel_closed_scope@crlf.fung
@@ -1921,6 +1935,22 @@
 | in/tests~lang~err_discard_map@split.fung
 | in/tests~lang~err_discard_map@tight.fung
 | in/tests~lang~err_discard_map@trailing.fung
+| in/tests~lang~err_discard_match_arm@bom.fung
+| in/tests~lang~err_discard_match_arm@cglued.fung
+| in/tests~lang~err_discard_match_arm@cpushed.fung
+| in/tests~lang~err_discard_match_arm@crlf.fung
+| in/tests~lang~err_discard_match_arm@dedent.fung
+| in/tests~lang~err_discard_match_arm@halfbytes.fung
+| in/tests~lang~err_discard_match_arm@moreblank.fung
+| in/tests~lang~err_discard_match_arm@nofinal.fung
+| in/tests~lang~err_discard_match_arm@odd3.fung
+| in/tests~lang~err_discard_match_arm@opsplit.fung
+| in/tests~lang~err_discard_match_arm@spaced.fung
+| in/tests~lang~err_discard_match_arm@split.fung
+| in/tests~lang~err_discard_match_arm@tabs.fung
+| in/tests~lang~err_discard_match_arm@tight.fung
+| in/tests~lang~err_discard_match_arm@trailing.fung
+| in/tests~lang~err_discard_match_arm@wide4.fung
 | in/tests~lang~err_discard_on_fail@bom.fung
 | in/tests~lang~err_discard_on_fail@cglued.fung
 | in/tests~lang~err_discard_on_fail@contsplit.fung
@@ -2301,6 +2331,17 @@
 | in/tests~lang~err_eq_fn_held@split.fung
 | in/tests~lang~err_eq_fn_held@tight.fung
 | in/tests~lang~err_eq_fn_held@trailing.fung
+| in/tests~lang~err_eq_fn_literals@bom.fung
+| in/tests~lang~err_eq_fn_literals@cglued.fung
+| in/tests~lang~err_eq_fn_literals@cpushed.fung
+| in/tests~lang~err_eq_fn_literals@crlf.fung
+| in/tests~lang~err_eq_fn_literals@moreblank.fung
+| in/tests~lang~err_eq_fn_literals@nofinal.fung
+| in/tests~lang~err_eq_fn_literals@opsplit.fung
+| in/tests~lang~err_eq_fn_literals@spaced.fung
+| in/tests~lang~err_eq_fn_literals@split.fung
+| in/tests~lang~err_eq_fn_literals@tight.fung
+| in/tests~lang~err_eq_fn_literals@trailing.fung
 | in/tests~lang~err_escape_not_scalar@halfbytes.fung
 | in/tests~lang~err_exec_env_name@bom.fung
 | in/tests~lang~err_exec_env_name@cglued.fung
@@ -2648,6 +2689,7 @@
 | in/tests~lang~err_hole@split.fung
 | in/tests~lang~err_hole@tight.fung
 | in/tests~lang~err_hole@trailing.fung
+| in/tests~lang~err_import_alias_uppercase@halfbytes.fung
 | in/tests~lang~err_import_cycle@bom.fung
 | in/tests~lang~err_import_cycle@cpushed.fung
 | in/tests~lang~err_import_cycle@crlf.fung
@@ -3734,6 +3776,18 @@
 | in/tests~lang~err_spawn_without_scope@split.fung
 | in/tests~lang~err_spawn_without_scope@tight.fung
 | in/tests~lang~err_spawn_without_scope@trailing.fung
+| in/tests~lang~err_spread_arg_twice@bom.fung
+| in/tests~lang~err_spread_arg_twice@cglued.fung
+| in/tests~lang~err_spread_arg_twice@cpushed.fung
+| in/tests~lang~err_spread_arg_twice@crlf.fung
+| in/tests~lang~err_spread_arg_twice@halfbytes.fung
+| in/tests~lang~err_spread_arg_twice@moreblank.fung
+| in/tests~lang~err_spread_arg_twice@nofinal.fung
+| in/tests~lang~err_spread_arg_twice@opsplit.fung
+| in/tests~lang~err_spread_arg_twice@spaced.fung
+| in/tests~lang~err_spread_arg_twice@split.fung
+| in/tests~lang~err_spread_arg_twice@tight.fung
+| in/tests~lang~err_spread_arg_twice@trailing.fung
 | in/tests~lang~err_spread_list@halfbytes.fung
 | in/tests~lang~err_spread_value@bom.fung
 | in/tests~lang~err_spread_value@cglued.fung
@@ -3782,6 +3836,18 @@
 | in/tests~lang~err_string_index_negative@split.fung
 | in/tests~lang~err_string_index_negative@tight.fung
 | in/tests~lang~err_string_index_negative@trailing.fung
+| in/tests~lang~err_sum_dur@bom.fung
+| in/tests~lang~err_sum_dur@cglued.fung
+| in/tests~lang~err_sum_dur@cpushed.fung
+| in/tests~lang~err_sum_dur@crlf.fung
+| in/tests~lang~err_sum_dur@halfbytes.fung
+| in/tests~lang~err_sum_dur@moreblank.fung
+| in/tests~lang~err_sum_dur@nofinal.fung
+| in/tests~lang~err_sum_dur@opsplit.fung
+| in/tests~lang~err_sum_dur@spaced.fung
+| in/tests~lang~err_sum_dur@split.fung
+| in/tests~lang~err_sum_dur@tight.fung
+| in/tests~lang~err_sum_dur@trailing.fung
 | in/tests~lang~err_sum_list@bom.fung
 | in/tests~lang~err_sum_list@cglued.fung
 | in/tests~lang~err_sum_list@cpushed.fung
@@ -5315,6 +5381,7 @@
 | in/tests~lang~slices_inclusive@trailing.fung
 | in/tests~lang~spread_args@bom.fung
 | in/tests~lang~spread_args@cglued.fung
+| in/tests~lang~spread_args@contsplit.fung
 | in/tests~lang~spread_args@cpushed.fung
 | in/tests~lang~spread_args@crlf.fung
 | in/tests~lang~spread_args@moreblank.fung
@@ -6018,22 +6085,20 @@
 | 2 | test "only when it is
 |   |      ^
 |   |
+| error[E0104]: unterminated string
+|   --> in/crates~fung-cli~tests~data~test~asserts@halfbytes.fung:20:6
+|    |
+| 20 | test "an Err at the end is discard
+|    |      ^
+|    |
 | error[E0110]: unexpected end of file
-|   --> in/crates~fung-cli~tests~data~test~asserts@halfbytes.fung:10:36
+|   --> in/crates~fung-cli~tests~data~test~asserts@halflines.fung:23:1
 |    |
-| 10 | test "not a bool": assert len("abc"
-|    |                                    ^
-|    |
-|   note: expected `,` or `)`
-|   note: the `(` opened at 10:30
-| error[E0110]: unexpected end of file
-|   --> in/crates~fung-cli~tests~data~test~asserts@halflines.fung:16:1
-|    |
-| 16 | 
+| 23 | 
 |    | ^
 |    |
 |   note: expected `;;` to close the test
-|   note: the `test` opened at 15:1
+|   note: the `test` opened at 20:1
 | error[E0110]: unexpected end of file
 |   --> in/crates~fung-cli~tests~data~test~deadlock@halflines.fung:3:1
 |   |
@@ -6454,12 +6519,6 @@
 |    |                      ^
 |    |
 | error[E0110]: unexpected end of file
-|   --> in/tests~lang~collections@halfbytes.fung:7:100
-|   |
-| 7 | print(group_by(["aa", "b", "cc"], s => str(len(s))), pairs({a: 1}), get({}, "x") ~ 0, put({}, "k", 
-|   |                                                                                                    ^
-|   |
-| error[E0110]: unexpected end of file
 |   --> in/tests~lang~compare_exact@halfbytes.fung:1:54
 |   |
 | 1 | print(9007199254740993 == 9007199254740992.0, 9007199
@@ -6500,12 +6559,6 @@
 |    |
 | 15 |   -
 |    |    ^
-|    |
-| error[E0102]: malformed number "1."
-|   --> in/tests~lang~dur_numbers@halfbytes.fung:14:19
-|    |
-| 14 | print(long * 1.0, 1.
-|    |                   ^^
 |    |
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~dur_range@halfbytes.fung:8:8
@@ -7571,6 +7624,14 @@
 |   |
 |   note: expected `;;` to close the function
 |   note: the `fn` opened at 2:1
+| error[E0110]: unexpected end of file
+|   --> in/tests~lang~err_discard_match_arm@halflines.fung:8:1
+|   |
+| 8 | 
+|   | ^
+|   |
+|   note: expected `;;` to close the match
+|   note: the `match` opened at 6:1
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~err_discard_on_fail@halfbytes.fung:2:24
 |   |
@@ -9687,6 +9748,153 @@
 | 2 | fn f(limit)
 |   |            ^
 |   |
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@bom.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@cglued.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@cnospace.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@contsplit.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@cpushed.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@crlf.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@dedent.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@halflines.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@joined.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@moreblank.fung:4:16
+|   |
+| 4 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@noblank.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@nofinal.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@odd3.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@opsplit.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@spaced.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@split.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@tabs.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@tight.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@trailing.fung:2:16
+|   |
+| 2 | import json as J      
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@wide4.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 | error[E0313]: `import` after another statement
 |   --> in/tests~lang~err_import_late.fung:3:1
 |   |
@@ -12713,6 +12921,160 @@
 |   |
 |   note: expected `,` or `)`
 |   note: the `(` opened at 2:6
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@bom.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@cglued.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@cnospace.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@contsplit.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@cpushed.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@crlf.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@dedent.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0110]: unexpected end of file
+|   --> in/tests~lang~err_rest_uppercase@halfbytes.fung:2:13
+|   |
+| 2 | fn first_of(
+|   |             ^
+|   |
+|   note: expected a parameter name
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@halflines.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@joined.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@moreblank.fung:4:20
+|   |
+| 4 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@noblank.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@nofinal.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@odd3.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@opsplit.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) =
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@spaced.fung:2:25
+|   |
+| 2 | fn first_of ( [ a , ... Rest ] ) = a
+|   |                         ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@split.fung:5:5
+|   |
+| 5 |  ...Rest]) = a
+|   |     ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@tabs.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@tight.fung:2:19
+|   |
+| 2 | fn first_of([a,...Rest])=a
+|   |                   ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@trailing.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a      
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@wide4.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 | error[E0236]: `Ok` takes exactly one value, found 2
 |   --> in/tests~lang~err_result_arity_pattern.fung:4:16
 |   |
@@ -13622,140 +13984,140 @@
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@bom.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@cglued.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@cnospace.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@contsplit.fung:10:1
 |    |
 | 10 | then 0
 |    | ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@cpushed.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@crlf.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@dedent.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@joined.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@moreblank.fung:19:12
 |    |
 | 19 | print(xs[c then 0 else 1..2])
 |    |            ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@noblank.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@nofinal.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@odd3.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@opsplit.fung:11:12
 |    |
 | 11 | print(xs[c then
 |    |            ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@spaced.fung:7:16
 |   |
 | 7 | print ( xs [ c then 0 else 1 .. 2 ] )
 |   |                ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@split.fung:15:3
 |    |
 | 15 | c then 0 else 1..2])
 |    |   ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@tabs.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@tight.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@trailing.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])      
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@wide4.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~err_slice_negative_end@halfbytes.fung:3:5
 |   |
@@ -14581,11 +14943,11 @@
 | 2 | s =
 |   |    ^
 |   |
-| error[E0110]: unexpected end of file
-|   --> in/tests~lang~err_sum_str@halfbytes.fung:2:22
+| error[E0102]: malformed number "2."
+|   --> in/tests~lang~err_sum_str@halfbytes.fung:2:15
 |   |
-| 2 | print(sum([1, 2.5]), 
-|   |                      ^
+| 2 | print(sum([1, 2.
+|   |               ^^
 |   |
 | error[E0128]: a symbol is not written with an uppercase letter: `'Red`
 |   --> in/tests~lang~err_symbol_upper.fung:3:5
@@ -16292,12 +16654,13 @@
 |   note: expected `,` or `)`
 |   note: the `(` opened at 7:10
 | error[E0110]: unexpected end of file
-|   --> in/tests~lang~spread_args@halfbytes.fung:6:14
-|   |
-| 6 | fn add(a, b, 
-|   |              ^
-|   |
-|   note: expected a parameter name
+|   --> in/tests~lang~spread_args@halfbytes.fung:11:10
+|    |
+| 11 | print(plu
+|    |          ^
+|    |
+|   note: expected `,` or `)`
+|   note: the `(` opened at 11:6
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~stdin@halfbytes.fung:3:31
 |   |
@@ -17499,6 +17862,7 @@
 | in/tests~lang~collections@contsplit.fung
 | in/tests~lang~collections@cpushed.fung
 | in/tests~lang~collections@crlf.fung
+| in/tests~lang~collections@halfbytes.fung
 | in/tests~lang~collections@moreblank.fung
 | in/tests~lang~collections@nofinal.fung
 | in/tests~lang~collections@opsplit.fung
@@ -17661,6 +18025,7 @@
 | in/tests~lang~dur_numbers@cglued.fung
 | in/tests~lang~dur_numbers@cpushed.fung
 | in/tests~lang~dur_numbers@crlf.fung
+| in/tests~lang~dur_numbers@halfbytes.fung
 | in/tests~lang~dur_numbers@moreblank.fung
 | in/tests~lang~dur_numbers@nofinal.fung
 | in/tests~lang~dur_numbers@opsplit.fung
@@ -18112,6 +18477,18 @@
 | in/tests~lang~err_call_name_static@split.fung
 | in/tests~lang~err_call_name_static@tight.fung
 | in/tests~lang~err_call_name_static@trailing.fung
+| in/tests~lang~err_callback_arg_owner@bom.fung
+| in/tests~lang~err_callback_arg_owner@cglued.fung
+| in/tests~lang~err_callback_arg_owner@cpushed.fung
+| in/tests~lang~err_callback_arg_owner@crlf.fung
+| in/tests~lang~err_callback_arg_owner@halfbytes.fung
+| in/tests~lang~err_callback_arg_owner@moreblank.fung
+| in/tests~lang~err_callback_arg_owner@nofinal.fung
+| in/tests~lang~err_callback_arg_owner@opsplit.fung
+| in/tests~lang~err_callback_arg_owner@spaced.fung
+| in/tests~lang~err_callback_arg_owner@split.fung
+| in/tests~lang~err_callback_arg_owner@tight.fung
+| in/tests~lang~err_callback_arg_owner@trailing.fung
 | in/tests~lang~err_cancel_closed_scope@bom.fung
 | in/tests~lang~err_cancel_closed_scope@cpushed.fung
 | in/tests~lang~err_cancel_closed_scope@crlf.fung
@@ -18471,6 +18848,22 @@
 | in/tests~lang~err_discard_map@split.fung
 | in/tests~lang~err_discard_map@tight.fung
 | in/tests~lang~err_discard_map@trailing.fung
+| in/tests~lang~err_discard_match_arm@bom.fung
+| in/tests~lang~err_discard_match_arm@cglued.fung
+| in/tests~lang~err_discard_match_arm@cpushed.fung
+| in/tests~lang~err_discard_match_arm@crlf.fung
+| in/tests~lang~err_discard_match_arm@dedent.fung
+| in/tests~lang~err_discard_match_arm@halfbytes.fung
+| in/tests~lang~err_discard_match_arm@moreblank.fung
+| in/tests~lang~err_discard_match_arm@nofinal.fung
+| in/tests~lang~err_discard_match_arm@odd3.fung
+| in/tests~lang~err_discard_match_arm@opsplit.fung
+| in/tests~lang~err_discard_match_arm@spaced.fung
+| in/tests~lang~err_discard_match_arm@split.fung
+| in/tests~lang~err_discard_match_arm@tabs.fung
+| in/tests~lang~err_discard_match_arm@tight.fung
+| in/tests~lang~err_discard_match_arm@trailing.fung
+| in/tests~lang~err_discard_match_arm@wide4.fung
 | in/tests~lang~err_discard_on_fail@bom.fung
 | in/tests~lang~err_discard_on_fail@cglued.fung
 | in/tests~lang~err_discard_on_fail@contsplit.fung
@@ -18851,6 +19244,17 @@
 | in/tests~lang~err_eq_fn_held@split.fung
 | in/tests~lang~err_eq_fn_held@tight.fung
 | in/tests~lang~err_eq_fn_held@trailing.fung
+| in/tests~lang~err_eq_fn_literals@bom.fung
+| in/tests~lang~err_eq_fn_literals@cglued.fung
+| in/tests~lang~err_eq_fn_literals@cpushed.fung
+| in/tests~lang~err_eq_fn_literals@crlf.fung
+| in/tests~lang~err_eq_fn_literals@moreblank.fung
+| in/tests~lang~err_eq_fn_literals@nofinal.fung
+| in/tests~lang~err_eq_fn_literals@opsplit.fung
+| in/tests~lang~err_eq_fn_literals@spaced.fung
+| in/tests~lang~err_eq_fn_literals@split.fung
+| in/tests~lang~err_eq_fn_literals@tight.fung
+| in/tests~lang~err_eq_fn_literals@trailing.fung
 | in/tests~lang~err_escape_not_scalar@halfbytes.fung
 | in/tests~lang~err_exec_env_name@bom.fung
 | in/tests~lang~err_exec_env_name@cglued.fung
@@ -19198,6 +19602,7 @@
 | in/tests~lang~err_hole@split.fung
 | in/tests~lang~err_hole@tight.fung
 | in/tests~lang~err_hole@trailing.fung
+| in/tests~lang~err_import_alias_uppercase@halfbytes.fung
 | in/tests~lang~err_import_cycle@bom.fung
 | in/tests~lang~err_import_cycle@cpushed.fung
 | in/tests~lang~err_import_cycle@crlf.fung
@@ -20284,6 +20689,18 @@
 | in/tests~lang~err_spawn_without_scope@split.fung
 | in/tests~lang~err_spawn_without_scope@tight.fung
 | in/tests~lang~err_spawn_without_scope@trailing.fung
+| in/tests~lang~err_spread_arg_twice@bom.fung
+| in/tests~lang~err_spread_arg_twice@cglued.fung
+| in/tests~lang~err_spread_arg_twice@cpushed.fung
+| in/tests~lang~err_spread_arg_twice@crlf.fung
+| in/tests~lang~err_spread_arg_twice@halfbytes.fung
+| in/tests~lang~err_spread_arg_twice@moreblank.fung
+| in/tests~lang~err_spread_arg_twice@nofinal.fung
+| in/tests~lang~err_spread_arg_twice@opsplit.fung
+| in/tests~lang~err_spread_arg_twice@spaced.fung
+| in/tests~lang~err_spread_arg_twice@split.fung
+| in/tests~lang~err_spread_arg_twice@tight.fung
+| in/tests~lang~err_spread_arg_twice@trailing.fung
 | in/tests~lang~err_spread_list@halfbytes.fung
 | in/tests~lang~err_spread_value@bom.fung
 | in/tests~lang~err_spread_value@cglued.fung
@@ -20332,6 +20749,18 @@
 | in/tests~lang~err_string_index_negative@split.fung
 | in/tests~lang~err_string_index_negative@tight.fung
 | in/tests~lang~err_string_index_negative@trailing.fung
+| in/tests~lang~err_sum_dur@bom.fung
+| in/tests~lang~err_sum_dur@cglued.fung
+| in/tests~lang~err_sum_dur@cpushed.fung
+| in/tests~lang~err_sum_dur@crlf.fung
+| in/tests~lang~err_sum_dur@halfbytes.fung
+| in/tests~lang~err_sum_dur@moreblank.fung
+| in/tests~lang~err_sum_dur@nofinal.fung
+| in/tests~lang~err_sum_dur@opsplit.fung
+| in/tests~lang~err_sum_dur@spaced.fung
+| in/tests~lang~err_sum_dur@split.fung
+| in/tests~lang~err_sum_dur@tight.fung
+| in/tests~lang~err_sum_dur@trailing.fung
 | in/tests~lang~err_sum_list@bom.fung
 | in/tests~lang~err_sum_list@cglued.fung
 | in/tests~lang~err_sum_list@cpushed.fung
@@ -21865,6 +22294,7 @@
 | in/tests~lang~slices_inclusive@trailing.fung
 | in/tests~lang~spread_args@bom.fung
 | in/tests~lang~spread_args@cglued.fung
+| in/tests~lang~spread_args@contsplit.fung
 | in/tests~lang~spread_args@cpushed.fung
 | in/tests~lang~spread_args@crlf.fung
 | in/tests~lang~spread_args@moreblank.fung
@@ -22568,22 +22998,20 @@
 | 2 | test "only when it is
 |   |      ^
 |   |
+| error[E0104]: unterminated string
+|   --> in/crates~fung-cli~tests~data~test~asserts@halfbytes.fung:20:6
+|    |
+| 20 | test "an Err at the end is discard
+|    |      ^
+|    |
 | error[E0110]: unexpected end of file
-|   --> in/crates~fung-cli~tests~data~test~asserts@halfbytes.fung:10:36
+|   --> in/crates~fung-cli~tests~data~test~asserts@halflines.fung:23:1
 |    |
-| 10 | test "not a bool": assert len("abc"
-|    |                                    ^
-|    |
-|   note: expected `,` or `)`
-|   note: the `(` opened at 10:30
-| error[E0110]: unexpected end of file
-|   --> in/crates~fung-cli~tests~data~test~asserts@halflines.fung:16:1
-|    |
-| 16 | 
+| 23 | 
 |    | ^
 |    |
 |   note: expected `;;` to close the test
-|   note: the `test` opened at 15:1
+|   note: the `test` opened at 20:1
 | error[E0110]: unexpected end of file
 |   --> in/crates~fung-cli~tests~data~test~deadlock@halflines.fung:3:1
 |   |
@@ -23004,12 +23432,6 @@
 |    |                      ^
 |    |
 | error[E0110]: unexpected end of file
-|   --> in/tests~lang~collections@halfbytes.fung:7:100
-|   |
-| 7 | print(group_by(["aa", "b", "cc"], s => str(len(s))), pairs({a: 1}), get({}, "x") ~ 0, put({}, "k", 
-|   |                                                                                                    ^
-|   |
-| error[E0110]: unexpected end of file
 |   --> in/tests~lang~compare_exact@halfbytes.fung:1:54
 |   |
 | 1 | print(9007199254740993 == 9007199254740992.0, 9007199
@@ -23050,12 +23472,6 @@
 |    |
 | 15 |   -
 |    |    ^
-|    |
-| error[E0102]: malformed number "1."
-|   --> in/tests~lang~dur_numbers@halfbytes.fung:14:19
-|    |
-| 14 | print(long * 1.0, 1.
-|    |                   ^^
 |    |
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~dur_range@halfbytes.fung:8:8
@@ -24121,6 +24537,14 @@
 |   |
 |   note: expected `;;` to close the function
 |   note: the `fn` opened at 2:1
+| error[E0110]: unexpected end of file
+|   --> in/tests~lang~err_discard_match_arm@halflines.fung:8:1
+|   |
+| 8 | 
+|   | ^
+|   |
+|   note: expected `;;` to close the match
+|   note: the `match` opened at 6:1
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~err_discard_on_fail@halfbytes.fung:2:24
 |   |
@@ -26237,6 +26661,153 @@
 | 2 | fn f(limit)
 |   |            ^
 |   |
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@bom.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@cglued.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@cnospace.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@contsplit.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@cpushed.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@crlf.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@dedent.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@halflines.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@joined.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@moreblank.fung:4:16
+|   |
+| 4 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@noblank.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@nofinal.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@odd3.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@opsplit.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@spaced.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@split.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@tabs.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@tight.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@trailing.fung:2:16
+|   |
+| 2 | import json as J      
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_import_alias_uppercase@wide4.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 | error[E0313]: `import` after another statement
 |   --> in/tests~lang~err_import_late.fung:3:1
 |   |
@@ -29263,6 +29834,160 @@
 |   |
 |   note: expected `,` or `)`
 |   note: the `(` opened at 2:6
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@bom.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@cglued.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@cnospace.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@contsplit.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@cpushed.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@crlf.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@dedent.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0110]: unexpected end of file
+|   --> in/tests~lang~err_rest_uppercase@halfbytes.fung:2:13
+|   |
+| 2 | fn first_of(
+|   |             ^
+|   |
+|   note: expected a parameter name
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@halflines.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@joined.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@moreblank.fung:4:20
+|   |
+| 4 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@noblank.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@nofinal.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@odd3.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@opsplit.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) =
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@spaced.fung:2:25
+|   |
+| 2 | fn first_of ( [ a , ... Rest ] ) = a
+|   |                         ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@split.fung:5:5
+|   |
+| 5 |  ...Rest]) = a
+|   |     ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@tabs.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@tight.fung:2:19
+|   |
+| 2 | fn first_of([a,...Rest])=a
+|   |                   ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@trailing.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a      
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> in/tests~lang~err_rest_uppercase@wide4.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 | error[E0236]: `Ok` takes exactly one value, found 2
 |   --> in/tests~lang~err_result_arity_pattern.fung:4:16
 |   |
@@ -30172,140 +30897,140 @@
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@bom.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@cglued.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@cnospace.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@contsplit.fung:10:1
 |    |
 | 10 | then 0
 |    | ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@cpushed.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@crlf.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@dedent.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@joined.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@moreblank.fung:19:12
 |    |
 | 19 | print(xs[c then 0 else 1..2])
 |    |            ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@noblank.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@nofinal.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@odd3.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@opsplit.fung:11:12
 |    |
 | 11 | print(xs[c then
 |    |            ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@spaced.fung:7:16
 |   |
 | 7 | print ( xs [ c then 0 else 1 .. 2 ] )
 |   |                ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@split.fung:15:3
 |    |
 | 15 | c then 0 else 1..2])
 |    |   ^
 |    |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@tabs.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@tight.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@trailing.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])      
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0125]: `then … else` binds looser than `..`, so it cannot be an end of a slice
 |   --> in/tests~lang~err_slice_loose_end@wide4.fung:7:12
 |   |
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~err_slice_negative_end@halfbytes.fung:3:5
 |   |
@@ -31131,11 +31856,11 @@
 | 2 | s =
 |   |    ^
 |   |
-| error[E0110]: unexpected end of file
-|   --> in/tests~lang~err_sum_str@halfbytes.fung:2:22
+| error[E0102]: malformed number "2."
+|   --> in/tests~lang~err_sum_str@halfbytes.fung:2:15
 |   |
-| 2 | print(sum([1, 2.5]), 
-|   |                      ^
+| 2 | print(sum([1, 2.
+|   |               ^^
 |   |
 | error[E0128]: a symbol is not written with an uppercase letter: `'Red`
 |   --> in/tests~lang~err_symbol_upper.fung:3:5
@@ -32842,12 +33567,13 @@
 |   note: expected `,` or `)`
 |   note: the `(` opened at 7:10
 | error[E0110]: unexpected end of file
-|   --> in/tests~lang~spread_args@halfbytes.fung:6:14
-|   |
-| 6 | fn add(a, b, 
-|   |              ^
-|   |
-|   note: expected a parameter name
+|   --> in/tests~lang~spread_args@halfbytes.fung:11:10
+|    |
+| 11 | print(plu
+|    |          ^
+|    |
+|   note: expected `,` or `)`
+|   note: the `(` opened at 11:6
 | error[E0110]: unexpected end of file
 |   --> in/tests~lang~stdin@halfbytes.fung:3:31
 |   |
@@ -33457,27 +34183,27 @@
 | crates~fung-cli~tests~data~test~_lib~good@trailing.fung 64 22fd773a30b715be
 | crates~fung-cli~tests~data~test~_lib~good@wide4.fung unchanged
 | crates~fung-cli~tests~data~test~asserts.fung unchanged
-| crates~fung-cli~tests~data~test~asserts@bom.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@cglued.fung 638 e3f2152851124645
+| crates~fung-cli~tests~data~test~asserts@bom.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@cglued.fung 935 aba8a1defaea14da
 | crates~fung-cli~tests~data~test~asserts@cnospace.fung unchanged
-| crates~fung-cli~tests~data~test~asserts@contsplit.fung 642 2702d77652c35937
-| crates~fung-cli~tests~data~test~asserts@cpushed.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@crlf.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@dedent.fung 638 e3f2152851124645
+| crates~fung-cli~tests~data~test~asserts@contsplit.fung 939 2363122924ce99bc
+| crates~fung-cli~tests~data~test~asserts@cpushed.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@crlf.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@dedent.fung 935 aba8a1defaea14da
 | crates~fung-cli~tests~data~test~asserts@halfbytes.fung unchanged
 | crates~fung-cli~tests~data~test~asserts@halflines.fung unchanged
 | crates~fung-cli~tests~data~test~asserts@joined.fung unchanged
-| crates~fung-cli~tests~data~test~asserts@moreblank.fung 653 6d70dd9a1abda9e9
+| crates~fung-cli~tests~data~test~asserts@moreblank.fung 956 04bb0069357d44f8
 | crates~fung-cli~tests~data~test~asserts@noblank.fung unchanged
-| crates~fung-cli~tests~data~test~asserts@nofinal.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@odd3.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@opsplit.fung 664 94d002826e681337
-| crates~fung-cli~tests~data~test~asserts@spaced.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@split.fung 725 48a28330460a47a7
-| crates~fung-cli~tests~data~test~asserts@tabs.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@tight.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@trailing.fung 638 e3f2152851124645
-| crates~fung-cli~tests~data~test~asserts@wide4.fung 638 e3f2152851124645
+| crates~fung-cli~tests~data~test~asserts@nofinal.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@odd3.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@opsplit.fung 965 e9cc2c6e69a2bfe6
+| crates~fung-cli~tests~data~test~asserts@spaced.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@split.fung 1060 62e8aee3274dd9b0
+| crates~fung-cli~tests~data~test~asserts@tabs.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@tight.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@trailing.fung 935 aba8a1defaea14da
+| crates~fung-cli~tests~data~test~asserts@wide4.fung 935 aba8a1defaea14da
 | crates~fung-cli~tests~data~test~deadlock.fung unchanged
 | crates~fung-cli~tests~data~test~deadlock@bom.fung 105 293b097f0ca09ce5
 | crates~fung-cli~tests~data~test~deadlock@cglued.fung unchanged
@@ -34051,27 +34777,27 @@
 | extras~cli@trailing.fung 3198 a7c276dc3643dbbf
 | extras~cli@wide4.fung 3198 a7c276dc3643dbbf
 | extras~conc.fung unchanged
-| extras~conc@bom.fung 3529 28346e5a9b66ea65
-| extras~conc@cglued.fung 3529 28346e5a9b66ea65
+| extras~conc@bom.fung 3554 39cc449185cb2dfb
+| extras~conc@cglued.fung 3554 39cc449185cb2dfb
 | extras~conc@cnospace.fung unchanged
 | extras~conc@contsplit.fung unchanged
-| extras~conc@cpushed.fung 3529 28346e5a9b66ea65
-| extras~conc@crlf.fung 3529 28346e5a9b66ea65
-| extras~conc@dedent.fung 3529 28346e5a9b66ea65
-| extras~conc@halfbytes.fung 1765 7e0b8e396025dede
+| extras~conc@cpushed.fung 3554 39cc449185cb2dfb
+| extras~conc@crlf.fung 3554 39cc449185cb2dfb
+| extras~conc@dedent.fung 3554 39cc449185cb2dfb
+| extras~conc@halfbytes.fung 1777 117265e727c7ce6e
 | extras~conc@halflines.fung unchanged
 | extras~conc@joined.fung unchanged
-| extras~conc@moreblank.fung 3574 bf77b3a21a63491b
+| extras~conc@moreblank.fung 3599 5181b4bb1cf9d239
 | extras~conc@noblank.fung unchanged
-| extras~conc@nofinal.fung 3529 28346e5a9b66ea65
-| extras~conc@odd3.fung 3529 28346e5a9b66ea65
-| extras~conc@opsplit.fung 3843 22a36ed235b33f89
-| extras~conc@spaced.fung 3529 28346e5a9b66ea65
-| extras~conc@split.fung 4508 f0099ac89ec49ea1
-| extras~conc@tabs.fung 3529 28346e5a9b66ea65
-| extras~conc@tight.fung 3529 28346e5a9b66ea65
-| extras~conc@trailing.fung 3529 28346e5a9b66ea65
-| extras~conc@wide4.fung 3529 28346e5a9b66ea65
+| extras~conc@nofinal.fung 3554 39cc449185cb2dfb
+| extras~conc@odd3.fung 3554 39cc449185cb2dfb
+| extras~conc@opsplit.fung 3868 a2f0beefa88007df
+| extras~conc@spaced.fung 3554 39cc449185cb2dfb
+| extras~conc@split.fung 4533 655c99b65203f30b
+| extras~conc@tabs.fung 3554 39cc449185cb2dfb
+| extras~conc@tight.fung 3554 39cc449185cb2dfb
+| extras~conc@trailing.fung 3554 39cc449185cb2dfb
+| extras~conc@wide4.fung 3554 39cc449185cb2dfb
 | extras~fs.fung unchanged
 | extras~fs@bom.fung 1969 9a5b2e2d807aaeec
 | extras~fs@cglued.fung 1969 9a5b2e2d807aaeec
@@ -34711,26 +35437,26 @@
 | tests~lang~closures@trailing.fung 343 a2d2993604003f25
 | tests~lang~closures@wide4.fung 343 a2d2993604003f25
 | tests~lang~collections.fung unchanged
-| tests~lang~collections@bom.fung 1085 a94194d0d2375717
-| tests~lang~collections@cglued.fung 1085 a94194d0d2375717
+| tests~lang~collections@bom.fung 1107 7b823e3c9810eb9d
+| tests~lang~collections@cglued.fung 1107 7b823e3c9810eb9d
 | tests~lang~collections@cnospace.fung unchanged
-| tests~lang~collections@contsplit.fung 1097 d218b6942aa6d46b
-| tests~lang~collections@cpushed.fung 1085 a94194d0d2375717
-| tests~lang~collections@crlf.fung 1085 a94194d0d2375717
+| tests~lang~collections@contsplit.fung 1119 e2ea3438ff48e069
+| tests~lang~collections@cpushed.fung 1107 7b823e3c9810eb9d
+| tests~lang~collections@crlf.fung 1107 7b823e3c9810eb9d
 | tests~lang~collections@dedent.fung unchanged
-| tests~lang~collections@halfbytes.fung unchanged
+| tests~lang~collections@halfbytes.fung 554 316f06bd63a58566
 | tests~lang~collections@halflines.fung unchanged
 | tests~lang~collections@joined.fung unchanged
-| tests~lang~collections@moreblank.fung 1101 3e23a6750978f4f3
+| tests~lang~collections@moreblank.fung 1123 d5360b1b9c97f2d1
 | tests~lang~collections@noblank.fung unchanged
-| tests~lang~collections@nofinal.fung 1085 a94194d0d2375717
+| tests~lang~collections@nofinal.fung 1107 7b823e3c9810eb9d
 | tests~lang~collections@odd3.fung unchanged
-| tests~lang~collections@opsplit.fung 1128 9bd60d23d0e1be5f
-| tests~lang~collections@spaced.fung 1085 a94194d0d2375717
-| tests~lang~collections@split.fung 1792 cdb6eabd15cfc0f5
+| tests~lang~collections@opsplit.fung 1156 dbf62566ac14e57d
+| tests~lang~collections@spaced.fung 1107 7b823e3c9810eb9d
+| tests~lang~collections@split.fung 1835 4806f03df4757e6d
 | tests~lang~collections@tabs.fung unchanged
-| tests~lang~collections@tight.fung 1085 a94194d0d2375717
-| tests~lang~collections@trailing.fung 1085 a94194d0d2375717
+| tests~lang~collections@tight.fung 1107 7b823e3c9810eb9d
+| tests~lang~collections@trailing.fung 1107 7b823e3c9810eb9d
 | tests~lang~collections@wide4.fung unchanged
 | tests~lang~compare_exact.fung unchanged
 | tests~lang~compare_exact@bom.fung 106 bd8cb110a57ef68a
@@ -34975,26 +35701,26 @@
 | tests~lang~discard_receiver@trailing.fung 343 59cb5bedbcce7588
 | tests~lang~discard_receiver@wide4.fung unchanged
 | tests~lang~dur_numbers.fung unchanged
-| tests~lang~dur_numbers@bom.fung 1053 966cb8962931dafa
-| tests~lang~dur_numbers@cglued.fung 1053 966cb8962931dafa
+| tests~lang~dur_numbers@bom.fung 1317 ec3f5183d2db302d
+| tests~lang~dur_numbers@cglued.fung 1317 ec3f5183d2db302d
 | tests~lang~dur_numbers@cnospace.fung unchanged
 | tests~lang~dur_numbers@contsplit.fung unchanged
-| tests~lang~dur_numbers@cpushed.fung 1053 966cb8962931dafa
-| tests~lang~dur_numbers@crlf.fung 1053 966cb8962931dafa
+| tests~lang~dur_numbers@cpushed.fung 1317 ec3f5183d2db302d
+| tests~lang~dur_numbers@crlf.fung 1317 ec3f5183d2db302d
 | tests~lang~dur_numbers@dedent.fung unchanged
-| tests~lang~dur_numbers@halfbytes.fung unchanged
+| tests~lang~dur_numbers@halfbytes.fung 659 56deae0d35aae482
 | tests~lang~dur_numbers@halflines.fung unchanged
 | tests~lang~dur_numbers@joined.fung unchanged
-| tests~lang~dur_numbers@moreblank.fung 1073 3d73086fa1dcee92
+| tests~lang~dur_numbers@moreblank.fung 1342 8615ad42d482bc75
 | tests~lang~dur_numbers@noblank.fung unchanged
-| tests~lang~dur_numbers@nofinal.fung 1053 966cb8962931dafa
+| tests~lang~dur_numbers@nofinal.fung 1317 ec3f5183d2db302d
 | tests~lang~dur_numbers@odd3.fung unchanged
-| tests~lang~dur_numbers@opsplit.fung 1102 d0a401dfde39a050
-| tests~lang~dur_numbers@spaced.fung 1053 966cb8962931dafa
-| tests~lang~dur_numbers@split.fung 1105 f85e28f1dc7a9b44
+| tests~lang~dur_numbers@opsplit.fung 1376 4d5f1005f46ba0eb
+| tests~lang~dur_numbers@spaced.fung 1317 ec3f5183d2db302d
+| tests~lang~dur_numbers@split.fung 1376 f0e4130c15388d39
 | tests~lang~dur_numbers@tabs.fung unchanged
-| tests~lang~dur_numbers@tight.fung 1053 966cb8962931dafa
-| tests~lang~dur_numbers@trailing.fung 1053 966cb8962931dafa
+| tests~lang~dur_numbers@tight.fung 1317 ec3f5183d2db302d
+| tests~lang~dur_numbers@trailing.fung 1317 ec3f5183d2db302d
 | tests~lang~dur_numbers@wide4.fung unchanged
 | tests~lang~dur_range.fung unchanged
 | tests~lang~dur_range@bom.fung 527 c1e8ada33a986fa2
@@ -35525,26 +36251,26 @@
 | tests~lang~err_atom_stop_signal@trailing.fung 68 f4584eccafad04ee
 | tests~lang~err_atom_stop_signal@wide4.fung unchanged
 | tests~lang~err_bang_nil.fung unchanged
-| tests~lang~err_bang_nil@bom.fung 27 0b906fdeac6ac109
+| tests~lang~err_bang_nil@bom.fung 27 0b8d15deac67f244
 | tests~lang~err_bang_nil@cglued.fung unchanged
 | tests~lang~err_bang_nil@cnospace.fung unchanged
 | tests~lang~err_bang_nil@contsplit.fung unchanged
-| tests~lang~err_bang_nil@cpushed.fung 27 0b906fdeac6ac109
-| tests~lang~err_bang_nil@crlf.fung 27 0b906fdeac6ac109
+| tests~lang~err_bang_nil@cpushed.fung 27 0b8d15deac67f244
+| tests~lang~err_bang_nil@crlf.fung 27 0b8d15deac67f244
 | tests~lang~err_bang_nil@dedent.fung unchanged
 | tests~lang~err_bang_nil@halfbytes.fung 14 dfad92b897c91e5d
 | tests~lang~err_bang_nil@halflines.fung unchanged
 | tests~lang~err_bang_nil@joined.fung unchanged
-| tests~lang~err_bang_nil@moreblank.fung 28 76106a3f7b4255f9
+| tests~lang~err_bang_nil@moreblank.fung 28 760d103f7b3f8734
 | tests~lang~err_bang_nil@noblank.fung unchanged
-| tests~lang~err_bang_nil@nofinal.fung 27 0b906fdeac6ac109
+| tests~lang~err_bang_nil@nofinal.fung 27 0b8d15deac67f244
 | tests~lang~err_bang_nil@odd3.fung unchanged
 | tests~lang~err_bang_nil@opsplit.fung unchanged
-| tests~lang~err_bang_nil@spaced.fung 27 0b906fdeac6ac109
+| tests~lang~err_bang_nil@spaced.fung 27 0b8d15deac67f244
 | tests~lang~err_bang_nil@split.fung unchanged
 | tests~lang~err_bang_nil@tabs.fung unchanged
 | tests~lang~err_bang_nil@tight.fung unchanged
-| tests~lang~err_bang_nil@trailing.fung 27 0b906fdeac6ac109
+| tests~lang~err_bang_nil@trailing.fung 27 0b8d15deac67f244
 | tests~lang~err_bang_nil@wide4.fung unchanged
 | tests~lang~err_bang_value.fung unchanged
 | tests~lang~err_bang_value@bom.fung 25 f501c4c77909db60
@@ -35876,6 +36602,28 @@
 | tests~lang~err_call_name_static@tight.fung 162 15ba7590c0b7ece8
 | tests~lang~err_call_name_static@trailing.fung 162 15ba7590c0b7ece8
 | tests~lang~err_call_name_static@wide4.fung unchanged
+| tests~lang~err_callback_arg_owner.fung unchanged
+| tests~lang~err_callback_arg_owner@bom.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@cglued.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@cnospace.fung unchanged
+| tests~lang~err_callback_arg_owner@contsplit.fung unchanged
+| tests~lang~err_callback_arg_owner@cpushed.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@crlf.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@dedent.fung unchanged
+| tests~lang~err_callback_arg_owner@halfbytes.fung 138 d21f8ec74949367e
+| tests~lang~err_callback_arg_owner@halflines.fung unchanged
+| tests~lang~err_callback_arg_owner@joined.fung unchanged
+| tests~lang~err_callback_arg_owner@moreblank.fung 279 76eb4d7ca546cf3d
+| tests~lang~err_callback_arg_owner@noblank.fung unchanged
+| tests~lang~err_callback_arg_owner@nofinal.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@odd3.fung unchanged
+| tests~lang~err_callback_arg_owner@opsplit.fung 276 47e4c3253df0fe9d
+| tests~lang~err_callback_arg_owner@spaced.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@split.fung 300 bfb4fc1cc1e08e6b
+| tests~lang~err_callback_arg_owner@tabs.fung unchanged
+| tests~lang~err_callback_arg_owner@tight.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@trailing.fung 274 655a401aa6cfa7eb
+| tests~lang~err_callback_arg_owner@wide4.fung unchanged
 | tests~lang~err_cancel_closed_scope.fung unchanged
 | tests~lang~err_cancel_closed_scope@bom.fung 53 b14433e4bd2f4101
 | tests~lang~err_cancel_closed_scope@cglued.fung unchanged
@@ -36119,26 +36867,26 @@
 | tests~lang~err_constant_early_task@trailing.fung 227 19ec422865066e33
 | tests~lang~err_constant_early_task@wide4.fung unchanged
 | tests~lang~err_convert.fung unchanged
-| tests~lang~err_convert@bom.fung 139 2a954e8faaf23f0c
-| tests~lang~err_convert@cglued.fung 139 2a954e8faaf23f0c
+| tests~lang~err_convert@bom.fung 213 a64b4e836ff7d0bc
+| tests~lang~err_convert@cglued.fung 213 a64b4e836ff7d0bc
 | tests~lang~err_convert@cnospace.fung unchanged
 | tests~lang~err_convert@contsplit.fung unchanged
-| tests~lang~err_convert@cpushed.fung 139 2a954e8faaf23f0c
-| tests~lang~err_convert@crlf.fung 139 2a954e8faaf23f0c
+| tests~lang~err_convert@cpushed.fung 213 a64b4e836ff7d0bc
+| tests~lang~err_convert@crlf.fung 213 a64b4e836ff7d0bc
 | tests~lang~err_convert@dedent.fung unchanged
-| tests~lang~err_convert@halfbytes.fung 70 16e858acf75c4d7e
+| tests~lang~err_convert@halfbytes.fung 106 54e57ba41d5fc757
 | tests~lang~err_convert@halflines.fung unchanged
 | tests~lang~err_convert@joined.fung unchanged
-| tests~lang~err_convert@moreblank.fung 143 82629bd800780768
+| tests~lang~err_convert@moreblank.fung 218 fa24f40055828cce
 | tests~lang~err_convert@noblank.fung unchanged
-| tests~lang~err_convert@nofinal.fung 139 2a954e8faaf23f0c
+| tests~lang~err_convert@nofinal.fung 213 a64b4e836ff7d0bc
 | tests~lang~err_convert@odd3.fung unchanged
 | tests~lang~err_convert@opsplit.fung unchanged
-| tests~lang~err_convert@spaced.fung 139 2a954e8faaf23f0c
-| tests~lang~err_convert@split.fung 155 367920748d56f3c0
+| tests~lang~err_convert@spaced.fung 213 a64b4e836ff7d0bc
+| tests~lang~err_convert@split.fung 229 4ee3444778819d10
 | tests~lang~err_convert@tabs.fung unchanged
 | tests~lang~err_convert@tight.fung unchanged
-| tests~lang~err_convert@trailing.fung 139 2a954e8faaf23f0c
+| tests~lang~err_convert@trailing.fung 213 a64b4e836ff7d0bc
 | tests~lang~err_convert@wide4.fung unchanged
 | tests~lang~err_convert_leading_zero.fung unchanged
 | tests~lang~err_convert_leading_zero@bom.fung 269 f33e33cffa9d4991
@@ -36185,26 +36933,26 @@
 | tests~lang~err_deadlock@trailing.fung 108 f2a4b951c94a45a3
 | tests~lang~err_deadlock@wide4.fung unchanged
 | tests~lang~err_default_nil.fung unchanged
-| tests~lang~err_default_nil@bom.fung 148 e8e10531df6843fc
-| tests~lang~err_default_nil@cglued.fung 148 e8e10531df6843fc
+| tests~lang~err_default_nil@bom.fung 148 e8e47f31df6b4921
+| tests~lang~err_default_nil@cglued.fung 148 e8e47f31df6b4921
 | tests~lang~err_default_nil@cnospace.fung unchanged
-| tests~lang~err_default_nil@contsplit.fung 150 3efc895e81cfa7e6
-| tests~lang~err_default_nil@cpushed.fung 148 e8e10531df6843fc
-| tests~lang~err_default_nil@crlf.fung 148 e8e10531df6843fc
+| tests~lang~err_default_nil@contsplit.fung 150 3effeb5e81d28443
+| tests~lang~err_default_nil@cpushed.fung 148 e8e47f31df6b4921
+| tests~lang~err_default_nil@crlf.fung 148 e8e47f31df6b4921
 | tests~lang~err_default_nil@dedent.fung unchanged
 | tests~lang~err_default_nil@halfbytes.fung unchanged
 | tests~lang~err_default_nil@halflines.fung unchanged
 | tests~lang~err_default_nil@joined.fung unchanged
-| tests~lang~err_default_nil@moreblank.fung 151 6b1ddeaeba9f0d64
+| tests~lang~err_default_nil@moreblank.fung 151 6b2138aebaa1dc29
 | tests~lang~err_default_nil@noblank.fung unchanged
-| tests~lang~err_default_nil@nofinal.fung 148 e8e10531df6843fc
+| tests~lang~err_default_nil@nofinal.fung 148 e8e47f31df6b4921
 | tests~lang~err_default_nil@odd3.fung unchanged
-| tests~lang~err_default_nil@opsplit.fung 152 1d500607df203f68
-| tests~lang~err_default_nil@spaced.fung 148 e8e10531df6843fc
-| tests~lang~err_default_nil@split.fung 154 f636a46c4872627e
+| tests~lang~err_default_nil@opsplit.fung 152 1d537007df23295d
+| tests~lang~err_default_nil@spaced.fung 148 e8e47f31df6b4921
+| tests~lang~err_default_nil@split.fung 154 f63a066c48753edb
 | tests~lang~err_default_nil@tabs.fung unchanged
-| tests~lang~err_default_nil@tight.fung 148 e8e10531df6843fc
-| tests~lang~err_default_nil@trailing.fung 148 e8e10531df6843fc
+| tests~lang~err_default_nil@tight.fung 148 e8e47f31df6b4921
+| tests~lang~err_default_nil@trailing.fung 148 e8e47f31df6b4921
 | tests~lang~err_default_nil@wide4.fung unchanged
 | tests~lang~err_default_not_result.fung unchanged
 | tests~lang~err_default_not_result@bom.fung 126 75a5b696069a4ffe
@@ -36558,6 +37306,28 @@
 | tests~lang~err_discard_map@tight.fung 378 afa15b4c87497556
 | tests~lang~err_discard_map@trailing.fung 378 afa15b4c87497556
 | tests~lang~err_discard_map@wide4.fung unchanged
+| tests~lang~err_discard_match_arm.fung unchanged
+| tests~lang~err_discard_match_arm@bom.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@cglued.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@cnospace.fung unchanged
+| tests~lang~err_discard_match_arm@contsplit.fung unchanged
+| tests~lang~err_discard_match_arm@cpushed.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@crlf.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@dedent.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@halfbytes.fung 163 e15164b9ef8ac21f
+| tests~lang~err_discard_match_arm@halflines.fung unchanged
+| tests~lang~err_discard_match_arm@joined.fung unchanged
+| tests~lang~err_discard_match_arm@moreblank.fung 335 483b9b7430f7f3c9
+| tests~lang~err_discard_match_arm@noblank.fung unchanged
+| tests~lang~err_discard_match_arm@nofinal.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@odd3.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@opsplit.fung 333 6ebf9fe85de65027
+| tests~lang~err_discard_match_arm@spaced.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@split.fung 372 03533a2dc29444c9
+| tests~lang~err_discard_match_arm@tabs.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@tight.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@trailing.fung 325 3c88e37e1222c61f
+| tests~lang~err_discard_match_arm@wide4.fung 325 3c88e37e1222c61f
 | tests~lang~err_discard_on_fail.fung unchanged
 | tests~lang~err_discard_on_fail@bom.fung 171 300b5750dbc9354f
 | tests~lang~err_discard_on_fail@cglued.fung 171 300b5750dbc9354f
@@ -37389,6 +38159,28 @@
 | tests~lang~err_eq_fn_held@tight.fung 367 de2c93468bfc78cc
 | tests~lang~err_eq_fn_held@trailing.fung 367 de2c93468bfc78cc
 | tests~lang~err_eq_fn_held@wide4.fung unchanged
+| tests~lang~err_eq_fn_literals.fung unchanged
+| tests~lang~err_eq_fn_literals@bom.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@cglued.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@cnospace.fung unchanged
+| tests~lang~err_eq_fn_literals@contsplit.fung unchanged
+| tests~lang~err_eq_fn_literals@cpushed.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@crlf.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@dedent.fung unchanged
+| tests~lang~err_eq_fn_literals@halfbytes.fung unchanged
+| tests~lang~err_eq_fn_literals@halflines.fung unchanged
+| tests~lang~err_eq_fn_literals@joined.fung unchanged
+| tests~lang~err_eq_fn_literals@moreblank.fung 145 74fa4ed03c1a234a
+| tests~lang~err_eq_fn_literals@noblank.fung unchanged
+| tests~lang~err_eq_fn_literals@nofinal.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@odd3.fung unchanged
+| tests~lang~err_eq_fn_literals@opsplit.fung 150 20d57df7648d4db8
+| tests~lang~err_eq_fn_literals@spaced.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@split.fung 160 96b3885cdd90fcf4
+| tests~lang~err_eq_fn_literals@tabs.fung unchanged
+| tests~lang~err_eq_fn_literals@tight.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@trailing.fung 142 5c0ee63cf0ceb83a
+| tests~lang~err_eq_fn_literals@wide4.fung unchanged
 | tests~lang~err_escape.fung unchanged
 | tests~lang~err_escape@bom.fung unchanged
 | tests~lang~err_escape@crlf.fung unchanged
@@ -38189,6 +38981,28 @@
 | tests~lang~err_hole@tight.fung 41 3910342c6ed4b151
 | tests~lang~err_hole@trailing.fung 41 3910342c6ed4b151
 | tests~lang~err_hole@wide4.fung unchanged
+| tests~lang~err_import_alias_uppercase.fung unchanged
+| tests~lang~err_import_alias_uppercase@bom.fung unchanged
+| tests~lang~err_import_alias_uppercase@cglued.fung unchanged
+| tests~lang~err_import_alias_uppercase@cnospace.fung unchanged
+| tests~lang~err_import_alias_uppercase@contsplit.fung unchanged
+| tests~lang~err_import_alias_uppercase@cpushed.fung unchanged
+| tests~lang~err_import_alias_uppercase@crlf.fung unchanged
+| tests~lang~err_import_alias_uppercase@dedent.fung unchanged
+| tests~lang~err_import_alias_uppercase@halfbytes.fung 59 34949bf38c301dd4
+| tests~lang~err_import_alias_uppercase@halflines.fung unchanged
+| tests~lang~err_import_alias_uppercase@joined.fung unchanged
+| tests~lang~err_import_alias_uppercase@moreblank.fung unchanged
+| tests~lang~err_import_alias_uppercase@noblank.fung unchanged
+| tests~lang~err_import_alias_uppercase@nofinal.fung unchanged
+| tests~lang~err_import_alias_uppercase@odd3.fung unchanged
+| tests~lang~err_import_alias_uppercase@opsplit.fung unchanged
+| tests~lang~err_import_alias_uppercase@spaced.fung unchanged
+| tests~lang~err_import_alias_uppercase@split.fung unchanged
+| tests~lang~err_import_alias_uppercase@tabs.fung unchanged
+| tests~lang~err_import_alias_uppercase@tight.fung unchanged
+| tests~lang~err_import_alias_uppercase@trailing.fung unchanged
+| tests~lang~err_import_alias_uppercase@wide4.fung unchanged
 | tests~lang~err_import_cycle.fung unchanged
 | tests~lang~err_import_cycle@bom.fung 44 556ad6af7bd5cbe2
 | tests~lang~err_import_cycle@cglued.fung unchanged
@@ -40028,26 +40842,26 @@
 | tests~lang~err_question_in_for@trailing.fung 124 73b9c83ab589959c
 | tests~lang~err_question_in_for@wide4.fung 124 73b9c83ab589959c
 | tests~lang~err_question_nil.fung unchanged
-| tests~lang~err_question_nil@bom.fung 222 a6858ee889872a7d
-| tests~lang~err_question_nil@cglued.fung 222 a6858ee889872a7d
+| tests~lang~err_question_nil@bom.fung 222 a68224e889844088
+| tests~lang~err_question_nil@cglued.fung 222 a68224e889844088
 | tests~lang~err_question_nil@cnospace.fung unchanged
 | tests~lang~err_question_nil@contsplit.fung unchanged
-| tests~lang~err_question_nil@cpushed.fung 222 a6858ee889872a7d
-| tests~lang~err_question_nil@crlf.fung 222 a6858ee889872a7d
+| tests~lang~err_question_nil@cpushed.fung 222 a68224e889844088
+| tests~lang~err_question_nil@crlf.fung 222 a68224e889844088
 | tests~lang~err_question_nil@dedent.fung unchanged
 | tests~lang~err_question_nil@halfbytes.fung 112 e1cfb207a8863857
 | tests~lang~err_question_nil@halflines.fung unchanged
 | tests~lang~err_question_nil@joined.fung unchanged
-| tests~lang~err_question_nil@moreblank.fung 226 95ebfd7ebb9fbad7
+| tests~lang~err_question_nil@moreblank.fung 226 95e89b7ebb9cde7a
 | tests~lang~err_question_nil@noblank.fung unchanged
-| tests~lang~err_question_nil@nofinal.fung 222 a6858ee889872a7d
+| tests~lang~err_question_nil@nofinal.fung 222 a68224e889844088
 | tests~lang~err_question_nil@odd3.fung unchanged
-| tests~lang~err_question_nil@opsplit.fung 224 4ab4f800846b086f
-| tests~lang~err_question_nil@spaced.fung 222 a6858ee889872a7d
-| tests~lang~err_question_nil@split.fung 232 438e34778aa89d25
+| tests~lang~err_question_nil@opsplit.fung 224 4ab1960084682c12
+| tests~lang~err_question_nil@spaced.fung 222 a68224e889844088
+| tests~lang~err_question_nil@split.fung 232 438aca778aa5b330
 | tests~lang~err_question_nil@tabs.fung unchanged
-| tests~lang~err_question_nil@tight.fung 222 a6858ee889872a7d
-| tests~lang~err_question_nil@trailing.fung 222 a6858ee889872a7d
+| tests~lang~err_question_nil@tight.fung 222 a68224e889844088
+| tests~lang~err_question_nil@trailing.fung 222 a68224e889844088
 | tests~lang~err_question_nil@wide4.fung unchanged
 | tests~lang~err_question_top.fung unchanged
 | tests~lang~err_question_top@bom.fung 29 686f7de148f4a87a
@@ -40291,6 +41105,28 @@
 | tests~lang~err_rest_type@tight.fung 127 12462581c52572a9
 | tests~lang~err_rest_type@trailing.fung 127 12462581c52572a9
 | tests~lang~err_rest_type@wide4.fung unchanged
+| tests~lang~err_rest_uppercase.fung unchanged
+| tests~lang~err_rest_uppercase@bom.fung unchanged
+| tests~lang~err_rest_uppercase@cglued.fung unchanged
+| tests~lang~err_rest_uppercase@cnospace.fung unchanged
+| tests~lang~err_rest_uppercase@contsplit.fung unchanged
+| tests~lang~err_rest_uppercase@cpushed.fung unchanged
+| tests~lang~err_rest_uppercase@crlf.fung unchanged
+| tests~lang~err_rest_uppercase@dedent.fung unchanged
+| tests~lang~err_rest_uppercase@halfbytes.fung unchanged
+| tests~lang~err_rest_uppercase@halflines.fung unchanged
+| tests~lang~err_rest_uppercase@joined.fung unchanged
+| tests~lang~err_rest_uppercase@moreblank.fung unchanged
+| tests~lang~err_rest_uppercase@noblank.fung unchanged
+| tests~lang~err_rest_uppercase@nofinal.fung unchanged
+| tests~lang~err_rest_uppercase@odd3.fung unchanged
+| tests~lang~err_rest_uppercase@opsplit.fung unchanged
+| tests~lang~err_rest_uppercase@spaced.fung unchanged
+| tests~lang~err_rest_uppercase@split.fung unchanged
+| tests~lang~err_rest_uppercase@tabs.fung unchanged
+| tests~lang~err_rest_uppercase@tight.fung unchanged
+| tests~lang~err_rest_uppercase@trailing.fung unchanged
+| tests~lang~err_rest_uppercase@wide4.fung unchanged
 | tests~lang~err_result_arity_pattern.fung unchanged
 | tests~lang~err_result_arity_pattern@bom.fung unchanged
 | tests~lang~err_result_arity_pattern@cglued.fung unchanged
@@ -40819,6 +41655,28 @@
 | tests~lang~err_spawn_without_scope@tight.fung 37 c15b453b6e6a1971
 | tests~lang~err_spawn_without_scope@trailing.fung 37 c15b453b6e6a1971
 | tests~lang~err_spawn_without_scope@wide4.fung unchanged
+| tests~lang~err_spread_arg_twice.fung unchanged
+| tests~lang~err_spread_arg_twice@bom.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@cglued.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@cnospace.fung unchanged
+| tests~lang~err_spread_arg_twice@contsplit.fung unchanged
+| tests~lang~err_spread_arg_twice@cpushed.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@crlf.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@dedent.fung unchanged
+| tests~lang~err_spread_arg_twice@halfbytes.fung 178 04a61904330ad57e
+| tests~lang~err_spread_arg_twice@halflines.fung unchanged
+| tests~lang~err_spread_arg_twice@joined.fung unchanged
+| tests~lang~err_spread_arg_twice@moreblank.fung 363 f4ae7df43a244379
+| tests~lang~err_spread_arg_twice@noblank.fung unchanged
+| tests~lang~err_spread_arg_twice@nofinal.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@odd3.fung unchanged
+| tests~lang~err_spread_arg_twice@opsplit.fung 360 9f3a823ca617fe85
+| tests~lang~err_spread_arg_twice@spaced.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@split.fung 402 92fbc2123fb06dbd
+| tests~lang~err_spread_arg_twice@tabs.fung unchanged
+| tests~lang~err_spread_arg_twice@tight.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@trailing.fung 356 bd71e4175e2ef9fd
+| tests~lang~err_spread_arg_twice@wide4.fung unchanged
 | tests~lang~err_spread_list.fung unchanged
 | tests~lang~err_spread_list@bom.fung unchanged
 | tests~lang~err_spread_list@cglued.fung unchanged
@@ -40990,6 +41848,28 @@
 | tests~lang~err_string_index_negative@tight.fung 142 55124e06c6e87493
 | tests~lang~err_string_index_negative@trailing.fung 142 55124e06c6e87493
 | tests~lang~err_string_index_negative@wide4.fung unchanged
+| tests~lang~err_sum_dur.fung unchanged
+| tests~lang~err_sum_dur@bom.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@cglued.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@cnospace.fung unchanged
+| tests~lang~err_sum_dur@contsplit.fung unchanged
+| tests~lang~err_sum_dur@cpushed.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@crlf.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@dedent.fung unchanged
+| tests~lang~err_sum_dur@halfbytes.fung 122 b26be06e53330c1e
+| tests~lang~err_sum_dur@halflines.fung unchanged
+| tests~lang~err_sum_dur@joined.fung unchanged
+| tests~lang~err_sum_dur@moreblank.fung 249 53a8e3275ecac5ac
+| tests~lang~err_sum_dur@noblank.fung unchanged
+| tests~lang~err_sum_dur@nofinal.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@odd3.fung unchanged
+| tests~lang~err_sum_dur@opsplit.fung 257 98b97ef41af4ac36
+| tests~lang~err_sum_dur@spaced.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@split.fung 318 54574bb23e17c7a0
+| tests~lang~err_sum_dur@tabs.fung unchanged
+| tests~lang~err_sum_dur@tight.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@trailing.fung 243 6c87fdeb0bf31e40
+| tests~lang~err_sum_dur@wide4.fung unchanged
 | tests~lang~err_sum_list.fung unchanged
 | tests~lang~err_sum_list@bom.fung 104 1fc451478f631129
 | tests~lang~err_sum_list@cglued.fung 104 1fc451478f631129
@@ -41013,26 +41893,26 @@
 | tests~lang~err_sum_list@trailing.fung 104 1fc451478f631129
 | tests~lang~err_sum_list@wide4.fung unchanged
 | tests~lang~err_sum_str.fung unchanged
-| tests~lang~err_sum_str@bom.fung 175 1cf76de9a12a6638
-| tests~lang~err_sum_str@cglued.fung 175 1cf76de9a12a6638
+| tests~lang~err_sum_str@bom.fung 149 b493858d679e922c
+| tests~lang~err_sum_str@cglued.fung 149 b493858d679e922c
 | tests~lang~err_sum_str@cnospace.fung unchanged
 | tests~lang~err_sum_str@contsplit.fung unchanged
-| tests~lang~err_sum_str@cpushed.fung 175 1cf76de9a12a6638
-| tests~lang~err_sum_str@crlf.fung 175 1cf76de9a12a6638
+| tests~lang~err_sum_str@cpushed.fung 149 b493858d679e922c
+| tests~lang~err_sum_str@crlf.fung 149 b493858d679e922c
 | tests~lang~err_sum_str@dedent.fung unchanged
 | tests~lang~err_sum_str@halfbytes.fung unchanged
 | tests~lang~err_sum_str@halflines.fung unchanged
 | tests~lang~err_sum_str@joined.fung unchanged
-| tests~lang~err_sum_str@moreblank.fung 179 65527257c6634e78
+| tests~lang~err_sum_str@moreblank.fung 153 071f9114db859d7a
 | tests~lang~err_sum_str@noblank.fung unchanged
-| tests~lang~err_sum_str@nofinal.fung 175 1cf76de9a12a6638
+| tests~lang~err_sum_str@nofinal.fung 149 b493858d679e922c
 | tests~lang~err_sum_str@odd3.fung unchanged
 | tests~lang~err_sum_str@opsplit.fung unchanged
-| tests~lang~err_sum_str@spaced.fung 175 1cf76de9a12a6638
-| tests~lang~err_sum_str@split.fung 249 c5610f6808bdb7d0
+| tests~lang~err_sum_str@spaced.fung 149 b493858d679e922c
+| tests~lang~err_sum_str@split.fung 203 19ac23f130747ac0
 | tests~lang~err_sum_str@tabs.fung unchanged
-| tests~lang~err_sum_str@tight.fung 175 1cf76de9a12a6638
-| tests~lang~err_sum_str@trailing.fung 175 1cf76de9a12a6638
+| tests~lang~err_sum_str@tight.fung 149 b493858d679e922c
+| tests~lang~err_sum_str@trailing.fung 149 b493858d679e922c
 | tests~lang~err_sum_str@wide4.fung unchanged
 | tests~lang~err_sym_invisible.fung unchanged
 | tests~lang~err_sym_invisible@bom.fung 211 b9156949105af8c4
@@ -41598,26 +42478,26 @@
 | tests~lang~err_trim_left_empty@trailing.fung 120 68b46828d6ec7575
 | tests~lang~err_trim_left_empty@wide4.fung unchanged
 | tests~lang~err_try_map_nil.fung unchanged
-| tests~lang~err_try_map_nil@bom.fung 169 bd346ffe6c059739
-| tests~lang~err_try_map_nil@cglued.fung 169 bd346ffe6c059739
+| tests~lang~err_try_map_nil@bom.fung 169 6f34abf343ef9e8d
+| tests~lang~err_try_map_nil@cglued.fung 169 6f34abf343ef9e8d
 | tests~lang~err_try_map_nil@cnospace.fung unchanged
 | tests~lang~err_try_map_nil@contsplit.fung unchanged
-| tests~lang~err_try_map_nil@cpushed.fung 169 bd346ffe6c059739
-| tests~lang~err_try_map_nil@crlf.fung 169 bd346ffe6c059739
+| tests~lang~err_try_map_nil@cpushed.fung 169 6f34abf343ef9e8d
+| tests~lang~err_try_map_nil@crlf.fung 169 6f34abf343ef9e8d
 | tests~lang~err_try_map_nil@dedent.fung unchanged
-| tests~lang~err_try_map_nil@halfbytes.fung 85 e2eea394ac6080f6
+| tests~lang~err_try_map_nil@halfbytes.fung 85 ad509bdd1e5392bf
 | tests~lang~err_try_map_nil@halflines.fung unchanged
 | tests~lang~err_try_map_nil@joined.fung unchanged
-| tests~lang~err_try_map_nil@moreblank.fung 172 77782f625553d2f1
+| tests~lang~err_try_map_nil@moreblank.fung 172 4b2ecb3e1a1227f1
 | tests~lang~err_try_map_nil@noblank.fung unchanged
-| tests~lang~err_try_map_nil@nofinal.fung 169 bd346ffe6c059739
+| tests~lang~err_try_map_nil@nofinal.fung 169 6f34abf343ef9e8d
 | tests~lang~err_try_map_nil@odd3.fung unchanged
-| tests~lang~err_try_map_nil@opsplit.fung 175 cc20fbc8243fadd9
-| tests~lang~err_try_map_nil@spaced.fung 169 bd346ffe6c059739
-| tests~lang~err_try_map_nil@split.fung 210 881ee3dd4eb06cc5
+| tests~lang~err_try_map_nil@opsplit.fung 175 a86ca6316a9e5df9
+| tests~lang~err_try_map_nil@spaced.fung 169 6f34abf343ef9e8d
+| tests~lang~err_try_map_nil@split.fung 210 d40f18f4bc41594f
 | tests~lang~err_try_map_nil@tabs.fung unchanged
-| tests~lang~err_try_map_nil@tight.fung 169 bd346ffe6c059739
-| tests~lang~err_try_map_nil@trailing.fung 169 bd346ffe6c059739
+| tests~lang~err_try_map_nil@tight.fung 169 6f34abf343ef9e8d
+| tests~lang~err_try_map_nil@trailing.fung 169 6f34abf343ef9e8d
 | tests~lang~err_try_map_nil@wide4.fung unchanged
 | tests~lang~err_try_map_not_result.fung unchanged
 | tests~lang~err_try_map_not_result@bom.fung 108 63c00305faf241c6
@@ -43754,26 +44634,26 @@
 | tests~lang~slices_inclusive@trailing.fung 399 ec7bd3f5fb58000e
 | tests~lang~slices_inclusive@wide4.fung unchanged
 | tests~lang~spread_args.fung unchanged
-| tests~lang~spread_args@bom.fung 404 7bea0f9a65e76d5a
-| tests~lang~spread_args@cglued.fung 404 7bea0f9a65e76d5a
+| tests~lang~spread_args@bom.fung 726 a00fa0fdd7f32d78
+| tests~lang~spread_args@cglued.fung 726 a00fa0fdd7f32d78
 | tests~lang~spread_args@cnospace.fung unchanged
-| tests~lang~spread_args@contsplit.fung unchanged
-| tests~lang~spread_args@cpushed.fung 404 7bea0f9a65e76d5a
-| tests~lang~spread_args@crlf.fung 404 7bea0f9a65e76d5a
+| tests~lang~spread_args@contsplit.fung 730 0a37dea4202bcfa8
+| tests~lang~spread_args@cpushed.fung 726 a00fa0fdd7f32d78
+| tests~lang~spread_args@crlf.fung 726 a00fa0fdd7f32d78
 | tests~lang~spread_args@dedent.fung unchanged
 | tests~lang~spread_args@halfbytes.fung unchanged
 | tests~lang~spread_args@halflines.fung unchanged
 | tests~lang~spread_args@joined.fung unchanged
-| tests~lang~spread_args@moreblank.fung 415 e45c0e39cc4a9baa
+| tests~lang~spread_args@moreblank.fung 745 04489e8219b8c8d2
 | tests~lang~spread_args@noblank.fung unchanged
-| tests~lang~spread_args@nofinal.fung 404 7bea0f9a65e76d5a
+| tests~lang~spread_args@nofinal.fung 726 a00fa0fdd7f32d78
 | tests~lang~spread_args@odd3.fung unchanged
-| tests~lang~spread_args@opsplit.fung 418 10765ea137ed69e0
-| tests~lang~spread_args@spaced.fung 404 7bea0f9a65e76d5a
-| tests~lang~spread_args@split.fung 551 305d6299430f75cc
+| tests~lang~spread_args@opsplit.fung 752 67ab572ed2ab3192
+| tests~lang~spread_args@spaced.fung 726 a00fa0fdd7f32d78
+| tests~lang~spread_args@split.fung 904 c5e7dd463ce09b4c
 | tests~lang~spread_args@tabs.fung unchanged
-| tests~lang~spread_args@tight.fung 404 7bea0f9a65e76d5a
-| tests~lang~spread_args@trailing.fung 404 7bea0f9a65e76d5a
+| tests~lang~spread_args@tight.fung 726 a00fa0fdd7f32d78
+| tests~lang~spread_args@trailing.fung 726 a00fa0fdd7f32d78
 | tests~lang~spread_args@wide4.fung unchanged
 | tests~lang~stdin.fung unchanged
 | tests~lang~stdin@bom.fung 122 2bcdfefa655455d6

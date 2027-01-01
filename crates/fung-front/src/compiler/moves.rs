@@ -101,6 +101,11 @@ pub(super) fn lives(body: &Node, tail: bool) -> Lives {
 /// are let go as in the body (VM48), and what it read last is let go on
 /// the path that skipped it at the next place that lets go, at the
 /// latest as the body starts (`Lives::at_body`).
+///
+/// The body's end is the frame's end, also where the body is statements
+/// whose values are discarded (a `for`'s, a `test` block's; VM71): the
+/// frame returns right after the last one, so a branch there that only
+/// reads and builds values lets go of nothing either.
 pub(super) fn fn_lives(defaults: &[(usize, &Node)], body: &Node) -> Lives {
     let mut back = Back::new();
     back.walk(body);

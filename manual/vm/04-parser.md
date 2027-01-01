@@ -95,10 +95,14 @@ mul():
     <tr><td><code>then … else</code></td><td>10</td><td>(양쪽 가지가 완전한 식)</td></tr>
     <tr><td><code>or</code></td><td>20</td><td>21</td></tr>
     <tr><td><code>and</code></td><td>30</td><td>31</td></tr>
+    <tr><td><code>not</code></td><td>(앞에 붙는 것)</td><td>40</td></tr>
     <tr><td><code>==</code> <code>&lt;</code> <code>in</code> …</td><td>50</td><td>51</td></tr>
     <tr><td><code>|&gt;</code></td><td>60</td><td>61</td></tr>
+    <tr><td><code>~</code> <code>~!</code></td><td>70</td><td>71</td></tr>
+    <tr><td><code>..</code> <code>..=</code></td><td>80</td><td>81</td></tr>
     <tr><td><code>+</code> <code>-</code></td><td>90</td><td>91</td></tr>
     <tr><td><code>*</code> <code>/</code> <code>//</code> <code>%</code></td><td>100</td><td>101</td></tr>
+    <tr><td>단항 <code>-</code></td><td>(앞에 붙는 것)</td><td>110</td></tr>
     <tr><td><code>**</code></td><td>120</td><td>120</td></tr>
     <tr><td>호출 <code>()</code>, 인덱스 <code>[]</code>, 필드 <code>.</code>, <code>!</code> <code>?</code></td><td>130</td><td>(뒤에 붙는 것)</td></tr>
   </tbody>
@@ -193,7 +197,7 @@ fung 파서는 이런 곳에서 **되돌리기**(backtracking)를 쓴다. 지금
 이제 트리를 담는 그릇을 보자. 흔한 방식은 노드 종류마다 다른 구조체를 두는 것이다. "덧셈 노드는 왼쪽과 오른쪽", "함수 정의 노드는 이름, 매개변수 목록, 본문"처럼. fung은 다르게 한다. 모든 노드가 **같은 모양 하나**다.
 
 ```plain
-Node { head, pos, lit, kids, off, end, paren, id }
+Node { head, pos, lit, kids, off, end, paren, id, decl }
   head  머리 단어: call, binary, fn, block …
   pos   위치(줄:칸)
   lit   리터럴 값(정수 2, 연산자 "*", 함수 정보 …)
@@ -201,6 +205,7 @@ Node { head, pos, lit, kids, off, end, paren, id }
   off, end  소스의 바이트 구간
   paren 괄호에 싸여 있었나
   id    노드 번호(이름 해석 뒤에 붙고, 컴파일러의 분석 표가 이것으로 찾는다)
+  decl  지역 칸을 읽는 노드가 어느 묶기의 이름으로 쓰였나(dump가 칸의 이름을 적을 때만 읽는다)
 ```
 
 `fung dump ast`가 찍는 S-식(S-expression, 괄호로 감싼 목록) 표기가 이 모양을 그대로 보인다. `(binary * x 2)`는 머리가 `binary`, 리터럴이 `*`, 자식이 `x`와 `2`인 노드다.

@@ -175,6 +175,7 @@ print(apply((a, b) =&gt; a + b))</code></pre><pre class="out err plain" data-cod
 1 | fn apply(f) = f(1)
   |                ^
   |
+  note: `b` is a parameter of the function, declared at example.fung:3
  call path (innermost first):
    example.fung:1 apply
    example.fung:3 &lt;entry&gt;</code></pre></div>
@@ -186,7 +187,7 @@ print(apply((a, b) =&gt; a + b))</code></pre><pre class="out err plain" data-cod
 <li>비어 있으면 <code>CONST</code>와 <code>STORELOCAL 1</code>이 기본값을 채운다.</li>
 <li>모든 매개변수를 위치 인자로 준 호출(<code>greet(&quot;x&quot;, &quot;hi&quot;)</code>)은 채울 칸이 없다. 그래서 VM은 그런 호출의 프레임을 서두 뒤(원형의 <code>body</code>, 여기서는 3번)에서 시작한다. 기본값이 넷인 함수를 다 채워 부르는 루프가 이것으로 약 3분의 1 빨라졌다(2026-11-11 점검 VM21).</li>
 </ul>
-<p>여기서 "비어 있음"은 fung의 <code>nil</code>이 아니다. 값 스택의 칸은 Rust의 <code>Option&lt;Value&gt;</code>이고, 아직 아무것도 들어가지 않은 칸은 <code>None</code>, fung의 <code>nil</code>은 <code>Some(Value::Nil)</code>이다. <code>greet(&quot;x&quot;, greeting: nil)</code>처럼 <code>nil</code>을 일부러 넘기면 기본값이 쓰이지 않는다. 기본값 식이 호출할 때마다 다시 평가되고 앞 매개변수를 참조할 수 있는 것도 기본값이 그냥 서두의 명령이기 때문이다. 기본값 안에서 <code>match</code>·<code>if</code> 블록이 묶는 이름은 매개변수 뒤의 칸을 쓴다(매개변수가 칸 0부터 차지하므로). 수명 분석은 기본값을 <code>else</code> 없는 <code>if</code>처럼 "그 매개변수가 비었을 때만 지나는 가지"로 보고, 본문과 같은 자리에서 값을 넘기고 놓는다. 기본값을 건너뛴 길에서 죽은 값은 늦어도 본문이 시작할 때 <code>CLEARLOCAL</code>로 놓는다. 타입 표기가 있으면 서두 끝에 <code>CHECKTYPE</code>이, 반환 타입이 있으면 <code>RETURN</code> 앞에 <code>CHECKRETURN</code>이 붙는다.</p>
+<p>여기서 "비어 있음"은 fung의 <code>nil</code>이 아니다. 값 스택의 칸은 Rust의 <code>Option&lt;Value&gt;</code>이고, 아직 아무것도 들어가지 않은 칸은 <code>None</code>, fung의 <code>nil</code>은 <code>Some(Value::Nil)</code>이다. <code>greet(&quot;x&quot;, greeting: nil)</code>처럼 <code>nil</code>을 일부러 넘기면 기본값이 쓰이지 않는다. 기본값 식이 호출할 때마다 다시 평가되고 앞 매개변수를 참조할 수 있는 것도 기본값이 그냥 서두의 명령이기 때문이다. 기본값 안에서 <code>match</code>·<code>if</code> 블록이 묶는 이름은 매개변수 뒤의 칸을 쓴다(매개변수가 칸 0부터 차지하므로). 수명 분석은 기본값을 <code>else</code> 없는 <code>if</code>처럼 "그 매개변수가 비었을 때만 지나는 가지"로 보고, 본문과 같은 자리에서 값을 넘기고 놓는다. 기본값을 건너뛴 길에서 죽은 값은 늦어도 본문이 시작할 때 <code>CLEARLOCAL</code>로 놓는다. 호출이 넘긴 인자의 타입은 부르는 쪽이 인자를 묶을 때 검사하므로 본문에는 그 검사가 없다. 타입 표기와 기본값이 함께 있는 매개변수에서만, 기본값을 넣은 바로 뒤에 <code>CHECKTYPE</code>이 온다(기본값은 부르는 쪽이 넘긴 값이 아니다). 반환 타입이 있으면 <code>RETURN</code> 앞에 <code>CHECKRETURN</code>이 붙는다.</p>
 <h2 id="closures">클로저</h2>
 <p>이제 이 장의 중심이다. 함수 안에서 함수를 만들면 무슨 일이 생기나.</p>
 <div class="run"><pre><code>fn adder(n) = x =&gt; x + n

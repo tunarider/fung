@@ -37,8 +37,9 @@ fn part_ns(whole: &str, digits: &str, unit_ns: i64) -> Option<i64> {
 /// The help of E0135 for an int literal (FE61).
 pub(crate) const INT_RANGE: &str = "an int holds -9223372036854775808 to 9223372036854775807";
 
-/// The help of E0135 for a duration literal too long.
-const DUR_RANGE: &str = "a duration holds up to 2562047h47m16.854775807s";
+/// The help of E0135 for a duration literal too long, and of E0503 for
+/// a duration computed past the range (VA90).
+pub const DUR_RANGE: &str = "a duration holds up to 2562047h47m16.854775807s";
 
 /// The help of E0135 for a float literal too large.
 const FLOAT_RANGE: &str = "a float holds up to about 1.8e308";

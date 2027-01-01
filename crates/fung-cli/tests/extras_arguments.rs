@@ -351,6 +351,14 @@ fn entries(bin: &Path) -> (Vec<Entry>, Vec<String>) {
                 "{label}: want the argument `{arg}` named, got {err:?}"
             ));
         }
+        // the argument is a parameter of the function the case calls,
+        // whichever helper found it wrong (D200)
+        if !arg.is_empty() && !err.contains(&format!("note: `{arg}` is a parameter of `{name}`\n"))
+        {
+            bad.push(format!(
+                "{label}: want `{arg}` said to be a parameter of `{name}`, got {err:?}"
+            ));
+        }
         if std::fs::read_dir(&dir).unwrap().next().is_some() {
             bad.push(format!("{label}: left a file in its directory"));
         }

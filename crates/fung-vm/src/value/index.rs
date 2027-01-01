@@ -378,12 +378,13 @@ fn whole_int(f: f64) -> Option<i64> {
     (in_range && f.fract() == 0.0).then_some(f as i64)
 }
 
-/// A map key in a message: its literal form when it is not text.
+/// A map key in a message: its literal form when it is not text, cut as
+/// any value in a message is (VA90).
 fn key_text(k: &super::Text) -> String {
-    match k.as_str() {
+    crate::vm::cut(match k.as_str() {
         Some(k) => k.to_string(),
         None => fung_front::consts::quote_bytes(k),
-    }
+    })
 }
 
 /// Where `needle` first occurs in `hay`, by bytes; the empty needle is at 0.

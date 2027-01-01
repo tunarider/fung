@@ -76,7 +76,9 @@
 |   23 |   send(tx, 1)
 |      |   ^ this value is discarded
 |      |
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:23 test: an Err at the end is discarded
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | FAIL crates/fung-cli/tests/data/test/asserts.fung: a list of Errs at the end
 |   error[E0606]: discarded Err: "in a list"
 |     --> crates/fung-cli/tests/data/test/asserts.fung:26:3
@@ -85,9 +87,42 @@
 |      |   ^ this value is discarded
 |      |
 |     note: element 1 of the discarded list (of 1)
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:26 test: a list of Errs at the end
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   crates/fung-cli/tests/data/test/asserts.fung: an if at the end
-| 2 passed, 7 failed
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err under ? leaves the block
+|   error[E0606]: discarded Err: "under ?"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:32:23
+|      |
+|   32 |   n = fails("under ?")?
+|      |                       ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:32 test: an Err under ? leaves the block
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err a return gives
+|   error[E0606]: discarded Err: "returned"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:36:12
+|      |
+|   36 |   if true: return fails("returned") ;;
+|      |            ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:36 test: an Err a return gives
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| in the branch
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err at the end of a branch
+|   error[E0606]: discarded Err: "in a branch"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:42:5
+|      |
+|   42 |     fails("in a branch")
+|      |     ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:42 test: an Err at the end of a branch
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| 2 passed, 10 failed
 -- stderr
 -- exit: 1
 ==== test crates/fung-cli/tests/data/test/deadlock.fung
@@ -273,7 +308,9 @@
 |   23 |   send(tx, 1)
 |      |   ^ this value is discarded
 |      |
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:23 test: an Err at the end is discarded
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | FAIL crates/fung-cli/tests/data/test/asserts.fung: a list of Errs at the end
 |   error[E0606]: discarded Err: "in a list"
 |     --> crates/fung-cli/tests/data/test/asserts.fung:26:3
@@ -282,8 +319,41 @@
 |      |   ^ this value is discarded
 |      |
 |     note: element 1 of the discarded list (of 1)
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:26 test: a list of Errs at the end
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   crates/fung-cli/tests/data/test/asserts.fung: an if at the end
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err under ? leaves the block
+|   error[E0606]: discarded Err: "under ?"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:32:23
+|      |
+|   32 |   n = fails("under ?")?
+|      |                       ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:32 test: an Err under ? leaves the block
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err a return gives
+|   error[E0606]: discarded Err: "returned"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:36:12
+|      |
+|   36 |   if true: return fails("returned") ;;
+|      |            ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:36 test: an Err a return gives
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| in the branch
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err at the end of a branch
+|   error[E0606]: discarded Err: "in a branch"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:42:5
+|      |
+|   42 |     fails("in a branch")
+|      |     ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:42 test: an Err at the end of a branch
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   crates/fung-cli/tests/data/test/deadlock.fung: before the deadlock
 | FAIL crates/fung-cli/tests/data/test/deadlock.fung: deadlocks
 |   error[E0702]: deadlock: all tasks are waiting
@@ -327,7 +397,7 @@
 | FAIL crates/fung-cli/tests/data/test/uses_lib_too.fung: <load>
 | top level runs first
 | ok   crates/fung-cli/tests/data/test/z_clean.fung: nothing leaked from earlier files
-| 7 passed, 15 failed
+| 7 passed, 18 failed
 -- stderr
 | error[E0702]: deadlock: all tasks are waiting
 |   --> crates/fung-cli/tests/data/test/deadlock.fung:4:7
@@ -408,7 +478,9 @@
 |   23 |   send(tx, 1)
 |      |   ^ this value is discarded
 |      |
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:23 test: an Err at the end is discarded
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | FAIL crates/fung-cli/tests/data/test/asserts.fung: a list of Errs at the end
 |   error[E0606]: discarded Err: "in a list"
 |     --> crates/fung-cli/tests/data/test/asserts.fung:26:3
@@ -417,8 +489,41 @@
 |      |   ^ this value is discarded
 |      |
 |     note: element 1 of the discarded list (of 1)
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:26 test: a list of Errs at the end
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   crates/fung-cli/tests/data/test/asserts.fung: an if at the end
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err under ? leaves the block
+|   error[E0606]: discarded Err: "under ?"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:32:23
+|      |
+|   32 |   n = fails("under ?")?
+|      |                       ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:32 test: an Err under ? leaves the block
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err a return gives
+|   error[E0606]: discarded Err: "returned"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:36:12
+|      |
+|   36 |   if true: return fails("returned") ;;
+|      |            ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:36 test: an Err a return gives
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| in the branch
+| FAIL crates/fung-cli/tests/data/test/asserts.fung: an Err at the end of a branch
+|   error[E0606]: discarded Err: "in a branch"
+|     --> crates/fung-cli/tests/data/test/asserts.fung:42:5
+|      |
+|   42 |     fails("in a branch")
+|      |     ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      crates/fung-cli/tests/data/test/asserts.fung:42 test: an Err at the end of a branch
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   crates/fung-cli/tests/data/test/deadlock.fung: before the deadlock
 | FAIL crates/fung-cli/tests/data/test/deadlock.fung: deadlocks
 |   error[E0702]: deadlock: all tasks are waiting
@@ -462,7 +567,7 @@
 | FAIL crates/fung-cli/tests/data/test/uses_lib_too.fung: <load>
 | top level runs first
 | ok   crates/fung-cli/tests/data/test/z_clean.fung: nothing leaked from earlier files
-| 7 passed, 15 failed
+| 7 passed, 18 failed
 -- stderr
 | error[E0702]: deadlock: all tasks are waiting
 |   --> crates/fung-cli/tests/data/test/deadlock.fung:4:7
@@ -563,7 +668,9 @@
 |   23 |   send(tx, 1)
 |      |   ^ this value is discarded
 |      |
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      $REPO/crates/fung-cli/tests/data/test/asserts.fung:23 test: an Err at the end is discarded
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | FAIL $REPO/crates/fung-cli/tests/data/test/asserts.fung: a list of Errs at the end
 |   error[E0606]: discarded Err: "in a list"
 |     --> $REPO/crates/fung-cli/tests/data/test/asserts.fung:26:3
@@ -572,8 +679,41 @@
 |      |   ^ this value is discarded
 |      |
 |     note: element 1 of the discarded list (of 1)
-|    help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    call path (innermost first):
+|      $REPO/crates/fung-cli/tests/data/test/asserts.fung:26 test: a list of Errs at the end
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   $REPO/crates/fung-cli/tests/data/test/asserts.fung: an if at the end
+| FAIL $REPO/crates/fung-cli/tests/data/test/asserts.fung: an Err under ? leaves the block
+|   error[E0606]: discarded Err: "under ?"
+|     --> $REPO/crates/fung-cli/tests/data/test/asserts.fung:32:23
+|      |
+|   32 |   n = fails("under ?")?
+|      |                       ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      $REPO/crates/fung-cli/tests/data/test/asserts.fung:32 test: an Err under ? leaves the block
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| FAIL $REPO/crates/fung-cli/tests/data/test/asserts.fung: an Err a return gives
+|   error[E0606]: discarded Err: "returned"
+|     --> $REPO/crates/fung-cli/tests/data/test/asserts.fung:36:12
+|      |
+|   36 |   if true: return fails("returned") ;;
+|      |            ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      $REPO/crates/fung-cli/tests/data/test/asserts.fung:36 test: an Err a return gives
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
+| in the branch
+| FAIL $REPO/crates/fung-cli/tests/data/test/asserts.fung: an Err at the end of a branch
+|   error[E0606]: discarded Err: "in a branch"
+|     --> $REPO/crates/fung-cli/tests/data/test/asserts.fung:42:5
+|      |
+|   42 |     fails("in a branch")
+|      |     ^ this value is discarded
+|      |
+|    call path (innermost first):
+|      $REPO/crates/fung-cli/tests/data/test/asserts.fung:42 test: an Err at the end of a branch
+|    help: handle it with `!` or `match`, or discard it on purpose: `_ = …`
 | ok   $REPO/crates/fung-cli/tests/data/test/deadlock.fung: before the deadlock
 | FAIL $REPO/crates/fung-cli/tests/data/test/deadlock.fung: deadlocks
 |   error[E0702]: deadlock: all tasks are waiting
@@ -617,7 +757,7 @@
 | FAIL $REPO/crates/fung-cli/tests/data/test/uses_lib_too.fung: <load>
 | top level runs first
 | ok   $REPO/crates/fung-cli/tests/data/test/z_clean.fung: nothing leaked from earlier files
-| 7 passed, 15 failed
+| 7 passed, 18 failed
 -- stderr
 | error[E0702]: deadlock: all tasks are waiting
 |   --> $REPO/crates/fung-cli/tests/data/test/deadlock.fung:4:7

@@ -1869,7 +1869,16 @@ fn effect_free_values_must_not_be_discarded() {
     let (_, errs) = res("x = 1\nx");
     assert_eq!(codes(&errs), Vec::<String>::new());
     let helps = [
-        ("fn g() = 1\ng\nprint(1)", "to call it, add `()`: `g()`"),
+        // the name is not followed to what it holds (D164): the help says
+        // what to do if it is a function (FE102)
+        (
+            "fn g() = 1\ng\nprint(1)",
+            "if `g` is a function, call it: `g()`; to discard its value on purpose, write `_ = g`",
+        ),
+        (
+            "count = 5\ncount\nprint(1)",
+            "if `count` is a function, call it: `count()`; to discard its value on purpose, write `_ = count`",
+        ),
         ("x = 1\nx == 2\nprint(1)", "did you mean `=`?"),
         ("print(1, _)\nprint(1)", "a call with `_` makes a function"),
         (
@@ -2315,7 +2324,7 @@ fn literal_type_errors_are_caught_at_compile_time() {
         ("x = 1 ~! 2", "E0605"),
         ("x = \"a\" ~! \"b\"", "E0605"),
         ("x = [1] ~! []", "E0605"),
-        ("x = nil ~! 2", "E0604"),
+        ("x = nil ~! 2", "E0605"),
         // Every kind the syntax shows (FE81): durations, interpolated
         // strings, collections, tag values, functions, ranges, and `-`.
         ("x = not 1s", "E0505"),
@@ -2764,7 +2773,7 @@ fn literals_at_branch_ends_are_checked() {
         ("fn f(c) = (c then 1 else Ok(2)) ~! 0\nprint(f)", &["E0605"]),
         (
             "fn f(c) = (c then Ok(1) else nil) ~! 0\nprint(f)",
-            &["E0604"],
+            &["E0605"],
         ),
         // what stays right: no end is a literal that is no result, and
         // `~` takes any value
@@ -3303,6 +3312,20 @@ fn a_higher_order_function_of_the_file_gets_the_help_of_map() {
         help(&errs[0]).contains("the function given to `apply`"),
         "{errs:?}"
     );
+    // a call that gives no function has none to blame (FE102): the
+    // default stands in, whether data or a function
+    for src in [
+        "fn visit(xs, cb = nil) = cb == nil then xs else map(xs, cb)\nvisit([1])\nprint(1)",
+        "fn sorted_on(xs, key = x => x) = sort_by(xs, key)\nsorted_on([1])\nprint(1)",
+    ] {
+        let (_, errs) = resolve_with(src, &pre, &Options::default());
+        assert_eq!(codes(&errs), ["E0234"], "{src:?}");
+        let h = help(&errs[0]);
+        assert!(
+            !h.contains("given to") && h.contains("called without a function"),
+            "{src:?}: {h}"
+        );
+    }
     let (_, errs) = resolve_with(
         "fn double(n) = n * 2\ndouble(1)\nprint(1)",
         &pre,
@@ -3411,9 +3434,10 @@ fn a_negative_literal_is_a_literal() {
 }
 
 /// The first earlier pattern that covers a pattern is found by its
-/// literal parts (FE88), and is the one that asking every earlier
-/// pattern finds: over every pair of a few hundred patterns built from
-/// literals, names, alternatives and each shape, nested once.
+/// literal parts (FE88) and its shape (FE100), and is the one that
+/// asking every earlier pattern finds: over every pair of a few hundred
+/// patterns built from literals, names, alternatives and each shape,
+/// nested once.
 #[test]
 fn the_first_cover_is_found_as_by_asking_each() {
     let atoms = [
@@ -3471,6 +3495,53 @@ fn the_first_cover_is_found_as_by_asking_each() {
             "[1] | [x]",
             "(x, y)",
             "(_, _, _)",
+            // without a literal part: filed under their shape (FE100)
+            "T(x)",
+            "T(x, y)",
+            "U(_)",
+            "V",
+            "T(U(x))",
+            "T(U(x), _)",
+            "T(x) | U(x)",
+            "T(x) | y",
+            "(x, T(y))",
+            "(x, U(y))",
+            "(T(x), y)",
+            "(T(x) | U(x), y)",
+            "[x]",
+            "[x, y]",
+            "[x, y, z]",
+            "[x, ...r]",
+            "[x, y, ...r]",
+            "[x, y, z, ...r]",
+            "[T(x), ...r]",
+            "[x, T(y)]",
+            "[[x], y]",
+            "[[x, ...r], y]",
+            "{k: x}",
+            "{j: x}",
+            "{k: x, j: y}",
+            "{j: y, k: x}",
+            "{k: x, ...}",
+            "{j: x, ...}",
+            "{k: x, j: y, ...}",
+            "{k: T(x), ...}",
+            "{k: {j: x, ...}, ...}",
+            "{k: {j: x}}",
+            "{k: [x], ...}",
+            "(x, {k: y, ...})",
+            "(x, {k: y})",
+            "(x, [y, ...r])",
+            "(x, (y, z))",
+            "((x, y), z)",
+            "Ok(x)",
+            "Ok(T(x))",
+            "Ok((x, y))",
+            "Err(_)",
+            "Ok(x) | Err(x)",
+            // the same keys in another order: one closed map
+            "{p: x, q: y}",
+            "{q: y, p: x}",
         ]
         .map(String::from),
     );
@@ -3845,4 +3916,151 @@ fn a_dead_alternative_is_found_at_any_depth_and_under_a_guard() {
         crate::diag::headline(&errs[0]),
         "error[E0241]: this alternative never matches: it repeats an alternative before it"
     );
+}
+
+/// D199: a spread says that zero or more positional arguments follow.
+/// An error that more arguments cannot take away (too many E0402, given
+/// twice E0405, no such name E0406) is found when compiled, as in a call
+/// without one; an error that more arguments may take away (missing,
+/// E0407) is the call's. The four errors, with and without a spread, in
+/// the order the run finds them.
+#[test]
+fn a_call_with_a_spread_is_checked_as_any_other() {
+    let msg = |src: &str| {
+        let src = format!("fn f(a, b = 1) = [a, b]\nfn g(a, b, ...r) = [a, b, r]\nxs = [1]\n{src}");
+        let (_, errs) = resolve_with(&src, &["print"], &Options::default());
+        errs.iter()
+            .map(|e| format!("{} {}", e.code, crate::diag::message(&e.code, &e.args)))
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    for (plain, spread, want_plain, want_spread) in [
+        // too many
+        (
+            "print(f(1, 2, 3))",
+            "print(f(1, 2, 3, ...xs))",
+            "E0402 f takes 2 argument(s), got 3",
+            "E0402 f takes 2 argument(s), got at least 3",
+        ),
+        // given twice: by place and by name
+        (
+            "print(f(1, a: 2))",
+            "print(f(1, ...xs, a: 2))",
+            "E0405 argument `a` given twice",
+            "E0405 argument `a` given twice",
+        ),
+        (
+            "print(g(1, 2, 3, b: 4))",
+            "print(g(1, 2, ...xs, b: 4))",
+            "E0405 argument `b` given twice",
+            "E0405 argument `b` given twice",
+        ),
+        // no such name
+        (
+            "print(f(1, zz: 2))",
+            "print(f(...xs, zz: 2))",
+            "E0406 f has no argument named `zz`",
+            "E0406 f has no argument named `zz`",
+        ),
+        // missing: what the spread holds may fill it
+        (
+            "print(f())",
+            "print(f(...xs))",
+            "E0407 missing argument `a`",
+            "",
+        ),
+        (
+            "print(g(1))",
+            "print(g(1, ...xs))",
+            "E0407 missing argument `b`",
+            "",
+        ),
+        (
+            "print(f(b: 2))",
+            "print(f(...xs, b: 2))",
+            "E0407 missing argument `a`",
+            "",
+        ),
+        // two at once: the one the run finds first (too many, then the
+        // names in the order written)
+        (
+            "print(f(1, 2, 3, zz: 1))",
+            "print(f(1, 2, 3, ...xs, zz: 1))",
+            "E0402 f takes 2 argument(s), got 3",
+            "E0402 f takes 2 argument(s), got at least 3",
+        ),
+        (
+            "print(f(1, a: 2, zz: 1))",
+            "print(f(1, ...xs, a: 2, zz: 1))",
+            "E0405 argument `a` given twice",
+            "E0405 argument `a` given twice",
+        ),
+        (
+            "print(f(1, zz: 1, a: 2))",
+            "print(f(1, ...xs, zz: 1, a: 2))",
+            "E0406 f has no argument named `zz`",
+            "E0406 f has no argument named `zz`",
+        ),
+        // what is right stays right
+        ("print(f(1, b: 2))", "print(f(1, ...xs))", "", ""),
+        ("print(g(1, 2, 3, 4))", "print(g(1, 2, 3, ...xs))", "", ""),
+        ("print(f(1))", "print(f(...xs, b: 2))", "", ""),
+    ] {
+        assert_eq!(msg(plain), want_plain, "{plain}");
+        assert_eq!(msg(spread), want_spread, "{spread}");
+    }
+}
+
+/// Two rules broken in one expression: the one computed first is the
+/// error (guideline 2). An operand that cannot be computed never reaches
+/// the operator around it, so a literal at its end is not checked
+/// against that operator (FE102).
+#[test]
+fn an_operand_that_fails_is_reported_alone() {
+    let cases: [(&str, &[&str]); 5] = [
+        ("print(0.1 >= (\"ab\" ~! false))", &["E0605"]),
+        ("print(1 + (1 ~! \"a\"))", &["E0605"]),
+        (
+            "fn f(c) = 1 + (c then (\"ab\" ~! \"x\") else 2)\nprint(f(true))",
+            &["E0605"],
+        ),
+        // an operand that can be computed still brings its end
+        (
+            "fn f(r) = 0.1 >= (r ~! false)\nprint(f(Ok(1.0)))",
+            &["E0501"],
+        ),
+        (
+            "fn f(c) = 1 + (c then \"a\" else 2)\nprint(f(false))",
+            &["E0501"],
+        ),
+    ];
+    for (src, want) in cases {
+        let (_, errs) = res(src);
+        assert_eq!(codes(&errs), *want, "{src:?}");
+    }
+}
+
+/// A spread may give any parameter from its place on: such a parameter
+/// is not left to its default, so the call is not known to have no
+/// effect (found with FE102; "when unsure, a call has an effect").
+#[test]
+fn a_spread_may_give_what_has_a_default() {
+    let pre = prelude();
+    let pre: Vec<&str> = pre.iter().map(String::as_str).collect();
+    let visit = "fn visit(xs, cb = nil) = cb == nil then xs else map(xs, cb)\n";
+    let cases: [(&str, &[&str]); 5] = [
+        ("rest = [print]\nvisit([1], ...rest)\nprint(1)", &[]),
+        ("args = [[1], print]\nvisit(...args)\nprint(1)", &[]),
+        ("args = [[1]]\nvisit(...args, cb: print)\nprint(1)", &[]),
+        // what is written before the spread is known
+        (
+            "rest = []\nvisit([1], x => x, ...rest)\nprint(1)",
+            &["E0234"],
+        ),
+        ("visit([1])\nprint(1)", &["E0234"]),
+    ];
+    for (src, want) in cases {
+        let (_, errs) = resolve_with(&format!("{visit}{src}"), &pre, &Options::default());
+        assert_eq!(codes(&errs), *want, "{src:?}");
+    }
 }

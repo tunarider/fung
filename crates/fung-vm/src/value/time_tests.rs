@@ -436,3 +436,32 @@ fn dates_match_known_days() {
         assert_eq!((t.date(), t.weekday()), (date, wd), "{sec}");
     }
 }
+
+/// E0503's message says "integer" for every count that does not fit: a
+/// duration or a time past its range also says what the range is, as the
+/// literal and `parse_dur` do (VA90).
+#[test]
+fn an_overflow_of_a_duration_or_a_time_says_the_range() {
+    const DUR: &str = "a duration holds up to 2562047h47m16.854775807s";
+    const TIME: &str = "a time's date is within the years 0000 to 9999";
+    let help = |r: Result<Value, Diag>| {
+        let e = r.unwrap_err();
+        assert_eq!(e.code, "E0503");
+        e.help
+    };
+    let big = Value::Dur(2_000_000 * HOUR);
+    let more = Value::Dur(600_000 * HOUR);
+    assert_eq!(help(add(&big, &more)).as_deref(), Some(DUR));
+    assert_eq!(help(sub(&neg(&big).unwrap(), &more)).as_deref(), Some(DUR));
+    assert_eq!(help(mul(&big, &Value::Int(2))).as_deref(), Some(DUR));
+    assert_eq!(help(mul(&big, &Value::Float(1.5))).as_deref(), Some(DUR));
+    assert_eq!(help(div(&big, &Value::Float(0.5))).as_deref(), Some(DUR));
+    // a difference of times is a duration
+    let last = tv(utc(MAX_UNIX, 999_999_999));
+    let first = tv(utc(MIN_UNIX, 0));
+    assert_eq!(help(sub(&last, &first)).as_deref(), Some(DUR));
+    assert_eq!(help(add(&last, &Value::Dur(NS))).as_deref(), Some(TIME));
+    assert_eq!(help(sub(&first, &Value::Dur(NS))).as_deref(), Some(TIME));
+    // an int says nothing more: the message names it
+    assert_eq!(help(add(&Value::Int(i64::MAX), &Value::Int(1))), None);
+}

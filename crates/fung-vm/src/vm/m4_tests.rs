@@ -253,20 +253,38 @@ fn result_operators() {
     ]);
     check_code(&[
         ("Err({kind: 'x, message: \"boom\"})!", "E0603"),
-        ("nil!", "E0604"),
+        // nil is no result either: one rule, one code (D197)
+        ("nil!", "E0605"),
         // `?` takes only a result, as `!` does (SP13).
-        ("fn f(r) = r?\nf(nil)", "E0604"),
+        ("fn f(r) = r?\nf(nil)", "E0605"),
         ("5!", "E0605"),
         ("fn f(r) = r?\nf(1)", "E0605"),
         // `~!` takes only a result, as `!` and `?` do (D184)
-        ("fn f(r) = r ~! 0\nprint(f(nil))", "E0604"),
+        ("fn f(r) = r ~! 0\nprint(f(nil))", "E0605"),
         ("fn f(r) = r ~! 0\nprint(f(1))", "E0605"),
         ("fn f(r) = r ~! 0\nprint(f(\"a\"))", "E0605"),
     ]);
     assert_eq!(
         headline("fn f(r) = r ~! 0\nprint(f(nil))"),
-        "error[E0604]: `~!` on nil"
+        "error[E0605]: `~!` on a value of type nil, which is not a result (Ok(x) or Err(e))"
     );
+    // nil under one of the three operators: the help names `~`, nil's
+    // default. A function that takes results (`try_map`) has no such
+    // help: its `f` is to give a result, not a default.
+    const NIL_HELP: &str = "help: nil is not a failure; give it a default with `~`";
+    for (src, helped) in [
+        ("fn f(r) = r!\nprint(f(nil))", true),
+        ("fn f(r) = r?\nprint(f(nil))", true),
+        ("fn f(r) = r ~! 0\nprint(f(nil))", true),
+        ("print(nil!)", true),
+        ("fn f(r) = r!\nprint(f(1))", false),
+        ("print(1!)", false),
+        ("fn g(_x) = nil\nprint(try_map([1], g))", false),
+    ] {
+        let o = exec(src, Opts::default());
+        assert_eq!(o.code, "E0605", "{src}");
+        assert_eq!(o.err.contains(NIL_HELP), helped, "{src}: {}", o.err);
+    }
     assert_eq!(
         headline("fn f(r) = r ~! 0\nprint(f(1))"),
         "error[E0605]: `~!` on a value of type int, which is not a result (Ok(x) or Err(e))"
@@ -319,7 +337,10 @@ fn m4_error_reports() {
             "fn id(v) = v\nid((1,))[0..1]",
             "error[E0511]: cannot slice a value of type tuple",
         ),
-        ("fn id(v) = v\nid(nil)!", "error[E0604]: `!` on nil"),
+        (
+            "fn id(v) = v\nid(nil)!",
+            "error[E0605]: `!` on a value of type nil, which is not a result (Ok(x) or Err(e))",
+        ),
         (
             "fn id(v) = v\nid(5)!",
             "error[E0605]: `!` on a value of type int, which is not a result (Ok(x) or Err(e))",
@@ -541,7 +562,7 @@ fn a_wrong_argument_points_at_the_call() {
     assert_eq!(o.out, "6\n");
     assert_eq!(
         o.err,
-        "error[E0403]: argument `h` must be num, got str\n  --> -e:2:24\n  |\n2 | fn report(shape) = area(shape.w, shape.h)\n  |                        ^\n  |\n  note: `h` is a parameter of `area`, declared at -e:1\n call path (innermost first):\n   -e:2       report\n   -e:5       main\n   -e:8       <entry>\n"
+        "error[E0403]: argument `h` must be num, got str\n  --> -e:2:24\n  |\n2 | fn report(shape) = area(shape.w, shape.h)\n  |                        ^\n  |\n  note: `h` is a parameter of `area`, declared at -e:1\n call path (innermost first):\n   -e:2       report\n   -e:5       main\n   -e:8       <entry>\n help: read a number from text with `parse_int(s)!` or `parse_float(s)!`, or handle its Err\n"
     );
     // not a tail call, a named argument, a callback
     for (src, at, note) in [
@@ -572,14 +593,20 @@ fn a_wrong_argument_points_at_the_call() {
         assert!(o.err.contains(&format!("--> {at}\n")), "{src}\n{}", o.err);
         assert!(o.err.contains(note), "{src}\n{}", o.err);
     }
-    // a computed default: where the parameter stands
+    // a computed default: where the parameter stands, with the note
+    // every such error has (D200)
     let o = exec(
         "fn one() = 1\nfn f(a, b: str = one()) = \"${a}${b}\"\nprint(f(0))",
         Opts::default(),
     );
     assert_eq!(o.code, "E0403");
     assert!(o.err.contains("--> -e:2:9\n"), "{}", o.err);
-    assert!(!o.err.contains("note:"), "{}", o.err);
+    assert!(
+        o.err
+            .contains("note: `b` is a parameter of `f`, declared at -e:2\n"),
+        "{}",
+        o.err
+    );
     // given arguments are checked whether or not defaults are filled
     let o = exec(
         "fn f(a: int, b = 2) = a + b\nx = \"a\"\nprint(f(x))",

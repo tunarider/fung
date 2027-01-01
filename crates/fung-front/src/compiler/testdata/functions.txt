@@ -99,7 +99,10 @@ captures: y
 params:   i
 0000  4:17  CONST        0    ; <fn print>
 0001  4:23  MOVELOCAL    0    ; i
-0002  4:22  TAILCALL     1 0    ; 1 positional, 0 named
+0002  4:22  CALL         1 0    ; 1 positional, 0 named
+0003  4:17  POP
+0004  4:3   CONST        1    ; nil
+0005  4:3   RETURN
 
 == h ==
 params:   r

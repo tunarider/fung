@@ -692,6 +692,90 @@ fn many_arms_of_alternatives_compile_in_linear_time() {
     assert!(slow.is_empty(), "{}", slow.join("\n"));
 }
 
+/// A `match` of 32,000 arms that differ in their shape alone (a tag's
+/// name, a map's keys) compiles in linear time (FE100): an arm without
+/// a literal part is filed under its shape, as one with a literal part
+/// is under the literal, so what could cover an arm is found either way
+/// (32,000 arms that bind a tag's value took 1.9 s here, open maps
+/// 4.1 s, two tags joined by `|` 22.5 s; arms with a literal 0.1 s).
+#[test]
+fn many_arms_told_apart_by_shape_compile_in_linear_time() {
+    let _serial = serial();
+    type Arm = fn(usize) -> String;
+    let shapes: [(&str, Arm, &str, &str); 9] = [
+        (
+            "tag that binds",
+            |i| format!("  T{i}(v) => v + {i}"),
+            "T31999(1)",
+            "32000",
+        ),
+        (
+            "tag of two",
+            |i| format!("  T{i}(a, b) => a + b + {i}"),
+            "T31999(1, 0)",
+            "32000",
+        ),
+        (
+            "open map",
+            |i| format!("  {{k{i}: v, ...}} => v + {i}"),
+            "{k31999: 1, other: 0}",
+            "32000",
+        ),
+        (
+            "closed map",
+            |i| format!("  {{k{i}: v}} => v + {i}"),
+            "{k31999: 1}",
+            "32000",
+        ),
+        (
+            "tag in a tuple",
+            |i| format!("  (x, T{i}(y)) => x + y + {i}"),
+            "(1, T31999(0))",
+            "32000",
+        ),
+        (
+            "map in a tuple",
+            |i| format!("  (x, {{k{i}: y, ...}}) => x + y + {i}"),
+            "(1, {k31999: 0})",
+            "32000",
+        ),
+        (
+            "tag in a list",
+            |i| format!("  [T{i}(v), ...rest] => v + len(rest) + {i}"),
+            "[T31999(1), 0, 0]",
+            "32002",
+        ),
+        (
+            "tag in a tag",
+            |i| format!("  Ok(T{i}(v)) => v + {i}"),
+            "Ok(T31999(1))",
+            "32000",
+        ),
+        (
+            "tag `|` tag",
+            |i| format!("  A{i}(v) | B{i}(v) => v + {i}"),
+            "B31999(1)",
+            "32000",
+        ),
+    ];
+    let mut slow = Vec::new();
+    for (name, arm, subject, want) in shapes {
+        let arms: Vec<String> = (0..32000).map(arm).collect();
+        let src = format!(
+            "fn pick(s) = match s:\n{}\n  _ => -1\n;;\nprint(pick({subject}), pick(nil))",
+            arms.join("\n")
+        );
+        run_file("bare", &src);
+        let (out, took) = within(Duration::from_secs(1), || run_file("bare", &src));
+        eprintln!("32,000 {name} arms {took:?}");
+        assert_eq!(out, format!("{want} -1\n"), "{name}");
+        if took > Duration::from_secs(1) {
+            slow.push(format!("32,000 {name} arms took {took:?}"));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
 /// A chain of 6,000 `~` compiles in linear time: whether the right side
 /// of a `~` is reached is asked of its left side without walking the
 /// chain under it again (0.28 s when it did).
@@ -1364,4 +1448,155 @@ fn interpolation_builds_text_in_linear_time() {
     let (out, took) = within(LIMIT, || run(src));
     assert_eq!(out, "2288890\n");
     assert!(took < LIMIT, "{took:?}");
+}
+
+/// A way to build text up in a loop: its name, the text it starts from,
+/// and the step, with `T` for the text so far and `P` for the piece.
+const SHAPES: &[(&str, &str, &str)] = &[
+    ("add", "\"\"", "T + P"),
+    ("two pieces", "\"\"", "T + P + \"\\n\""),
+    ("interpolation", "\"\"", "\"${T}${P}\\n\""),
+    ("len", "\"\"", "capped(T + P)"),
+    ("byte_len", "\"\"", "sized(T + P)"),
+    ("empty", "\"\"", "T == \"\" then P else T + P"),
+    ("joined piece", "\"\"", "T + join([P, \"x\"], \",\")"),
+    ("trim", "\"\"", "trim_right(T) + \"\\n\\n\" + P + \"\\n\""),
+    // what the text is read or cut for at each step, then added to
+    ("comma", "\"[\"", "trim_right(T, \",\") + P + \",\""),
+    ("slice", "\"x\"", "T[..len(T) - 1] + P + \",\""),
+    (
+        "read first",
+        "\"x\"",
+        "T + nothing(ends_with(T, \"\\n\")) + P",
+    ),
+    ("first char", "\"x\"", "T + nothing(T[0]) + P"),
+    ("last char", "\"x\"", "T + nothing(T[len(T) - 1]) + P"),
+];
+
+/// The shapes that only add: the first of `SHAPES`, and the tail loop.
+const ADDING: usize = 8;
+
+/// What the pieces are: ASCII, text that is not, bytes that are not
+/// UTF-8, and characters that arrive in two pieces (text read a block at
+/// a time). Each piece is made anew, so nothing is known of it but what
+/// making it tells.
+const KINDS: &[(&str, &str)] = &[
+    ("ascii", "fn p(i) = \"GET /index ${i} \""),
+    ("korean", "fn p(i) = \"\u{c694}\u{ccad} ${i} \""),
+    ("latin1", "fn p(i) = \"caf\\xe9 ${i} \""),
+    (
+        "halves",
+        "fn p(i) = i % 2 == 0 then \"\u{ac00}${i}\\xed\\x95\" else \"\\x9c${i} \"",
+    ),
+];
+
+/// The program that times `shapes` of text built from pieces of `kind`,
+/// `n` steps each: held by one variable, or kept in a map that the step
+/// makes anew (`held`). It prints a line `name: milliseconds bytes` for
+/// each.
+fn text_grid(kind: &str, held: bool, shapes: usize, n: usize) -> String {
+    let mut src = String::from(
+        "import time\n\
+         fn capped(t) = len(t) > 2_000_000_000 then fail(\"long\") else t\n\
+         fn sized(t) = byte_len(t) > 2_000_000_000 then fail(\"long\") else t\n\
+         fn nothing(_x) = \"\"\n\
+         fn timed(name, f):\n  t0 = time.monotonic()\n  r = f()\n  \
+         print(\"${name}: ${(time.monotonic() - t0) // 1ms} ${byte_len(r)}\")\n;;\n",
+    );
+    src.push_str(kind);
+    src.push('\n');
+    for (name, init, step) in &SHAPES[..shapes.min(SHAPES.len())] {
+        let step = step.replace('P', "p(i)");
+        if held {
+            let step = step.replace('T', "st.text");
+            src.push_str(&format!(
+                "timed(\"{name}\", () => fold(0..{n}, {{text: {init}, n: 0}}, \
+                 (st, i) => {{text: {step}, n: st.n + 1}}).text)\n"
+            ));
+        } else {
+            let step = step.replace('T', "acc");
+            src.push_str(&format!(
+                "timed(\"{name}\", () => fold(0..{n}, {init}, (acc, i) => {step}))\n"
+            ));
+        }
+    }
+    if held {
+        src.push_str(&format!(
+            "fn go(i, st) = i == {n} then st else go(i + 1, {{text: st.text + p(i), n: st.n}})\n\
+             timed(\"tail loop\", () => go(0, {{text: \"\", n: 0}}).text)\n"
+        ));
+    } else {
+        src.push_str(&format!(
+            "fn go(i, acc) = i == {n} then acc else go(i + 1, acc + p(i))\n\
+             timed(\"tail loop\", () => go(0, \"\"))\n"
+        ));
+    }
+    src
+}
+
+/// The cost of building text up does not depend on what the text is
+/// (D195, guideline 4): every way of adding to the end of a text, of
+/// reading it and of cutting its end at each step, over every kind of
+/// piece and both ways of holding the text, takes time in proportion to
+/// what is added. The value layer remembers things about a string so
+/// that this holds (its characters, whether it is ASCII and UTF-8, a
+/// buffer with room, the text a piece was cut from, a shared tail), and
+/// an operation that does not hand one of them on makes one cell of this
+/// grid quadratic: such cells were found one or a few at a time in nine
+/// reviews running.
+///
+/// 80,000 steps a cell. Measured on an Apple M-series release build: 20
+/// to 90 ms a cell, and 0.6 s or more for a cell that copies or reads
+/// the whole text at each step.
+///
+/// Not in the grid, and named in the manual (`for.md`): adding to the
+/// front, adding to a piece that does not start its text, two texts
+/// grown from one. A text that ends in the middle of a character is only
+/// added to here: read or cut at each step it is copied each time.
+#[test]
+fn building_text_up_stays_linear_whatever_the_text_is() {
+    let _serial = serial();
+    const STEPS: usize = 80_000;
+    let mut slow = Vec::new();
+    let mut cells = 0;
+    for held in [false, true] {
+        for (kind, piece) in KINDS {
+            let shapes = if *kind == "halves" {
+                ADDING
+            } else {
+                SHAPES.len()
+            };
+            let src = text_grid(piece, held, shapes, STEPS);
+            let times = |out: &str| -> Vec<(String, u128)> {
+                out.lines()
+                    .map(|line| {
+                        let (name, rest) = line.split_once(": ").expect("name: ms bytes");
+                        let ms = rest.split(' ').next().expect("ms");
+                        (name.to_string(), ms.parse().expect("milliseconds"))
+                    })
+                    .collect()
+            };
+            let over = |out: &String| -> Vec<(String, u128)> {
+                let limit = LIMIT.as_millis();
+                times(out).into_iter().filter(|c| c.1 >= limit).collect()
+            };
+            let out = tried(|| run_file("text", &src).0, |out| over(out).is_empty());
+            let held = if held { "held" } else { "alone" };
+            let row = times(&out);
+            assert_eq!(row.len(), shapes + 1, "{held} {kind}: {out}");
+            cells += row.len();
+            eprintln!(
+                "{held:<5} {kind:<7} {}",
+                row.iter()
+                    .map(|(name, ms)| format!("{name} {ms}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            for (name, ms) in over(&out) {
+                slow.push(format!("{held} {kind}, {name}: {ms} ms"));
+            }
+        }
+    }
+    assert_eq!(cells, 6 * 14 + 2 * 9);
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
 }

@@ -101,7 +101,7 @@ params      = ( param { &quot;,&quot; param } [ &quot;,&quot; rest ] | rest ) [ 
 param       = NAME [ &quot;:&quot; type ] [ &quot;=&quot; expr ] | param_pat .  (* 기본값 뒤의 필수 매개변수는 E0120 *)
 rest        = &quot;...&quot; NAME [ &quot;:&quot; type ] .              (* 나머지 매개변수는 맨 끝 하나, 기본값 없음 *)
 param_pat   = destructure .                         (* 첫 토큰이 _ ( [ { TAG 인 것 *)
-import      = &quot;import&quot; ( NAME { &quot;.&quot; NAME } | PLAIN_STRING ) [ &quot;as&quot; NAME ]
+import      = &quot;import&quot; ( NAME { &quot;.&quot; NAME } | PLAIN_STRING ) [ &quot;as&quot; NAME ]   (* 대문자 별칭·이름은 E0225 *)
               [ &quot;(&quot; NAME { &quot;,&quot; NAME } [ &quot;,&quot; ] &quot;)&quot; ] .
                                                     (* 파일 맨 앞에만(블록 안은 E0311), 쓴 순서대로.
                                                        목록만 쓰면 모듈 이름은 묶이지 않고, as와 목록은 둘 다 묶는다.

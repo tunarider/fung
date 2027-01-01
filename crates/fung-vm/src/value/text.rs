@@ -37,7 +37,11 @@ use fung_front::text;
 #[derive(Clone)]
 enum Repr {
     Utf8(String),
-    Bytes(Vec<u8>),
+    Bytes(Box<Raw>),
+    /// Valid text and the bytes after it that begin a character and do
+    /// not end it: what a text held alone is while a character is put
+    /// after it in pieces (VA88).
+    Open(Box<Open>),
     /// Bytes `lo..hi` of `root`, at character boundaries. `root` is never
     /// a view itself (VA69). A view of a root that is not UTF-8 holds one
     /// of its bytes outside UTF-8, so it is not UTF-8 either (VA72).
@@ -48,6 +52,194 @@ enum Repr {
     },
     /// A text and the pieces put after it, not copied together yet.
     Joined(Joined),
+}
+
+/// Bytes that are not valid UTF-8.
+#[derive(Clone)]
+struct Raw {
+    bytes: Vec<u8>,
+    /// Where the bytes stop being valid UTF-8: known from when they were
+    /// checked, and never moved by what is put after them.
+    first: usize,
+    /// Whether all that is wrong is that the bytes end in the middle of
+    /// a character (`first` is where it begins): bytes put after them
+    /// may make them text. Otherwise nothing put after them does.
+    open: bool,
+    /// The offset of a byte outside UTF-8 as near the end as is known,
+    /// found the first time a big piece is cut after `first` (VA72);
+    /// `UNKNOWN` before.
+    last: Cell<usize>,
+}
+
+const UNKNOWN: usize = usize::MAX;
+
+impl Raw {
+    /// `bytes`, which stop being UTF-8 as `e` says.
+    fn new(bytes: Vec<u8>, e: std::str::Utf8Error) -> Raw {
+        Raw {
+            bytes,
+            first: e.valid_up_to(),
+            open: e.error_len().is_none(),
+            last: Cell::new(UNKNOWN),
+        }
+    }
+
+    /// The offset of the last byte outside UTF-8.
+    fn last(&self) -> usize {
+        if self.last.get() == UNKNOWN {
+            let last = last_bad(&self.bytes[self.first..]).expect("not UTF-8");
+            self.last.set(self.first + last);
+        }
+        self.last.get()
+    }
+}
+
+/// The offset of the last byte of `b` outside UTF-8. `b` starts where a
+/// character does.
+fn last_bad(b: &[u8]) -> Option<usize> {
+    let (mut at, mut last) = (0, None);
+    for chunk in b.utf8_chunks() {
+        at += chunk.valid().len() + chunk.invalid().len();
+        if !chunk.invalid().is_empty() {
+            last = Some(at - 1);
+        }
+    }
+    last
+}
+
+/// See `Repr::Open`.
+#[derive(Clone)]
+struct Open {
+    text: String,
+    /// The first `n` (one to three) are the bytes after the text.
+    tail: [u8; 3],
+    n: u8,
+    /// The text and the bytes after it as one run of bytes, made by the
+    /// first read.
+    flat: OnceCell<Box<[u8]>>,
+}
+
+impl Open {
+    fn new(text: String, after: &[u8]) -> Open {
+        let mut tail = [0; 3];
+        tail[..after.len()].copy_from_slice(after);
+        Open {
+            text,
+            tail,
+            n: after.len() as u8,
+            flat: OnceCell::new(),
+        }
+    }
+
+    fn tail(&self) -> &[u8] {
+        &self.tail[..usize::from(self.n)]
+    }
+
+    fn len(&self) -> usize {
+        self.text.len() + usize::from(self.n)
+    }
+
+    fn bytes(&self) -> &[u8] {
+        self.flat
+            .get_or_init(|| [self.text.as_bytes(), self.tail()].concat().into())
+    }
+}
+
+/// `rest` put after `text`: text while `rest` is, text that ends in the
+/// middle of a character, or bytes.
+fn put_after(mut text: String, rest: &[u8]) -> Repr {
+    match std::str::from_utf8(rest) {
+        Ok(s) => {
+            text.push_str(s);
+            Repr::Utf8(text)
+        }
+        Err(e) if e.error_len().is_none() => {
+            let (valid, after) = rest.split_at(e.valid_up_to());
+            text.push_str(std::str::from_utf8(valid).expect("valid up to the error"));
+            Repr::Open(Box::new(Open::new(text, after)))
+        }
+        Err(e) => {
+            let first = text.len() + e.valid_up_to();
+            let mut bytes = text.into_bytes();
+            bytes.extend_from_slice(rest);
+            Repr::Bytes(Box::new(Raw {
+                bytes,
+                first,
+                open: false,
+                last: Cell::new(UNKNOWN),
+            }))
+        }
+    }
+}
+
+/// A character boundary of `b` at most three characters before its end,
+/// and how many characters that is. Bytes put after `b` change none of
+/// its characters before it: only the bytes that begin a character at
+/// the very end, three at most, can become part of one.
+fn seam(b: &[u8]) -> (usize, usize) {
+    let (mut at, mut n) = (b.len(), 0);
+    while n < 3 && at > 0 {
+        // `last` reads four bytes at most
+        let near = &b[at.saturating_sub(4)..at];
+        at -= text::last(near).map_or(1, text::Unit::byte_len);
+        n += 1;
+    }
+    (at, n)
+}
+
+/// How the bytes of a text end, which is what bytes put after them
+/// need to know: valid text; valid text and then one to three bytes that
+/// begin a character and do not end it; or bytes that nothing put after
+/// them makes UTF-8.
+#[derive(Clone, Copy, PartialEq)]
+enum End {
+    Text,
+    Open(u8),
+    Bytes,
+}
+
+impl End {
+    fn of(b: &[u8]) -> End {
+        match std::str::from_utf8(b) {
+            Ok(_) => End::Text,
+            Err(e) if e.error_len().is_none() => End::Open((b.len() - e.valid_up_to()) as u8),
+            Err(_) => End::Bytes,
+        }
+    }
+
+    /// How `end`, whose last bytes are `last`, ends once `y` is put
+    /// after it.
+    fn then(self, last: &[u8], y: &Text) -> End {
+        match self {
+            End::Bytes => End::Bytes,
+            End::Text => y.end(),
+            End::Open(_) if y.byte_len() == 0 => self,
+            End::Open(n) => {
+                let mut rest = last[last.len() - usize::from(n)..].to_vec();
+                y.write(&mut rest);
+                End::of(&rest)
+            }
+        }
+    }
+}
+
+/// How many of the last bytes of a text bytes put after it may change
+/// the reading of: three characters (`seam`), of four bytes at most.
+const NEAR: usize = 12;
+
+/// The characters of a text of `n` characters that ends as `end` does,
+/// in the bytes `last` (`NEAR` of them, or all), once `y` is put after
+/// it. Valid text changes nothing before it, and nothing changes after
+/// valid text; otherwise the characters where the two meet are counted
+/// again.
+fn count_with(n: usize, end: End, last: &[u8], y: &Text) -> usize {
+    if end == End::Text || y.is_utf8() {
+        return n + y.char_len();
+    }
+    let (from, back) = seam(last);
+    let mut near = last[from..].to_vec();
+    y.write(&mut near);
+    n - back + text::char_count(&near)
 }
 
 /// A text that ends in a shared tail (D192). Before its first read it is
@@ -74,7 +266,9 @@ struct Tail(RefCell<Pieces>);
 
 /// What `Tail::push` did.
 enum Pushed {
-    Yes,
+    /// How the text with the piece ends, and its characters when the
+    /// text before was counted.
+    Yes(End, Option<usize>),
     /// The tail has grown past the text already: another text was grown
     /// from it.
     Forked,
@@ -82,63 +276,147 @@ enum Pushed {
     Full,
 }
 
+/// The pieces of a tail: text while every one of them was valid UTF-8,
+/// read without a check; bytes from the first that was not.
+enum More {
+    Text(String),
+    Bytes(Vec<u8>),
+}
+
+impl More {
+    fn bytes(&self) -> &[u8] {
+        match self {
+            More::Text(s) => s.as_bytes(),
+            More::Bytes(b) => b,
+        }
+    }
+
+    fn push(&mut self, y: &Text) {
+        match (&mut *self, y.as_str()) {
+            (More::Text(s), Some(piece)) => s.push_str(piece),
+            (More::Text(s), None) => {
+                let mut b = std::mem::take(s).into_bytes();
+                y.write(&mut b);
+                *self = More::Bytes(b);
+            }
+            (More::Bytes(b), _) => y.write(b),
+        }
+    }
+
+    fn cut_front(&mut self, n: usize) {
+        match self {
+            More::Text(s) => drop(s.drain(..n)),
+            More::Bytes(b) => drop(b.drain(..n)),
+        }
+    }
+
+    #[cfg(test)]
+    fn capacity(&self) -> usize {
+        match self {
+            More::Text(s) => s.capacity(),
+            More::Bytes(b) => b.capacity(),
+        }
+    }
+}
+
 struct Pieces {
-    /// Valid UTF-8 and never `Joined`. Laying a text out moves its bytes
-    /// here (`Tail::lay_out`), so the next text laid out adds only what
-    /// came after: a loop that reads the text of each step stays linear.
+    /// Never `Joined`. Laying a text out moves its bytes here
+    /// (`Tail::lay_out`), so the next text laid out adds only what came
+    /// after: a loop that reads the text of each step stays linear.
     front: Rc<Text>,
     /// The pieces after the front, from byte `done` on: the bytes before
     /// it are in the front already, and are cut off once they are half
     /// of the buffer.
-    more: String,
+    more: More,
     done: usize,
     /// The bytes of the front when the tail was made.
     born: usize,
+    /// How the front and the pieces end.
+    end: End,
 }
 
 impl Pieces {
     /// The bytes of the front and the pieces.
     fn len(&self) -> usize {
-        self.front.byte_len() + self.more.len() - self.done
+        self.front.byte_len() + self.more.bytes().len() - self.done
+    }
+
+    /// The last `NEAR` bytes of the front and the pieces, or all.
+    fn last(&self) -> Vec<u8> {
+        let more = &self.more.bytes()[self.done..];
+        let mut last = self.front.last_bytes(NEAR.saturating_sub(more.len()));
+        last.extend_from_slice(&more[more.len().saturating_sub(NEAR)..]);
+        last
+    }
+
+    /// Puts `y` after the pieces: how the text ends then, and its
+    /// characters when the text before had `counted`.
+    fn put(&mut self, y: &Text, counted: Option<usize>) -> (End, Option<usize>) {
+        // text after text: nothing to look at
+        let last = match self.end {
+            End::Text => Vec::new(),
+            _ => self.last(),
+        };
+        let chars = counted.map(|n| count_with(n, self.end, &last, y));
+        self.end = self.end.then(&last, y);
+        self.more.push(y);
+        (self.end, chars)
     }
 
     /// Moves the next `n` bytes of the pieces into the front: into the
     /// front's own buffer when nothing else holds it, a copy otherwise.
     fn settle(&mut self, n: usize) {
-        let piece = &self.more[self.done..self.done + n];
-        let in_place = Rc::get_mut(&mut self.front).is_some_and(|t| t.grow(piece));
-        if in_place {
-            // what was known of the shorter text
-            self.front.ascii.set(ASCII_UNKNOWN);
-            self.front.chars.set(UNCOUNTED);
-        } else {
-            let mut s = String::with_capacity(self.front.byte_len() + n);
-            s.push_str(self.front.as_str().expect("the front is UTF-8"));
-            s.push_str(piece);
-            self.front = Rc::new(Text::with(Repr::Utf8(s), ASCII_UNKNOWN));
+        let piece = &self.more.bytes()[self.done..self.done + n];
+        match (&self.more, self.front.is_utf8()) {
+            (More::Text(s), true) => {
+                let piece = &s[self.done..self.done + n];
+                let in_place = Rc::get_mut(&mut self.front).is_some_and(|t| t.grow(piece));
+                if in_place {
+                    // what was known of the shorter text
+                    self.front.ascii.set(ASCII_UNKNOWN);
+                    self.front.chars.set(UNCOUNTED);
+                } else {
+                    let mut s = String::with_capacity(self.front.byte_len() + n);
+                    s.push_str(self.front.as_str().expect("the front is UTF-8"));
+                    s.push_str(piece);
+                    self.front = Rc::new(Text::with(Repr::Utf8(s), ASCII_UNKNOWN));
+                }
+            }
+            _ => {
+                let piece = Text::new(piece.to_vec());
+                let in_place = Rc::get_mut(&mut self.front).is_some_and(|t| t.append(&piece));
+                if !in_place {
+                    self.front = Rc::new(Text::concat(&self.front, &piece));
+                }
+            }
         }
         self.done += n;
-        if self.done * 2 >= self.more.len() {
-            self.more.drain(..self.done);
+        if self.done * 2 >= self.more.bytes().len() {
+            self.more.cut_front(self.done);
             self.done = 0;
         }
     }
 }
 
 impl Tail {
-    fn after(front: Rc<Text>, piece: &str) -> Rc<Tail> {
-        let born = front.byte_len();
-        Rc::new(Tail(RefCell::new(Pieces {
+    /// A tail of `y` after `front`, with how the two end and their
+    /// characters when `front` is counted.
+    fn after(front: Rc<Text>, y: &Text) -> (Rc<Tail>, End, Option<usize>) {
+        let (born, counted) = (front.byte_len(), front.counted());
+        let mut pieces = Pieces {
+            end: front.end(),
             front,
-            more: piece.to_string(),
+            more: More::Text(String::new()),
             done: 0,
             born,
-        })))
+        };
+        let (end, chars) = pieces.put(y, counted);
+        (Rc::new(Tail(RefCell::new(pieces))), end, chars)
     }
 
-    /// Puts `piece` after a text of `len` bytes, when that text is the
-    /// end of the tail and the tail is not full.
-    fn push(&self, len: usize, piece: &str) -> Pushed {
+    /// Puts `y` after a text of `len` bytes, when that text is the end
+    /// of the tail and the tail is not full.
+    fn push(&self, len: usize, y: &Text, counted: Option<usize>) -> Pushed {
         let mut pieces = self.0.borrow_mut();
         if pieces.len() != len {
             return Pushed::Forked;
@@ -146,8 +424,8 @@ impl Tail {
         if len >= 2 * pieces.born {
             return Pushed::Full;
         }
-        pieces.more.push_str(piece);
-        Pushed::Yes
+        let (end, chars) = pieces.put(y, counted);
+        Pushed::Yes(end, chars)
     }
 
     /// The first `len` bytes as one text. They become the front, which
@@ -201,6 +479,10 @@ const ASCII_UNKNOWN: u8 = 2;
 pub struct Text {
     repr: Repr,
     ascii: Cell<u8>,
+    /// Of a joined text: whether its bytes are valid UTF-8, known from
+    /// how the text it was grown from ended (`End`). Not read for any
+    /// other.
+    whole: Cell<bool>,
     /// The number of characters once counted (`UNCOUNTED` before): a
     /// string is never changed, so `len` counts it once (VA12).
     chars: Cell<usize>,
@@ -221,10 +503,6 @@ struct Seek {
     /// a character is looked up far behind the cursor (VA68): any lookup
     /// after that reads fewer than `STRIDE` characters.
     marks: OnceCell<Box<[usize]>>,
-    /// Of a string that is not UTF-8: the offsets of its first and last
-    /// bytes outside UTF-8, found the first time a big piece is cut from
-    /// it (VA72).
-    bad: OnceCell<(usize, usize)>,
 }
 
 const UNCOUNTED: usize = usize::MAX;
@@ -251,6 +529,7 @@ impl Text {
         Text {
             repr,
             ascii: Cell::new(ascii),
+            whole: Cell::new(true),
             chars: Cell::new(UNCOUNTED),
             seek: OnceCell::new(),
         }
@@ -259,14 +538,19 @@ impl Text {
     pub fn new(bytes: Vec<u8>) -> Text {
         match String::from_utf8(bytes) {
             Ok(s) => Text::from(s),
-            Err(e) => Text::with(Repr::Bytes(e.into_bytes()), NOT_ASCII),
+            Err(e) => {
+                let error = e.utf8_error();
+                let raw = Raw::new(e.into_bytes(), error);
+                Text::with(Repr::Bytes(Box::new(raw)), NOT_ASCII)
+            }
         }
     }
 
     pub fn as_bytes(&self) -> &[u8] {
         match &self.repr {
             Repr::Utf8(s) => s.as_bytes(),
-            Repr::Bytes(b) => b,
+            Repr::Bytes(raw) => &raw.bytes,
+            Repr::Open(open) => open.bytes(),
             Repr::View { root, lo, hi } => &root.as_bytes()[*lo..*hi],
             Repr::Joined(j) => self.laid_out(j).as_bytes(),
         }
@@ -276,7 +560,8 @@ impl Text {
     pub fn byte_len(&self) -> usize {
         match &self.repr {
             Repr::Utf8(s) => s.len(),
-            Repr::Bytes(b) => b.len(),
+            Repr::Bytes(raw) => raw.bytes.len(),
+            Repr::Open(open) => open.len(),
             Repr::View { lo, hi, .. } => hi - lo,
             Repr::Joined(j) => j.len,
         }
@@ -306,7 +591,12 @@ impl Text {
         }
         match self.repr {
             Repr::Utf8(s) => s.into_bytes(),
-            Repr::Bytes(b) => b,
+            Repr::Bytes(raw) => raw.bytes,
+            Repr::Open(open) => {
+                let mut b = open.text.into_bytes();
+                b.extend_from_slice(&open.tail[..usize::from(open.n)]);
+                b
+            }
             Repr::View { root, lo, hi } => root.as_bytes()[lo..hi].to_vec(),
             Repr::Joined(_) => unreachable!("laid out above"),
         }
@@ -316,7 +606,7 @@ impl Text {
     pub fn as_str(&self) -> Option<&str> {
         match &self.repr {
             Repr::Utf8(s) => Some(s),
-            Repr::Bytes(_) => None,
+            Repr::Bytes(_) | Repr::Open(_) => None,
             Repr::View { root, lo, hi } => root.as_str().map(|s| &s[*lo..*hi]),
             Repr::Joined(j) => self.laid_out(j).as_str(),
         }
@@ -346,9 +636,40 @@ impl Text {
     pub fn is_utf8(&self) -> bool {
         match &self.repr {
             Repr::Utf8(_) => true,
-            Repr::Bytes(_) => false,
+            Repr::Bytes(_) | Repr::Open(_) => false,
             Repr::View { root, .. } => root.is_utf8(),
-            Repr::Joined(_) => true,
+            Repr::Joined(_) => self.whole.get(),
+        }
+    }
+
+    /// How the bytes end (`End`). Bytes whose text is not at hand are
+    /// looked at: a view of bytes that are not UTF-8.
+    fn end(&self) -> End {
+        match &self.repr {
+            Repr::Utf8(_) => End::Text,
+            Repr::Open(open) => End::Open(open.n),
+            Repr::Bytes(raw) if raw.open => End::Open((raw.bytes.len() - raw.first) as u8),
+            Repr::Bytes(_) => End::Bytes,
+            Repr::View { .. } | Repr::Joined(_) if self.is_utf8() => End::Text,
+            Repr::View { .. } | Repr::Joined(_) => End::of(self.as_bytes()),
+        }
+    }
+
+    /// The last `n` bytes, or all, without laying out a text that ends
+    /// in the middle of a character.
+    fn last_bytes(&self, n: usize) -> Vec<u8> {
+        match &self.repr {
+            Repr::Open(open) => {
+                let (text, tail) = (open.text.as_bytes(), open.tail());
+                let before = n.saturating_sub(tail.len()).min(text.len());
+                let mut last = text[text.len() - before..].to_vec();
+                last.extend_from_slice(&tail[tail.len().saturating_sub(n)..]);
+                last
+            }
+            _ => {
+                let b = self.as_bytes();
+                b[b.len().saturating_sub(n)..].to_vec()
+            }
         }
     }
 
@@ -397,7 +718,7 @@ impl Text {
     /// `slice`, the number of characters given when it is known.
     fn piece(this: &Rc<Text>, from: usize, to: usize, chars: Option<usize>) -> Rc<Text> {
         let (root, base) = match &this.repr {
-            Repr::Utf8(_) | Repr::Bytes(_) => (this, 0),
+            Repr::Utf8(_) | Repr::Bytes(_) | Repr::Open(_) => (this, 0),
             Repr::View { root, lo, .. } => (root, *lo),
             Repr::Joined(j) => (this.laid_out(j), 0),
         };
@@ -448,72 +769,82 @@ impl Text {
     /// its last. A character of valid UTF-8 never holds one, so a piece
     /// with one is not UTF-8 whatever else it holds.
     fn holds_bad_byte(&self, lo: usize, hi: usize) -> bool {
-        let seek = self.seek.get_or_init(Box::default);
-        let (first, last) = *seek.bad.get_or_init(|| {
-            let (mut at, mut first, mut last) = (0, None, 0);
-            for chunk in self.as_bytes().utf8_chunks() {
-                at += chunk.valid().len();
-                if !chunk.invalid().is_empty() {
-                    first.get_or_insert(at);
-                    at += chunk.invalid().len();
-                    last = at - 1;
-                }
-            }
-            (first.expect("not UTF-8"), last)
-        });
-        (lo..hi).contains(&first) || (lo..hi).contains(&last)
+        match &self.repr {
+            Repr::Bytes(raw) if hi <= raw.first => false,
+            Repr::Bytes(raw) => lo <= raw.first || (lo..hi).contains(&raw.last()),
+            Repr::Open(open) => hi > open.text.len(),
+            _ => false,
+        }
     }
 
     /// `x` followed by `y`. Two valid UTF-8 texts are joined as text, with
-    /// no check of the result, and their counted characters add up (VA26,
-    /// VA32); otherwise the bytes are looked at again (bytes outside UTF-8
-    /// may join into characters at the seam).
+    /// no check of the result, and the characters add up when `x` is
+    /// counted (VA26, VA32, VA87). Otherwise `y` is put after a copy of
+    /// `x` as `append` puts it (bytes outside UTF-8 may join into
+    /// characters where the two meet).
     pub fn concat(x: &Text, y: &Text) -> Text {
         if let (Some(a), Some(b)) = (x.as_str(), y.as_str()) {
             let mut s = String::with_capacity(a.len() + b.len());
             s.push_str(a);
             s.push_str(b);
             let t = Text::ascii(s, x.is_ascii() && y.is_ascii());
-            if let (Some(m), Some(n)) = (x.counted(), y.counted()) {
-                t.chars.set(m + n);
-            }
+            t.chars.set(x.counted_with(y));
             return t;
         }
-        let mut b = Vec::with_capacity(x.as_bytes().len() + y.as_bytes().len());
-        b.extend_from_slice(x.as_bytes());
-        b.extend_from_slice(y.as_bytes());
-        Text::new(b)
+        let mut b = Vec::with_capacity(x.byte_len() + y.byte_len());
+        x.write(&mut b);
+        let mut t = Text::new(b);
+        if let Some(n) = x.counted() {
+            t.chars.set(n);
+        }
+        let own = t.append(y);
+        debug_assert!(own, "a text of its own grows");
+        t
+    }
+
+    /// Puts the bytes after `out`, without laying out a text that ends
+    /// in the middle of a character.
+    fn write(&self, out: &mut Vec<u8>) {
+        match &self.repr {
+            Repr::Open(open) => {
+                out.extend_from_slice(open.text.as_bytes());
+                out.extend_from_slice(open.tail());
+            }
+            _ => out.extend_from_slice(self.as_bytes()),
+        }
     }
 
     /// `this` followed by `y` with nothing copied but `y` (D192): for a
     /// long text another value holds, so `st.text + piece` in a loop that
-    /// keeps `st` costs the pieces. `None` when the two are copied
-    /// instead: a short text, bytes outside UTF-8, or a text another text
-    /// was grown from already.
+    /// keeps `st` costs the pieces, whatever the bytes of the two are
+    /// (D195). `None` when the two are copied instead: a short text, or a
+    /// text another text was grown from already.
     pub fn join(this: &Rc<Text>, y: &Text) -> Option<Text> {
-        let piece = y.as_str()?;
-        let tail = match &this.repr {
+        let counted = this.counted();
+        let after = |front: &Rc<Text>| Tail::after(front.clone(), y);
+        let (tail, end, chars) = match &this.repr {
             Repr::Joined(j) => match j.flat.get() {
-                Some(flat) => Tail::after(flat.clone(), piece),
+                Some(flat) => after(flat),
                 None => {
                     let tail = j.tail().expect("a text not laid out has its tail");
-                    match tail.push(j.len, piece) {
-                        Pushed::Yes => tail,
+                    match tail.push(j.len, y, counted) {
+                        Pushed::Yes(end, chars) => (tail, end, chars),
                         Pushed::Forked => return None,
-                        Pushed::Full => Tail::after(this.laid_out(j).clone(), piece),
+                        Pushed::Full => after(this.laid_out(j)),
                     }
                 }
             },
-            _ if this.byte_len() < JOIN_MIN || !this.is_utf8() => return None,
-            _ => Tail::after(this.clone(), piece),
+            _ if this.byte_len() < JOIN_MIN => return None,
+            _ => after(this),
         };
         let joined = Joined {
             tail: Cell::new(Some(tail)),
-            len: this.byte_len() + piece.len(),
+            len: this.byte_len() + y.byte_len(),
             flat: OnceCell::new(),
         };
         let t = Text::with(Repr::Joined(joined), this.ascii_with(y));
-        t.chars.set(this.counted_with(y));
+        t.whole.set(end == End::Text);
+        t.chars.set(chars.unwrap_or(UNCOUNTED));
         Some(t)
     }
 
@@ -526,51 +857,180 @@ impl Text {
         }
     }
 
-    /// The characters of this text followed by `y`, when both are counted.
+    /// The characters of this text followed by `y`, when this text is
+    /// counted: `y` is counted then, as it is copied anyway (VA87). A
+    /// text never counted is not read here to count it.
     fn counted_with(&self, y: &Text) -> usize {
-        match (self.counted(), y.counted()) {
-            (Some(m), Some(n)) => m + n,
-            _ => UNCOUNTED,
+        match self.counted() {
+            Some(m) => m + y.char_len(),
+            None => UNCOUNTED,
         }
     }
 
-    /// Puts `y` after this text in place, when both are valid UTF-8 (a
-    /// string held by one value only grows, `s = s + x`, VA32); false
-    /// otherwise, and nothing changed. A view becomes a string of its own
-    /// first. A joined text puts `y` on its tail, or grows the text it
-    /// was laid out to; false when another text holds either.
+    /// Puts `y` after this text in place (a string held by one value
+    /// only grows, `s = s + x`, VA32), whatever the bytes of the two are
+    /// (VA88); false when it cannot, and nothing changed. A view becomes
+    /// a string of its own first (`Text::own`). A joined text puts `y` on
+    /// its tail, or grows the text it was laid out to; false when another
+    /// text holds either.
     pub fn append(&mut self, y: &Text) -> bool {
-        let Some(piece) = y.as_str() else {
-            return false;
-        };
-        let (ascii, counted) = (self.ascii_with(y), self.counted_with(y));
-        if !self.grow(piece) {
-            return false;
-        }
-        self.ascii.set(ascii);
-        self.chars.set(counted);
-        true
-    }
-
-    /// `append` of the bytes alone: what is known of the characters is
-    /// the caller's to set.
-    fn grow(&mut self, piece: &str) -> bool {
-        if let Repr::Joined(j) = &mut self.repr
+        // A joined text not laid out yet stays so: `y` goes on its tail.
+        if let Repr::Joined(j) = &self.repr
             && j.flat.get().is_none()
         {
-            let tail = j.tail.get_mut().as_ref();
-            let tail = tail.expect("a text not laid out has its tail");
-            match tail.push(j.len, piece) {
-                Pushed::Yes => {
-                    j.len += piece.len();
+            let tail = j.tail().expect("a text not laid out has its tail");
+            match tail.push(j.len, y, self.counted()) {
+                Pushed::Yes(end, chars) => {
+                    self.ascii.set(self.ascii_with(y));
+                    self.whole.set(end == End::Text);
+                    self.chars.set(chars.unwrap_or(UNCOUNTED));
+                    let Repr::Joined(j) = &mut self.repr else {
+                        unreachable!("matched above")
+                    };
+                    j.len += y.byte_len();
                     return true;
                 }
                 Pushed::Forked => return false,
                 Pushed::Full => {}
             }
         }
-        // A joined text becomes the string it is laid out to, when no
-        // other value holds that.
+        match y.as_str() {
+            Some(piece) if self.is_utf8() => {
+                let (ascii, counted) = (self.ascii_with(y), self.counted_with(y));
+                if !self.grow(piece) {
+                    return false;
+                }
+                self.ascii.set(ascii);
+                self.chars.set(counted);
+                true
+            }
+            _ => self.append_bytes(y),
+        }
+    }
+
+    /// `append` when this text or `y` is not UTF-8. Bytes outside UTF-8
+    /// stay so whatever follows them, and `y` is put after them. A text
+    /// that ends in the middle of a character, or valid text, may be
+    /// text, such a text, or bytes after it: only `y` and the bytes of
+    /// that character are looked at to tell. The characters are counted
+    /// when this text was (VA87): the piece, and the few before it that
+    /// it may have changed.
+    fn append_bytes(&mut self, y: &Text) -> bool {
+        if !self.own() {
+            return false;
+        }
+        let counted = self.counted();
+        let repr = std::mem::replace(&mut self.repr, Repr::Utf8(String::new()));
+        let (repr, chars) = match repr {
+            Repr::Bytes(mut raw) if !raw.open => {
+                let (from, back) = seam(&raw.bytes);
+                y.write(&mut raw.bytes);
+                let chars = match counted {
+                    Some(n) if y.is_utf8() => Some(n + y.char_len()),
+                    Some(n) => Some(n - back + text::char_count(&raw.bytes[from..])),
+                    None => None,
+                };
+                // valid text changes nothing before it
+                if !y.is_utf8() && raw.last.get() != UNKNOWN {
+                    match last_bad(&raw.bytes[from..]) {
+                        Some(last) => raw.last.set(from + last),
+                        None if raw.last.get() >= from => raw.last.set(UNKNOWN),
+                        None => {}
+                    }
+                }
+                (Repr::Bytes(raw), chars)
+            }
+            repr => {
+                // the text, and the bytes of a character begun after it
+                let (text, tail) = match repr {
+                    Repr::Utf8(text) => (text, Vec::new()),
+                    Repr::Open(open) => (open.text, open.tail[..usize::from(open.n)].to_vec()),
+                    Repr::Bytes(mut raw) => {
+                        let tail = raw.bytes.split_off(raw.first);
+                        let text = String::from_utf8(raw.bytes);
+                        (text.expect("valid up to the first error"), tail)
+                    }
+                    Repr::View { .. } | Repr::Joined(_) => unreachable!("`own`"),
+                };
+                let before = counted.map(|n| n - tail.len());
+                let (repr, rest) = match (&y.repr, tail.is_empty()) {
+                    // nothing to put together: no pass over `y`
+                    (Repr::Open(more), true) => {
+                        let mut text = text;
+                        text.push_str(&more.text);
+                        let open = Open::new(text, more.tail());
+                        (Repr::Open(Box::new(open)), None)
+                    }
+                    (_, true) => (put_after(text, y.as_bytes()), None),
+                    (_, false) => {
+                        let mut rest = tail;
+                        y.write(&mut rest);
+                        (put_after(text, &rest), Some(rest))
+                    }
+                };
+                let chars = before.map(|n| match &rest {
+                    Some(rest) => n + text::char_count(rest),
+                    None => n + y.char_len(),
+                });
+                (repr, chars)
+            }
+        };
+        self.repr = repr;
+        // A character put together is not ASCII, and neither is a byte
+        // outside UTF-8.
+        self.ascii.set(NOT_ASCII);
+        self.chars.set(chars.unwrap_or(UNCOUNTED));
+        // The characters near the end may have changed.
+        self.seek.take();
+        true
+    }
+
+    /// Bytes `lo..hi` of `root`, valid UTF-8, as a string of their own.
+    /// When they start the text and nothing else holds it, they are its
+    /// own buffer cut short (VM69): text cut at its end and added to
+    /// again is not copied each time.
+    fn take(root: Rc<Text>, lo: usize, hi: usize) -> String {
+        let root = match Rc::try_unwrap(root) {
+            Ok(Text {
+                repr: Repr::Utf8(mut s),
+                ..
+            }) if lo == 0 => {
+                s.truncate(hi);
+                return s;
+            }
+            Ok(own) => Rc::new(own),
+            Err(root) => root,
+        };
+        root.as_str().expect("valid UTF-8")[lo..hi].to_string()
+    }
+
+    /// `take` of a root that is not UTF-8. Bytes that nothing makes UTF-8
+    /// stay so when what shows it is kept: the four bytes from the first
+    /// one outside UTF-8. Otherwise the bytes are looked at again.
+    fn take_bytes(root: Rc<Text>, lo: usize, hi: usize) -> Repr {
+        let root = match Rc::try_unwrap(root) {
+            Ok(Text {
+                repr: Repr::Bytes(mut raw),
+                ..
+            }) if lo == 0 && !raw.open && hi >= raw.first + 4 => {
+                raw.bytes.truncate(hi);
+                if raw.last.get() >= hi {
+                    raw.last.set(UNKNOWN);
+                }
+                return Repr::Bytes(raw);
+            }
+            Ok(own) => Rc::new(own),
+            Err(root) => root,
+        };
+        Text::new(root.as_bytes()[lo..hi].to_vec()).repr
+    }
+
+    /// Makes the bytes this text's own, to be grown: a joined text
+    /// becomes the string it is laid out to, a view the bytes it views
+    /// (`take`). False, and nothing changed, when another value holds the
+    /// string a joined text is laid out to, or the text a long view is a
+    /// piece of.
+    fn own(&mut self) -> bool {
         if let Repr::Joined(j) = &self.repr {
             self.laid_out(j);
         }
@@ -584,11 +1044,33 @@ impl Text {
                 }
             }
         }
-        if let Repr::View { .. } = self.repr {
-            let Some(own) = self.as_str() else {
-                return false;
+        // A long piece of a text another value holds is not copied: the
+        // caller puts what it adds on a tail after it (`join`).
+        if let Repr::View { root, hi, lo } = &self.repr
+            && Rc::strong_count(root) > 1
+            && hi - lo >= JOIN_MIN
+        {
+            return false;
+        }
+        if matches!(self.repr, Repr::View { .. }) {
+            let view = std::mem::replace(&mut self.repr, Repr::Utf8(String::new()));
+            let Repr::View { root, lo, hi } = view else {
+                unreachable!("matched above")
             };
-            self.repr = Repr::Utf8(own.to_string());
+            self.repr = if root.is_utf8() {
+                Repr::Utf8(Text::take(root, lo, hi))
+            } else {
+                Text::take_bytes(root, lo, hi)
+            };
+        }
+        true
+    }
+
+    /// `append` of text to text, the bytes alone: what is known of the
+    /// characters is the caller's to set.
+    fn grow(&mut self, piece: &str) -> bool {
+        if !self.own() {
+            return false;
         }
         let Repr::Utf8(a) = &mut self.repr else {
             return false;
@@ -754,7 +1236,8 @@ impl Text {
             },
             Repr::View { root, .. } => root.kept(),
             Repr::Utf8(s) => s.capacity(),
-            Repr::Bytes(b) => b.capacity(),
+            Repr::Bytes(raw) => raw.bytes.capacity(),
+            Repr::Open(open) => open.text.capacity(),
         }
     }
 
@@ -974,6 +1457,314 @@ mod tests {
         assert_eq!(big.char_len(), 300);
     }
 
+    /// A piece put after a text whose characters are counted is counted as
+    /// it is copied (VA87): `len` of text gathered in a loop never reads
+    /// the whole of it again, ASCII or not.
+    #[test]
+    fn a_piece_put_after_a_counted_text_is_counted() {
+        // in place
+        let mut own = Text::from("\u{ac00}\u{b098}");
+        assert_eq!(own.char_len(), 2);
+        assert!(own.append(&Text::from("\u{b2e4}\u{b77c}\n")));
+        assert_eq!(own.counted(), Some(5));
+        // copied
+        let x = Text::from("\u{ac00}");
+        assert_eq!(x.char_len(), 1);
+        let piece = Text::from("\u{b098}!");
+        assert_eq!(Text::concat(&x, &piece).counted(), Some(3));
+        assert_eq!(piece.counted(), Some(2));
+        // on a tail
+        let base = Rc::new(Text::from("\u{ac00}".repeat(JOIN_MIN)));
+        assert_eq!(base.char_len(), JOIN_MIN);
+        let more = joined(&base, "\u{b098}\u{b2e4}");
+        assert!(more.pending());
+        assert_eq!(more.counted(), Some(JOIN_MIN + 2));
+        assert_eq!(
+            more.char_len(),
+            more.as_str().expect("text").chars().count()
+        );
+        // a text never counted is not read to count it
+        let mut never = Text::from("\u{ac00}");
+        assert!(never.append(&Text::from("\u{b098}")));
+        assert_eq!(never.counted(), None);
+        assert_eq!(never.char_len(), 2);
+    }
+
+    /// The front of a text, held alone with the text let go, grows in the
+    /// buffer it views (VM69): `trim_right(doc) + more` in a loop copies
+    /// `doc` only when its room runs out.
+    #[test]
+    fn a_front_view_held_alone_grows_in_the_buffer_it_views() {
+        let big = Rc::new(Text::from("\u{d55c}".repeat(300)));
+        let at = big.as_bytes().as_ptr();
+        let mut front = Rc::unwrap_or_clone(cut(&big, 0, 290));
+        assert!(front.views(&big));
+        drop(big);
+        let room = front.kept();
+        assert!(front.append(&Text::from("b")));
+        assert_eq!(front.as_bytes().as_ptr(), at);
+        assert_eq!(front.kept(), room);
+        assert_eq!(front.char_len(), 291);
+        assert_eq!(
+            front.as_str(),
+            Some(&format!("{}b", "\u{d55c}".repeat(290))[..])
+        );
+        // the text is still held: it keeps its bytes
+        let big = Rc::new(Text::from("\u{d55c}".repeat(300)));
+        let mut front = Rc::unwrap_or_clone(cut(&big, 0, 290));
+        assert!(front.append(&Text::from("b")));
+        assert_ne!(front.as_bytes().as_ptr(), big.as_bytes().as_ptr());
+        assert_eq!(big.as_str(), Some(&"\u{d55c}".repeat(300)[..]));
+        // a view that does not start the text: its bytes are moved
+        let big = Rc::new(Text::from("\u{d55c}".repeat(300)));
+        let mut back = Rc::unwrap_or_clone(cut(&big, 10, 300));
+        drop(big);
+        assert!(back.append(&Text::from("b")));
+        assert_eq!(
+            back.as_str(),
+            Some(&format!("{}b", "\u{d55c}".repeat(290))[..])
+        );
+    }
+
+    /// `b` as a text with room to grow.
+    fn roomy(b: &[u8]) -> Text {
+        let mut v = Vec::with_capacity(4096);
+        v.extend_from_slice(b);
+        Text::new(v)
+    }
+
+    /// A text held alone grows in place whatever its bytes are (VA88):
+    /// text in another encoding gathered in a loop is not copied each
+    /// time, and what is known of its characters is kept.
+    #[test]
+    fn bytes_outside_utf8_grow_in_place() {
+        // never UTF-8 again: a piece of text, a piece of bytes
+        let mut t = roomy(b"caf\xe9");
+        let at = t.as_bytes().as_ptr();
+        assert_eq!(t.char_len(), 4);
+        assert!(t.append(&Text::from(" au lait\n")));
+        assert!(t.append(&Text::new(b"th\xe9\n".to_vec())));
+        assert_eq!(t.as_bytes(), b"caf\xe9 au lait\nth\xe9\n");
+        assert_eq!(t.as_bytes().as_ptr(), at);
+        assert!(!t.is_utf8());
+        assert_eq!(t.counted(), Some(17));
+        // text, and bytes put after it
+        let mut t = roomy(b"abc");
+        let at = t.as_bytes().as_ptr();
+        assert!(t.append(&Text::new(b"\xff!".to_vec())));
+        assert_eq!(t.as_bytes(), b"abc\xff!");
+        assert_eq!(t.as_bytes().as_ptr(), at);
+        assert!(!t.is_utf8());
+        assert_eq!(t.counted(), Some(5));
+    }
+
+    /// A character that arrives in pieces (text read a block at a time):
+    /// the text is UTF-8 again once the character is whole, and nothing
+    /// before the piece is read to learn that.
+    #[test]
+    fn a_character_put_together_from_pieces_is_text_again() {
+        let mut t = roomy(b"a");
+        let at = t.as_bytes().as_ptr();
+        let steps: [(&[u8], bool, usize); 4] = [
+            (b"\xed", false, 2),
+            (b"\x95", false, 3),
+            (b"\x9c\xea", false, 3),
+            (b"\xb8\x80!", true, 4),
+        ];
+        for (piece, utf8, chars) in steps {
+            assert!(t.append(&Text::new(piece.to_vec())), "{piece:?}");
+            assert_eq!(t.is_utf8(), utf8, "{piece:?}");
+            assert_eq!(t.counted(), Some(chars), "{piece:?}");
+            assert_eq!(t.byte_len(), t.clone().into_bytes().len());
+        }
+        assert_eq!(t.as_str(), Some("a\u{d55c}\u{ae00}!"));
+        assert_eq!(t.as_bytes().as_ptr(), at);
+        // the pieces of a text cut in a character read as its bytes
+        let cut = Text::new("\u{d55c}".as_bytes()[..2].to_vec());
+        assert_eq!(cut.as_bytes(), b"\xed\x95");
+        assert_eq!((cut.is_utf8(), cut.char_len()), (false, 2));
+        // a byte that ends the hope: bytes for good
+        let mut t = roomy(b"a\xed\x95");
+        assert!(t.append(&Text::from("b")));
+        assert!(t.append(&Text::new(b"\x9c".to_vec())));
+        assert_eq!(t.as_bytes(), b"a\xed\x95b\x9c");
+        assert!(!t.is_utf8());
+        assert_eq!(t.char_len(), 5);
+    }
+
+    /// The last byte outside UTF-8 that a text remembers may be the start
+    /// of a character at its end. Once bytes put after it make that a
+    /// character, a piece that holds it is text.
+    #[test]
+    fn a_byte_remembered_as_outside_utf8_is_forgotten_when_it_becomes_text() {
+        let mut b = vec![0xff];
+        b.extend_from_slice(&[b'a'; 200]);
+        b.extend_from_slice(b"\xed\x95");
+        let mut t = Rc::new(Text::new(b));
+        let piece = Text::slice(&t, 1, 203, 202);
+        assert!(piece.views(&t) && !piece.is_utf8());
+        drop(piece);
+        let own = Rc::get_mut(&mut t).expect("held alone");
+        assert!(own.append(&Text::new(b"\x9c".to_vec())));
+        let piece = Text::slice(&t, 1, 204, 201);
+        assert_eq!(
+            piece.as_str(),
+            Some(&format!("{}\u{d55c}", "a".repeat(200))[..])
+        );
+        // and one still there is still known
+        let own = Rc::get_mut(&mut t).expect("held alone");
+        assert!(own.append(&Text::new(b"\xfe".to_vec())));
+        let piece = Text::slice(&t, 1, 205, 202);
+        assert!(piece.views(&t) && !piece.is_utf8());
+    }
+
+    /// `x + y` as the VM adds two strings (`arith::add_text`): in place
+    /// when nothing else holds `x`, on a tail, or copied.
+    fn plus(mut x: Rc<Text>, y: &Text) -> Rc<Text> {
+        if let Some(t) = Rc::get_mut(&mut x)
+            && t.append(y)
+        {
+            return x;
+        }
+        match Text::join(&x, y) {
+            Some(t) => Rc::new(t),
+            None => Rc::new(Text::concat(&x, y)),
+        }
+    }
+
+    /// The byte offset of every character of `b`, and its length.
+    fn bounds(b: &[u8]) -> Vec<usize> {
+        let mut at = vec![0];
+        let mut rest = b;
+        while let Some(u) = text::first(rest) {
+            rest = &rest[u.byte_len()..];
+            at.push(b.len() - rest.len());
+        }
+        at
+    }
+
+    /// What a text says of itself without reading its bytes agrees with
+    /// the bytes it should have.
+    fn agrees(t: &Text, want: &[u8], what: &str) {
+        assert_eq!(t.byte_len(), want.len(), "{what}: bytes");
+        let utf8 = std::str::from_utf8(want).is_ok();
+        assert_eq!(t.is_utf8(), utf8, "{what}: UTF-8 {want:?}");
+        if let Some(n) = t.counted() {
+            assert_eq!(n, text::char_count(want), "{what}: characters {want:?}");
+        }
+        assert!(!t.known_ascii() || want.is_ascii(), "{what}: ASCII");
+    }
+
+    /// Texts made by random runs of the operations that make one (`+` on
+    /// a text held alone or shared, cuts at either end, slices), in every
+    /// representation and with the questions that make a text remember
+    /// something asked at random, read as the bytes a plain buffer would
+    /// hold (D195). A text held aside never changes.
+    #[test]
+    fn texts_made_any_way_read_as_their_bytes() {
+        let long = "long line of text, \u{d55c}\u{ae00} too. ".repeat(140);
+        let pieces: Vec<&[u8]> = vec![
+            b"",
+            b"a",
+            b"plain text\n",
+            b"  \n",
+            "\u{d55c}\u{ae00}".as_bytes(),
+            "caf\u{e9} ".as_bytes(),
+            "\u{1f600}".as_bytes(),
+            b"caf\xe9 ",
+            b"\xff",
+            b"\xed",
+            b"\x95",
+            b"\x9c",
+            b"\xed\x95",
+            b"\x95\x9c!",
+            b"\xf0",
+            b"\xf0\x9f",
+            b"\x9f\x98",
+            b"\x98\x80",
+            b"\x80",
+            b"x\xe2\x82",
+            b"\xac.",
+            long.as_bytes(),
+        ];
+        let mut seed = 0x2026_1231_u64;
+        let mut next = |n: usize| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((seed >> 33) as usize) % n
+        };
+        for walk in 0..400 {
+            let mut want: Vec<u8> = pieces[next(pieces.len())].to_vec();
+            let mut cur = Rc::new(Text::new(want.clone()));
+            let mut held: Vec<(Rc<Text>, Vec<u8>)> = Vec::new();
+            for step in 0..80 {
+                let what = format!("walk {walk} step {step}");
+                match next(20) {
+                    0..=8 => {
+                        let piece = pieces[next(pieces.len())];
+                        let y = Text::new(piece.to_vec());
+                        if next(3) == 0 {
+                            y.char_len();
+                        }
+                        cur = plus(cur, &y);
+                        want.extend_from_slice(piece);
+                    }
+                    9 | 10 => {
+                        if held.len() == 3 {
+                            held.remove(0);
+                        }
+                        held.push((cur.clone(), want.clone()));
+                    }
+                    11 => held.clear(),
+                    12 => {
+                        // off the end, as `trim_right` cuts
+                        let at = bounds(&want);
+                        let gone = next(4).min(at.len() - 1);
+                        let to = at[at.len() - 1 - gone];
+                        cur = Text::cut(&cur, 0, to, gone);
+                        want.truncate(to);
+                    }
+                    13 => {
+                        // off the front
+                        let at = bounds(&want);
+                        let gone = next(4).min(at.len() - 1);
+                        cur = Text::cut(&cur, at[gone], want.len(), gone);
+                        want.drain(..at[gone]);
+                    }
+                    14 => {
+                        // a slice
+                        let at = bounds(&want);
+                        let lo = next(at.len());
+                        let hi = lo + next(at.len() - lo);
+                        cur = Text::slice(&cur, at[lo], at[hi], hi - lo);
+                        want = want[at[lo]..at[hi]].to_vec();
+                    }
+                    15 => assert_eq!(cur.char_len(), text::char_count(&want), "{what}"),
+                    16 => assert_eq!(cur.as_bytes(), &want[..], "{what}"),
+                    17 => assert_eq!(cur.is_ascii(), want.is_ascii(), "{what}"),
+                    18 => {
+                        let at = bounds(&want);
+                        let i = next(at.len() + 1);
+                        let there = at.get(i).copied().unwrap_or(want.len());
+                        assert_eq!(cur.offset_of(i), there, "{what}: character {i}");
+                    }
+                    _ => {
+                        let copy = Text::clone(&cur);
+                        assert_eq!(copy.into_bytes(), want, "{what}");
+                    }
+                }
+                agrees(&cur, &want, &what);
+            }
+            assert_eq!(cur.as_bytes(), &want[..], "walk {walk}");
+            assert_eq!(cur.char_len(), text::char_count(&want), "walk {walk}");
+            for (t, was) in &held {
+                agrees(t, was, "held");
+                assert_eq!(t.as_bytes(), &was[..], "walk {walk}: a text held aside");
+            }
+        }
+    }
+
     /// `x` with `piece` put after it, as `+` does when another value
     /// holds `x` too.
     fn joined(x: &Rc<Text>, piece: &str) -> Text {
@@ -1002,13 +1793,95 @@ mod tests {
     }
 
     #[test]
-    fn a_short_text_and_bytes_outside_utf8_are_copied() {
+    fn a_short_text_is_copied() {
         let short = Rc::new(Text::from("a".repeat(JOIN_MIN - 1)));
         assert!(Text::join(&short, &Text::from("x")).is_none());
-        let long = Rc::new(Text::from("a".repeat(JOIN_MIN)));
-        assert!(Text::join(&long, &Text::new(b"\xff".to_vec())).is_none());
-        let bytes = Rc::new(Text::new([b"\xff".as_slice(), &[b'a'; JOIN_MIN]].concat()));
+        let bytes = Rc::new(Text::new(
+            [b"\xff".as_slice(), &[b'a'; JOIN_MIN - 2]].concat(),
+        ));
         assert!(Text::join(&bytes, &Text::from("x")).is_none());
+    }
+
+    /// Bytes outside UTF-8 go on a tail too (D195): text in another
+    /// encoding kept in a map and added to in a loop costs the pieces.
+    /// Each text on the tail knows whether its own bytes are UTF-8 and
+    /// how many characters they are, without a read.
+    #[test]
+    fn bytes_outside_utf8_are_put_on_a_tail() {
+        let base = Rc::new(Text::new(
+            [b"caf\xe9 ".as_slice(), &[b'a'; JOIN_MIN]].concat(),
+        ));
+        assert_eq!(base.char_len(), JOIN_MIN + 5);
+        let one = Rc::new(Text::join(&base, &Text::from("au lait\n")).expect("joined"));
+        let two = Text::join(&one, &Text::new(b"th\xe9\n".to_vec())).expect("joined");
+        assert!(one.pending() && two.pending());
+        assert!(!one.is_utf8() && !two.is_utf8());
+        assert_eq!(one.counted(), Some(JOIN_MIN + 13));
+        assert_eq!(two.counted(), Some(JOIN_MIN + 17));
+        assert!(two.pending());
+        assert!(two.as_bytes().ends_with(b"aau lait\nth\xe9\n"));
+        assert!(one.as_bytes().ends_with(b"aau lait\n"));
+        assert_eq!(base.byte_len(), JOIN_MIN + 5);
+        // text, and bytes put after it
+        let base = Rc::new(Text::from("a".repeat(JOIN_MIN)));
+        let more = Text::join(&base, &Text::new(b"\xff".to_vec())).expect("joined");
+        assert!(more.pending() && !more.is_utf8() && !more.is_ascii());
+        assert_eq!(more.counted(), Some(JOIN_MIN + 1));
+        assert!(more.as_bytes().ends_with(b"a\xff"));
+    }
+
+    /// A character put on a tail in pieces: the texts that end inside it
+    /// are not UTF-8, the one that ends after it is.
+    #[test]
+    fn a_character_put_on_a_tail_in_pieces_is_text_again() {
+        let base = Rc::new(Text::from("\u{ac00}".repeat(JOIN_MIN)));
+        assert_eq!(base.char_len(), JOIN_MIN);
+        let bytes = |b: &[u8]| Text::new(b.to_vec());
+        let one = Rc::new(Text::join(&base, &bytes(b"\xed")).expect("joined"));
+        let two = Rc::new(Text::join(&one, &bytes(b"\x95")).expect("joined"));
+        let three = Rc::new(Text::join(&two, &bytes(b"\x9c!")).expect("joined"));
+        let four = Rc::new(Text::join(&three, &bytes(b"\x80")).expect("joined"));
+        let all = [&one, &two, &three, &four];
+        assert!(all.iter().all(|t| t.pending()));
+        assert_eq!(all.map(|t| t.is_utf8()), [false, false, true, false]);
+        let chars = [1, 2, 2, 3].map(|n| Some(JOIN_MIN + n));
+        assert_eq!(all.map(|t| t.counted()), chars);
+        let want = format!("{}\u{d55c}!", "\u{ac00}".repeat(JOIN_MIN));
+        assert_eq!(three.as_str(), Some(&want[..]));
+        assert_eq!(four.as_bytes(), [want.as_bytes(), b"\x80"].concat());
+        assert_eq!(two.as_bytes(), &want.as_bytes()[..want.len() - 2]);
+        assert_eq!(all.map(|t| t.is_utf8()), [false, false, true, false]);
+    }
+
+    /// A long front of a text another value holds is not copied to be
+    /// added to: the piece goes on a tail after it (D195). Once the text
+    /// is let go the tail is laid out in the buffer the front views.
+    #[test]
+    fn a_front_view_of_a_shared_text_is_put_on_a_tail() {
+        let big = Rc::new(Text::from("\u{d55c}".repeat(JOIN_MIN)));
+        let at = big.as_bytes().as_ptr();
+        let n = big.char_len();
+        let mut front = cut(&big, 0, n - 2);
+        assert!(front.views(&big));
+        // held by the view and by `big`: not in place, and not copied
+        assert!(
+            !Rc::get_mut(&mut front)
+                .expect("held alone")
+                .append(&Text::from("b"))
+        );
+        assert!(front.views(&big));
+        let more = plus(front, &Text::from("b"));
+        assert!(more.pending());
+        assert_eq!(more.counted(), Some(n - 1));
+        drop(big);
+        let want = format!("{}b", "\u{d55c}".repeat(n - 2));
+        assert_eq!(more.as_str(), Some(&want[..]));
+        assert_eq!(more.as_bytes().as_ptr(), at);
+        // a short one is copied, as before
+        let small = Rc::new(Text::from("\u{d55c}".repeat(300)));
+        let mut front = Rc::unwrap_or_clone(cut(&small, 0, 290));
+        assert!(front.append(&Text::from("b")));
+        assert!(!front.views(&small));
     }
 
     #[test]
@@ -1140,10 +2013,13 @@ mod tests {
         assert_eq!(more.as_str(), Some(&format!("{want}z")[..]));
         assert_eq!(more.char_len(), JOIN_MIN + 3);
         assert_eq!(base.as_bytes().len(), JOIN_MIN);
-        // bytes outside UTF-8 are never put on a tail
+        // bytes outside UTF-8 go on the tail too (D195)
         let mut more = joined(&base, "x");
-        assert!(!more.append(&Text::new(b"\xff".to_vec())));
-        assert_eq!(more.byte_len(), JOIN_MIN + 1);
+        assert!(more.append(&Text::new(b"\xff".to_vec())));
+        assert!(more.pending() && !more.is_utf8());
+        assert_eq!(more.byte_len(), JOIN_MIN + 2);
+        assert!(more.as_bytes().ends_with(b"ax\xff"));
+        assert_eq!(base.as_str(), Some(&"a".repeat(JOIN_MIN)[..]));
     }
 
     #[test]

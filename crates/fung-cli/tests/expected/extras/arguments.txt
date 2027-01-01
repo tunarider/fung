@@ -9,6 +9,7 @@
 | 2 | print(cli.parse("x"))
 |   |                 ^
 |   |
+|   note: `argv` is a parameter of `parse`
 -- exit: 2
 ==== cli.parse "import cli\nprint(cli.parse([1]))"
 -- stdout
@@ -19,6 +20,7 @@
 | 2 | print(cli.parse([1]))
 |   |                ^
 |   |
+|   note: `argv` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -31,6 +33,7 @@
 | 2 | print(cli.parse([], bools: [1]))
 |   |                ^
 |   |
+|   note: `bools` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -43,6 +46,7 @@
 | 2 | print(cli.parse([], values: [1]))
 |   |                ^
 |   |
+|   note: `values` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -55,6 +59,7 @@
 | 2 | print(cli.parse([], values: ["-x"]))
 |   |                ^
 |   |
+|   note: `values` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -67,6 +72,7 @@
 | 2 | print(cli.parse([], ["x"], ["x"]))
 |   |                ^
 |   |
+|   note: `values` is a parameter of `parse`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -79,6 +85,7 @@
 | 2 | scope(s => conc.fan_in(s, 1))
 |   |                           ^
 |   |
+|   note: `rxs` is a parameter of `fan_in`
 -- exit: 2
 ==== conc.fan_in "import conc\nconc.fan_in(1, [])"
 -- stdout
@@ -89,6 +96,7 @@
 | 2 | conc.fan_in(1, [])
 |   |             ^
 |   |
+|   note: `s` is a parameter of `fan_in`
 -- exit: 2
 ==== conc.pmap "import conc\nprint(conc.pmap([1], x => print(x), limit: \"a\"))"
 -- stdout
@@ -99,6 +107,8 @@
 | 2 | print(conc.pmap([1], x => print(x), limit: "a"))
 |   |                                            ^
 |   |
+|   note: `limit` is a parameter of `pmap`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== conc.pmap "import conc\nprint(conc.pmap([1, 2, 3, 4], x => print(x), limit: 2.5))"
 -- stdout
@@ -109,6 +119,7 @@
 | 2 | print(conc.pmap([1, 2, 3, 4], x => print(x), limit: 2.5))
 |   |                                                     ^
 |   |
+|   note: `limit` is a parameter of `pmap`
 -- exit: 2
 ==== conc.pmap "import conc\nprint(conc.pmap([1], x => print(x), limit: 0))"
 -- stdout
@@ -119,6 +130,7 @@
 | 2 | print(conc.pmap([1], x => print(x), limit: 0))
 |   |                ^
 |   |
+|   note: `limit` is a parameter of `pmap`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -131,6 +143,7 @@
 | 2 | print(conc.pmap([1], x => print(x), limit: -1))
 |   |                ^
 |   |
+|   note: `limit` is a parameter of `pmap`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -143,6 +156,7 @@
 | 2 | print(conc.pmap([1], 1))
 |   |                      ^
 |   |
+|   note: `f` is a parameter of `pmap`
 -- exit: 2
 ==== conc.retry "import conc\nprint(conc.retry(() => print(1), times: \"2\"))"
 -- stdout
@@ -153,6 +167,8 @@
 | 2 | print(conc.retry(() => print(1), times: "2"))
 |   |                                         ^
 |   |
+|   note: `times` is a parameter of `retry`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== conc.retry "import conc\nprint(conc.retry(() => print(1), times: 0))"
 -- stdout
@@ -163,6 +179,7 @@
 | 2 | print(conc.retry(() => print(1), times: 0))
 |   |                 ^
 |   |
+|   note: `times` is a parameter of `retry`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -175,6 +192,7 @@
 | 2 | print(conc.retry(() => print(1), times: -1))
 |   |                 ^
 |   |
+|   note: `times` is a parameter of `retry`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -187,6 +205,7 @@
 | 2 | print(conc.retry(() => print(1), times: 2, delay: 5))
 |   |                                                   ^
 |   |
+|   note: `delay` is a parameter of `retry`
 -- exit: 2
 ==== conc.retry "import conc\nprint(conc.retry(() => print(1), times: 2, delay: -1s))"
 -- stdout
@@ -197,6 +216,7 @@
 | 2 | print(conc.retry(() => print(1), times: 2, delay: -1s))
 |   |                 ^
 |   |
+|   note: `delay` is a parameter of `retry`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -209,6 +229,7 @@
 | 2 | print(conc.retry(1))
 |   |                  ^
 |   |
+|   note: `f` is a parameter of `retry`
 -- exit: 2
 ==== fs.read_lines "import fs\nprint(fs.read_lines(1))"
 -- stdout
@@ -219,6 +240,7 @@
 | 2 | print(fs.read_lines(1))
 |   |                     ^
 |   |
+|   note: `path` is a parameter of `read_lines`
 -- exit: 2
 ==== fs.with_open "import fs\nprint(fs.with_open(\"made.txt\", 1, mode: 'write))"
 -- stdout
@@ -229,6 +251,7 @@
 | 2 | print(fs.with_open("made.txt", 1, mode: 'write))
 |   |                                ^
 |   |
+|   note: `f` is a parameter of `with_open`
 -- exit: 2
 ==== fs.with_open "import fs\nprint(fs.with_open(1, f => print(f)))"
 -- stdout
@@ -239,6 +262,7 @@
 | 2 | print(fs.with_open(1, f => print(f)))
 |   |                    ^
 |   |
+|   note: `path` is a parameter of `with_open`
 -- exit: 2
 ==== fs.with_open "import fs\nprint(fs.with_open(\"made.txt\", f => print(f), mode: \"write\"))"
 -- stdout
@@ -249,6 +273,7 @@
 | 2 | print(fs.with_open("made.txt", f => print(f), mode: "write"))
 |   |                                                     ^
 |   |
+|   note: `mode` is a parameter of `with_open`
 -- exit: 2
 ==== fs.with_open "import fs\nprint(fs.with_open(\"made.txt\", f => print(f), mode: 'write, perm: \"644\"))"
 -- stdout
@@ -259,6 +284,8 @@
 | 2 | print(fs.with_open("made.txt", f => print(f), mode: 'write, perm: "644"))
 |   |                                                                   ^
 |   |
+|   note: `perm` is a parameter of `with_open`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== fs.with_temp_dir "import fs\nprint(fs.with_temp_dir(1))"
 -- stdout
@@ -269,6 +296,7 @@
 | 2 | print(fs.with_temp_dir(1))
 |   |                        ^
 |   |
+|   note: `f` is a parameter of `with_temp_dir`
 -- exit: 2
 ==== http.get "import http\nprint(http.get(\"http://127.0.0.1:1/\", max_body: -1))"
 -- stdout
@@ -279,6 +307,7 @@
 | 2 | print(http.get("http://127.0.0.1:1/", max_body: -1))
 |   |               ^
 |   |
+|   note: `max_body` is a parameter of `get`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -291,6 +320,7 @@
 | 2 | print(http.get("http://127.0.0.1:1/", redirects: -1))
 |   |               ^
 |   |
+|   note: `redirects` is a parameter of `get`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -303,6 +333,7 @@
 | 2 | print(http.post("http://127.0.0.1:1/", 1))
 |   |                                        ^
 |   |
+|   note: `body` is a parameter of `post`
 -- exit: 2
 ==== http.request "import http\nprint(http.request(\"GET\", \"http://127.0.0.1:1/\", timeout: -1s))"
 -- stdout
@@ -313,6 +344,7 @@
 | 2 | print(http.request("GET", "http://127.0.0.1:1/", timeout: -1s))
 |   |                   ^
 |   |
+|   note: `timeout` is a parameter of `request`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -325,6 +357,7 @@
 | 2 | print(http.serve("127.0.0.1:0", 1))
 |   |                                 ^
 |   |
+|   note: `handler` is a parameter of `serve`
 -- exit: 2
 ==== prelude.zip "print(zip(1, [1]))"
 -- stdout
@@ -335,6 +368,7 @@
 | 1 | print(zip(1, [1]))
 |   |           ^
 |   |
+|   note: `xs` is a parameter of `zip`
 -- exit: 2
 ==== prelude.first "print(first(1))"
 -- stdout
@@ -345,6 +379,7 @@
 | 1 | print(first(1))
 |   |             ^
 |   |
+|   note: `xs` is a parameter of `first`
 -- exit: 2
 ==== prelude.last "print(last(1))"
 -- stdout
@@ -355,6 +390,7 @@
 | 1 | print(last(1))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `last`
 -- exit: 2
 ==== prelude.take "print(take([1], -1))"
 -- stdout
@@ -365,6 +401,7 @@
 | 1 | print(take([1], -1))
 |   |           ^
 |   |
+|   note: `n` is a parameter of `take`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -377,6 +414,8 @@
 | 1 | print(drop([1], "1"))
 |   |                 ^
 |   |
+|   note: `n` is a parameter of `drop`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== prelude.pad_left "print(pad_left(\"a\", -3))"
 -- stdout
@@ -387,6 +426,7 @@
 | 1 | print(pad_left("a", -3))
 |   |               ^
 |   |
+|   note: `n` is a parameter of `pad_left`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -399,6 +439,7 @@
 | 1 | print(pad_right("a", 3, ""))
 |   |                ^
 |   |
+|   note: `pad` is a parameter of `pad_right`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -411,6 +452,7 @@
 | 1 | print(is_ok())
 |   |            ^
 |   |
+|   note: `x` is a parameter of `is_ok`
 -- exit: 2
 ==== prelude.is_err "print(is_err())"
 -- stdout
@@ -421,6 +463,7 @@
 | 1 | print(is_err())
 |   |             ^
 |   |
+|   note: `x` is a parameter of `is_err`
 -- exit: 2
 ==== prelude.until "print(until(1, 2, _x => true))"
 -- stdout
@@ -431,6 +474,7 @@
 | 1 | print(until(1, 2, _x => true))
 |   |                ^
 |   |
+|   note: `f` is a parameter of `until`
 -- exit: 2
 ==== prelude.iterate "print(iterate(1, x => x, -3))"
 -- stdout
@@ -441,6 +485,7 @@
 | 1 | print(iterate(1, x => x, -3))
 |   |              ^
 |   |
+|   note: `n` is a parameter of `iterate`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1

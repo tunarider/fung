@@ -28,3 +28,17 @@ test "a list of Errs at the end":
 test "an if at the end":
   if false: print(1) ;;
 ;;
+test "an Err under ? leaves the block":
+  n = fails("under ?")?
+  print("not reached", n)
+;;
+test "an Err a return gives":
+  if true: return fails("returned") ;;
+  print("not reached")
+;;
+test "an Err at the end of a branch":
+  if true:
+    print("in the branch")
+    fails("in a branch")
+  ;;
+;;

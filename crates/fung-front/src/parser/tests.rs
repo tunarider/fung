@@ -715,6 +715,11 @@ fn a_slice_end_cannot_hide_a_looser_operator() {
     // the help shows an end that is one (FE96): `(a or b)` was a bool
     let d = parse(&toks_of("xs[0..n ~ 2]")).unwrap_err();
     assert!(d.help.is_none());
+    // `then … else` may have been meant whole, as the range to index with
+    // (FE102): its help shows both
+    let d = parse(&toks_of("xs[c then 0..2 else 2..4]")).unwrap_err();
+    assert_eq!(d.help.as_deref(), Some(crate::habits::SLICE_THEN));
+    assert!(crate::habits::SLICE_THEN.contains("`xs[(c then 0..2 else 2..4)]`"));
     assert_eq!(
         crate::diag::catalog::entry("E0125").map(|e| e.help.as_str()),
         Some("put the end in parentheses: `xs[(a ~ 0)..]`")
@@ -1068,7 +1073,7 @@ fn import_statement() {
         ("import 1", "E0110"),
         ("import fs as", "E0110"),
         ("import fs ()", "E0110"),
-        ("import \"x\" as Fs", "E0110"),
+        ("import \"x\" as Fs", "E0225"),
         ("import \"${x}\"", "E0110"),
     ]);
 }
@@ -2318,6 +2323,32 @@ fn habits_from_other_languages_get_their_help() {
                 crate::habits::LAMBDA_DEFAULT
             ),
         ),
+        // a lambda's parameter is a name or a pattern: a type and a rest
+        // get the help a default gets (FE102)
+        (
+            "f = (x: int) => x",
+            format!(
+                "E0110 1:7 unexpected `:`\nnote: expected `,` or `)`\nnote: the `(` opened at 1:5\nhelp: {}",
+                crate::habits::LAMBDA_TYPE
+            ),
+        ),
+        (
+            "g = (a, ...xs) => len(xs)",
+            format!(
+                "E0110 1:9 unexpected `...`\nnote: expected a name or a destructuring pattern\nhelp: {}",
+                crate::habits::LAMBDA_REST
+            ),
+        ),
+        // `!==` is `!=` then `=`: written after an unwrapped result, or
+        // for "not equal" (FE102)
+        (
+            "r = parse_int(\"8080\")!== 8080",
+            format!("E0110 1:22 unexpected `!==`\nhelp: {}", crate::habits::operator("!==").unwrap()),
+        ),
+        (
+            "r = x === 1",
+            format!("E0110 1:7 unexpected `===`\nhelp: {}", crate::habits::operator("===").unwrap()),
+        ),
         (
             "y = (x = 1)",
             format!(
@@ -2680,7 +2711,64 @@ fn an_uppercase_name_binds_nowhere() {
         ("f = X => 1", "E0225"),
         ("f = (X, y) => 1", "E0225"),
         ("g(Red => 1)", "E0225"),
+        // every place a name is bound, the rare ones too (D198)
+        ("X = 1", "E0225"),
+        ("{Name} = m", "E0225"),
+        ("fn f(...Rest) = Rest", "E0225"),
+        ("f = fn(a, ...Rest): a ;;", "E0225"),
+        ("[a, ...Rest] = xs", "E0225"),
+        ("{a, ...Rest} = m", "E0225"),
+        ("match xs: [a, ...Rest] => a ;;", "E0225"),
+        ("match m: {a, ...Rest} => a ;;", "E0225"),
+        ("for [a, ...Rest] in xs: print(a) ;;", "E0225"),
+        ("import json as J", "E0225"),
+        ("import \"./lib/config\" as Config", "E0225"),
+        ("import json (Parse)", "E0225"),
+        ("import json (parse, Stringify)", "E0225"),
+        // a type alias is no variable: its name is not bound to a value
+        ("type T = int", "E0110"),
+        // what is no name at all stays a syntax error
+        ("fn f(...1) = 1", "E0110"),
+        ("import json as 1", "E0110"),
+        ("import json (1)", "E0110"),
     ]);
     p("fn f(Ok(x)) = x");
     p("f = Red");
+    // the same error wherever it is: the name, underlined, and no note
+    for src in ["fn f(X) = 1", "fn f(...Rest) = 1", "import json as J"] {
+        let d = parse(&toks_of(src)).expect_err(src);
+        assert_eq!((d.code.as_str(), d.notes.len()), ("E0225", 0), "{src}");
+        assert!(d.len > 0, "{src}");
+    }
+}
+
+/// A name that is bound is read by one function, `bind_name`, so that no
+/// place is left out of E0225 again (D198): a name token is expected
+/// there and in `alias_name` (a type alias's name, which is no
+/// variable), nowhere else.
+#[test]
+fn a_bound_name_is_read_in_one_place() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
+    let mut files = vec![format!("{dir}/parser.rs")];
+    for e in std::fs::read_dir(format!("{dir}/parser")).unwrap() {
+        let path = e.unwrap().path();
+        if path.file_name().unwrap() != "tests.rs" {
+            files.push(path.to_str().unwrap().to_string());
+        }
+    }
+    assert!(files.len() >= 6, "{files:?}");
+    let mut found = Vec::new();
+    for f in &files {
+        let src = std::fs::read_to_string(f).unwrap();
+        let mut inside = String::new();
+        for line in src.lines() {
+            if let Some(rest) = line.trim_start().strip_prefix("fn ") {
+                inside = rest.split('(').next().unwrap().to_string();
+            }
+            if line.contains("(Kind::Name, ") {
+                found.push(inside.clone());
+            }
+        }
+    }
+    assert_eq!(found, ["bind_name", "alias_name"], "{found:?}");
 }

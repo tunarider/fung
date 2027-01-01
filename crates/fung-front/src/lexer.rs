@@ -10,6 +10,7 @@ use crate::unicode;
 mod number;
 mod string;
 
+pub use number::DUR_RANGE;
 pub(crate) use number::INT_RANGE;
 
 /// Classifies a token.

@@ -337,24 +337,26 @@ fn take<'p>(p: &'p Node, path: &[usize]) -> (Node, &'p Node) {
 }
 
 /// The patterns that came before, to find the first that covers a later
-/// one without asking each (FE84, FE88, FE93). A pattern is filed under
-/// a group of keys, each a literal and where it stands, such that
+/// one without asking each (FE84, FE88, FE93, FE100). A pattern is
+/// filed under a group of keys, each what stands at a place, such that
 /// whatever the pattern covers has one of them (`group`): a literal
-/// under itself; a tuple, tag, list or map pattern under the group of
-/// one of its parts, the one fewest earlier patterns were filed under,
-/// so arms that share a part (`('op, 1, x)`, `('op, 2, x)`) are told
-/// apart by another; alternatives under the groups of all of them. A
-/// later pattern is looked up by the keys it has with the first of each
-/// of its alternatives taken (`first_keys`): what covers it covers that
-/// too. Only patterns without a group (`_`, names, shapes without a
-/// literal part, alternatives with one of those) are asked one by one.
+/// under itself; a tuple, tag, list or map pattern under its own shape
+/// (`shape_keys`) or under the group of one of its parts, whichever
+/// fewest earlier patterns were filed under, so arms that share a shape
+/// and a part (`('op, 1, x)`, `('op, 2, x)`) are told apart by another;
+/// alternatives under the groups of all of them. A later pattern is
+/// looked up by the keys it has with the first of each of its
+/// alternatives taken (`first_keys`): what covers it covers that too.
+/// Only a pattern that matches everything (`_`, a name, alternatives
+/// with one of those) has no group, and the first such covers whatever
+/// comes after it.
 #[derive(Default)]
 struct Seen<'a> {
     pats: Vec<&'a Node>,
     /// The patterns filed under each key, in the order added.
     filed: std::collections::HashMap<String, Vec<usize>>,
-    /// The patterns without a group, in the order added.
-    loose: Vec<usize>,
+    /// The first pattern that matches everything.
+    everything: Option<usize>,
 }
 
 impl<'a> Seen<'a> {
@@ -371,13 +373,15 @@ impl<'a> Seen<'a> {
                     self.filed.entry(k).or_default().push(i);
                 }
             }
-            None => self.loose.push(i),
+            None => {
+                self.everything.get_or_insert(i);
+            }
         }
     }
 
     /// The first pattern added that covers `b` (`covers`).
     fn first_cover(&self, b: &Node) -> Option<&'a Node> {
-        let mut best: Option<usize> = None;
+        let mut best = self.everything;
         let mut ask = |from: &[usize]| {
             let found = from
                 .iter()
@@ -386,7 +390,6 @@ impl<'a> Seen<'a> {
                 .find(|i| covers(self.pats[*i], b));
             best = found.or(best);
         };
-        ask(&self.loose);
         let mut keys = Vec::new();
         first_keys(b, &mut String::new(), &mut keys);
         for k in &keys {
@@ -442,15 +445,62 @@ fn part_kids(p: &Node) -> impl Iterator<Item = (usize, &Node, &Node)> {
         .map(move |(i, k)| (i, k, if entry { &k.kids[0] } else { k }))
 }
 
+/// The keys of the shape of a tuple, tag, list or map pattern standing
+/// at `place`, added to `out`; none for another pattern. With `has`,
+/// every key the pattern has; without, the keys to file it under as one
+/// that covers: each alone is a key that whatever pattern of a shape it
+/// covers has (`covers`).
+///
+/// - A tuple or a tag value covers ones of its count (and name).
+/// - A closed list covers closed ones of its length, an open one of `k`
+///   items any of `k` items or more: a list has "at least `j`" for each
+///   `j` up to its length, and its length when closed.
+/// - A closed map covers closed ones with its keys (a key is written
+///   once, E0113); an open one covers any with its keys, so any that
+///   has one of them, and `{...}` any map.
+fn shape_keys(p: &Node, place: &str, has: bool, out: &mut Vec<String>) {
+    match p.head {
+        Head::Ptuple => out.push(format!("{place}#t{}", p.kids.len())),
+        Head::Ptag => out.push(format!("{place}#g{}.{}", lit_str(p), p.kids.len())),
+        Head::Plist => {
+            let (items, open) = split_rest(p);
+            let n = items.len();
+            if has {
+                out.extend((0..=n).map(|k| format!("{place}#l>{k}")));
+            } else if open {
+                out.push(format!("{place}#l>{n}"));
+            }
+            if !open {
+                out.push(format!("{place}#l={n}"));
+            }
+        }
+        Head::Pmap => {
+            let (items, open) = split_rest(p);
+            if has || (open && items.is_empty()) {
+                out.push(format!("{place}#m"));
+            }
+            if has || open {
+                out.extend(items.iter().map(|e| format!("{place}#m?{:?}", key(e))));
+            }
+            if !open {
+                let mut keys: Vec<_> = items.iter().map(key).collect();
+                keys.sort_unstable();
+                out.push(format!("{place}#m={keys:?}"));
+            }
+        }
+        _ => {}
+    }
+}
+
 /// A group of keys for `p`, standing at `place`: whatever pattern
 /// without alternatives `p` covers has one of them among its own keys
 /// (`first_keys`). A literal is its own key; alternatives have the
 /// groups of all of them together, as one of them covers; a tuple, tag,
-/// list or map pattern has the group of a part, since what it covers
-/// has a part there that the part covers: the cheapest by `cost`, the
-/// first of those. `None` when there is no such group: `_`, a name, a
-/// shape none of whose parts has one, alternatives one of which has
-/// none.
+/// list or map pattern has a key of its shape (`shape_keys`) or the
+/// group of a part, since what it covers has that shape and a part
+/// there that the part covers: the cheapest by `cost`, the first of
+/// those. `None` when there is no such group: `_`, a name, alternatives
+/// one of which has none; those match everything.
 fn group(p: &Node, place: &mut String, cost: &dyn Fn(&[String]) -> usize) -> Option<Vec<String>> {
     if is_literal(p) {
         return Some(vec![format!("{place}{}", literal_key(p))]);
@@ -465,24 +515,34 @@ fn group(p: &Node, place: &mut String, cost: &dyn Fn(&[String]) -> usize) -> Opt
         return Some(all);
     }
     let mut best: Option<(usize, Vec<String>)> = None;
+    let mut offer = |keys: Vec<String>| {
+        let c = cost(&keys);
+        if best.as_ref().is_none_or(|(least, _)| c < *least) {
+            best = Some((c, keys));
+        }
+    };
     for (i, kid, part) in part_kids(p) {
         let len = place.len();
         step(p, i, kid, place);
         if let Some(keys) = group(part, place, cost) {
-            let c = cost(&keys);
-            if best.as_ref().is_none_or(|(least, _)| c < *least) {
-                best = Some((c, keys));
-            }
+            offer(keys);
         }
         place.truncate(len);
+    }
+    // its own shape last: a part as cheap tells more arms apart
+    let mut own = Vec::new();
+    shape_keys(p, place, false, &mut own);
+    for key in own {
+        offer(vec![key]);
     }
     best.map(|(_, keys)| keys)
 }
 
 /// The keys of `b` with the first of each of its alternatives taken:
-/// every literal in it, as where it stands and what it is (`group`
-/// writes them the same way). A pattern that covers `b` covers that
-/// pattern too, so one filed under a group is found by one of these.
+/// every literal in it and the shape of every tuple, tag, list and map
+/// in it, as where it stands and what it is (`group` writes them the
+/// same way). A pattern that covers `b` covers that pattern too, so one
+/// filed under a group is found by one of these.
 fn first_keys(b: &Node, place: &mut String, out: &mut Vec<String>) {
     let mut b = b;
     while b.head == Head::Palt {
@@ -492,6 +552,7 @@ fn first_keys(b: &Node, place: &mut String, out: &mut Vec<String>) {
         out.push(format!("{place}{}", literal_key(b)));
         return;
     }
+    shape_keys(b, place, true, out);
     for (i, kid, part) in part_kids(b) {
         let len = place.len();
         step(b, i, kid, place);

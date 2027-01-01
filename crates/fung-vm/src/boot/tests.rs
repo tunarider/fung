@@ -604,8 +604,10 @@ fn errors_inside_the_fung_prelude_show_only_user_frames() {
 3 | take([1], n)
   |     ^
   |
+  note: `n` is a parameter of `take`
  call path (innermost first):
    -e:3       <entry>
+ help: read a number from text with `parse_int(s)!`, or handle its Err
 "
     );
     assert_eq!(code, 1);
@@ -651,9 +653,11 @@ fn imported_files_keep_their_names_past_the_prelude() {
 1 | fn cut(xs, n) = take(xs, n) + []
   |                     ^
   |
+  note: `n` is a parameter of `take`
  call path (innermost first):
    {d}/lib.fung:1 cut
    {d}/main.fung:3 <entry>
+ help: read a number from text with `parse_int(s)!`, or handle its Err
 "
         )
     );

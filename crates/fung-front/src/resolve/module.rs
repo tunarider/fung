@@ -43,6 +43,11 @@ impl Resolver<'_> {
         // checked against them.
         let again = self.imports.contains(&info.key) && !self.opts.redefine;
         self.imports.push(info.key.clone());
+        let (first, first_line) = self
+            .first_import
+            .entry(info.key.clone())
+            .or_insert_with(|| (im.spec.clone(), n.pos.line))
+            .clone();
         let mod_name = if im.alias.is_empty() && im.names.is_none() {
             info.name.as_str()
         } else {
@@ -54,11 +59,17 @@ impl Resolver<'_> {
             } else {
                 (im.bind_pos, im.bind_len)
             };
-            self.errs.push(
-                name_error("E0309", pos, &info.name)
-                    .span(len)
-                    .with_help("it is imported above: give that import the alias and the names you need, `import m as x (a, b)`"),
-            );
+            let mut e = name_error("E0309", pos, &info.name)
+                .span(len)
+                .with_help("it is imported above: give that import the alias and the names you need, `import m as x (a, b)`");
+            // another path to the same file (a link, other letter case):
+            // the name written here is not the one imported before
+            if first != im.spec {
+                e.notes.push(format!(
+                    "note: it is the same file as `{first}`, imported on line {first_line}"
+                ));
+            }
+            self.errs.push(e);
         }
         // The same name again is that one error, not a second.
         let bound_again = again

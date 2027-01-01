@@ -245,8 +245,8 @@ impl Parser<'_> {
     fn prest(&mut self, closer: Kind) -> PResult<Node> {
         let dots = self.next();
         let mut rest = Node::new(Head::Prest, dots.pos, Vec::new());
-        if self.at(Kind::Name) {
-            let name = self.next();
+        if self.at(Kind::Name) || self.at(Kind::Tag) {
+            let name = self.bind_name("a name after `...`")?;
             // errors about the name point at the name (FE72)
             rest.pos = name.pos;
             // `..._` would be a second way to write `...` (D93).

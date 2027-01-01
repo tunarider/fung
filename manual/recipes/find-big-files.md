@@ -94,7 +94,7 @@ print(pad_left(human(found |> map(f => f.size) |> sum), 7), "total")
 
 :::box mistake `int`와 `parse_int`
 
-명령줄 값은 언제나 문자열이다. `int`는 수 사이만 바꾸므로 `int("100")`은 런타임 에러 E0513이다. 글은 `parse_int`가 읽고 `Err({kind: 'parse, …})`로 실패를 알린다. 사용자가 잘못 넣을 수 있는 값에는 `parse_int(s) ~! fail("…")`처럼 써서 무엇이 잘못됐는지 직접 말해 준다. 이미 숫자임이 확실한 글(정규식으로 고른 숫자 등)은 `parse_int(s)!`로 꺼낸다.
+명령줄 값은 언제나 문자열이다. `int`는 수만 받으므로 `int("100")`은 에러 E0403이다(`int(args[0])`은 그 줄이 실행될 때). 글은 `parse_int`가 읽고 `Err({kind: 'parse, …})`로 실패를 알린다. 사용자가 잘못 넣을 수 있는 값에는 `parse_int(s) ~! fail("…")`처럼 써서 무엇이 잘못됐는지 직접 말해 준다. 이미 숫자임이 확실한 글(정규식으로 고른 숫자 등)은 `parse_int(s)!`로 꺼낸다.
 
 :::
 

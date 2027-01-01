@@ -156,14 +156,24 @@ impl Compiler<'_> {
     /// body is compiled once. An arm that always matches (`_` or a name,
     /// no guard) needs no test, and nothing after it can run: the arms
     /// after it and the E0601 are left out (VM10 c).
-    pub(super) fn match_expr(&mut self, n: &Node, tail: bool) -> Result<(), Diag> {
+    ///
+    /// `value` says whether the match's value is in tail position, or
+    /// (`None`) that it is discarded: then each arm's body is, where it
+    /// ends (`Compiler::discard`).
+    pub(super) fn match_as(&mut self, n: &Node, value: Option<bool>) -> Result<(), Diag> {
         let subject = &n.kids[0];
         let arms = &n.kids[1..];
         let last = arms.iter().position(always_matches);
         let count = last.map_or(arms.len(), |i| i + 1);
         let mut ends = Vec::new();
+        // what the patterns of the guarded arms so far bound: a guard
+        // that says no leaves it in its slots (for the dump's names)
+        let mut left = Vec::new();
         for arm in &arms[..count] {
-            self.match_arm(subject, arm, tail, &mut ends)?;
+            self.match_arm(subject, arm, value, &mut ends, &left)?;
+            if arm.kids[1].head != Head::Nil {
+                self.bound_by(&arm.kids[0], &mut left);
+            }
         }
         if last.is_none() {
             self.expr(subject, false)?;
@@ -184,8 +194,9 @@ impl Compiler<'_> {
         &mut self,
         subject: &Node,
         arm: &Node,
-        tail: bool,
+        value: Option<bool>,
         ends: &mut Vec<usize>,
+        left: &[(usize, String)],
     ) -> Result<(), Diag> {
         let (pat, guard, body) = (&arm.kids[0], &arm.kids[1], &arm.kids[2]);
         if always_matches(arm) {
@@ -199,11 +210,12 @@ impl Compiler<'_> {
                 }
                 self.store_ref(&pat.kids[0])?;
             }
+            self.name_left(body, left);
             self.enter(body);
             // Nothing follows this arm in the match: the body's value is
             // the match's, and a body in tail position returns by itself
             // where the match ends.
-            return self.expr(body, tail);
+            return self.branch(body, value);
         }
         let mut fails = Vec::new();
         let mut taken = Vec::new();
@@ -237,13 +249,75 @@ impl Compiler<'_> {
             }
         }
         self.patch_all(&taken);
+        self.name_left(body, left);
         self.enter(body);
-        self.expr(body, tail)?;
-        if let Some(e) = self.end_branch(tail, arm.pos) {
+        self.branch(body, value)?;
+        if let Some(e) = self.end_branch(value == Some(true), arm.pos) {
             ends.push(e);
         }
         self.patch_all(&fails);
         Ok(())
+    }
+}
+
+impl Compiler<'_> {
+    /// The slots the pattern `pat` binds, with the names they are bound
+    /// under, added to `out`.
+    fn bound_by(&self, pat: &Node, out: &mut Vec<(usize, String)>) {
+        let mut todo = vec![pat];
+        while let Some(k) = todo.pop() {
+            if !matches!(k.head, Head::Pbind | Head::Prest) {
+                todo.extend(k.kids.iter().rev());
+                continue;
+            }
+            let Some(r) = k.kids.first().filter(|r| r.head == Head::Local) else {
+                continue;
+            };
+            if let Some((_, name)) = (r.decl as usize)
+                .checked_sub(1)
+                .and_then(|d| self.decls.get(d))
+            {
+                out.push((super::lit_index(r), name.clone()));
+            }
+        }
+    }
+
+    /// Names the slots the arm's body lets go as it starts by what may
+    /// be in them (`Proto::locals`, read by `fung dump` only): a value an
+    /// earlier arm's pattern bound before its guard said no. The name in
+    /// force is the last one written before this place, which is the name
+    /// of an arm that was not taken (VM73). Several arms may have left
+    /// theirs: the names are joined with ` | `.
+    fn name_left(&mut self, body: &Node, left: &[(usize, String)]) {
+        let Some(slots) = self.lives.entry.get(&body.id) else {
+            return;
+        };
+        for slot in slots.clone() {
+            let mut names: Vec<&str> = Vec::new();
+            for (s, name) in left {
+                if *s == slot && !names.contains(&name.as_str()) {
+                    names.push(name);
+                }
+            }
+            if names.is_empty() {
+                continue;
+            }
+            if self.named.len() <= slot {
+                self.named.resize(slot + 1, 0);
+            }
+            let had = (self.named[slot] as usize).checked_sub(1);
+            if names.len() == 1 && had.is_some_and(|d| self.decls[d].1 == names[0]) {
+                continue;
+            }
+            // no one binding's name: the next one to bind the slot says
+            // its own
+            self.named[slot] = 0;
+            self.proto.locals.push(crate::bytecode::Local {
+                slot,
+                name: names.join(" | "),
+                from: self.proto.code.len(),
+            });
+        }
     }
 }
 

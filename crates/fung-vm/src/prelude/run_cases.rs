@@ -1001,7 +1001,7 @@ print(fs.with_open("/dev/null", g))"#,
     (r#"print(timeout(() => 1, -1s))"#, ""),
     (r#"print(timeout(() => sleep(1s), 0s), sleep(0s))"#, ""),
     (
-        r#"print(sum([]), sum([1s, 2s]), fold([], 0s, (a, d) => a + d))"#,
+        r#"print(sum([]), fold([1s, 2s], 0s, (a, d) => a + d), fold([], 0s, (a, d) => a + d))"#,
         "",
     ),
     (

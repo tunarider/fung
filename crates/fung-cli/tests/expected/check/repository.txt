@@ -397,6 +397,7 @@
 | 2 | f(1, a: 2)
 |   |  ^
 |   |
+|   note: `a` is a parameter of `f`, declared at tests/lang/err_arg_twice.fung:1
 -- exit: 2
 ==== check tests/lang/err_arg_type.fung
 -- stdout
@@ -472,12 +473,13 @@
 ==== check tests/lang/err_bang_nil.fung
 -- stdout
 -- stderr
-| error[E0604]: `!` on nil
+| error[E0605]: `!` on a value of type nil, which is not a result (Ok(x) or Err(e))
 |   --> tests/lang/err_bang_nil.fung:1:4
 |   |
 | 1 | nil!
 |   |    ^
 |   |
+|  help: nil is not a failure; give it a default with `~`
 -- exit: 2
 ==== check tests/lang/err_bang_value.fung
 -- stdout
@@ -554,6 +556,7 @@
 | 5 | sleep(get(cfg, "wait") ~ 5)
 |   |                          ^
 |   |
+|   note: `d` is a parameter of `sleep`
 -- exit: 2
 ==== check tests/lang/err_branch_end_condition.fung
 -- stdout
@@ -626,6 +629,7 @@
 | 5 | print(add(1))
 |   |          ^
 |   |
+|   note: `b` is a parameter of `add`, declared at tests/lang/err_call_missing_static.fung:3
 -- exit: 2
 ==== check tests/lang/err_call_name_static.fung
 -- stdout
@@ -637,6 +641,10 @@
 |   |                ^
 |   |
 -- exit: 2
+==== check tests/lang/err_callback_arg_owner.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_cancel_closed_scope.fung
 -- stdout
 -- stderr
@@ -761,7 +769,7 @@
 | 7 | sorted_on(names)
 |   | ^^^^^^^^^
 |   |
-|  help: the function given to `sorted_on` has no effect, so this call has none: use its result, or give it a function that does something
+|  help: `sorted_on` has no effect when called without a function that does something: use its result, or give it one
 -- exit: 2
 ==== check tests/lang/err_discard_each.fung
 -- stdout
@@ -816,6 +824,10 @@
 |   |
 |  help: the function given to `map` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
+==== check tests/lang/err_discard_match_arm.fung
+-- stdout
+-- stderr
+-- exit: 0
 ==== check tests/lang/err_discard_on_fail.fung
 -- stdout
 -- stderr
@@ -1050,7 +1062,7 @@
 | 3 | cleanup
 |   | ^^^^^^^
 |   |
-|  help: to call it, add `()`: `cleanup()`; to discard it on purpose, write `_ = cleanup`
+|  help: if `cleanup` is a function, call it: `cleanup()`; to discard its value on purpose, write `_ = cleanup`
 -- exit: 2
 ==== check tests/lang/err_effect_free_nil.fung
 -- stdout
@@ -1156,6 +1168,17 @@
 -- stdout
 -- stderr
 -- exit: 0
+==== check tests/lang/err_eq_fn_literals.fung
+-- stdout
+-- stderr
+| error[E0501]: cannot compare fn and fn
+|   --> tests/lang/err_eq_fn_literals.fung:3:16
+|   |
+| 3 | print((x => x) == (y => y))
+|   |                ^
+|   |
+|  help: functions have no equality; compare a name or a value that stands for each
+-- exit: 2
 ==== check tests/lang/err_escape.fung
 -- stdout
 -- stderr
@@ -1497,6 +1520,17 @@
 | 1 | x = _ + 1
 |   |     ^
 |   |
+-- exit: 2
+==== check tests/lang/err_import_alias_uppercase.fung
+-- stdout
+-- stderr
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> tests/lang/err_import_alias_uppercase.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 -- exit: 2
 ==== check tests/lang/err_import_cycle.fung
 -- stdout
@@ -1883,6 +1917,7 @@
 | 2 | f(1)
 |   |  ^
 |   |
+|   note: `_b` is a parameter of `f`, declared at tests/lang/err_missing_arg.fung:1
 -- exit: 2
 ==== check tests/lang/err_missing_comma.fung
 -- stdout
@@ -2130,6 +2165,8 @@
 | 5 | padded = map(names, repeat(_, "3"))
 |   |                               ^
 |   |
+|   note: `n` is a parameter of `repeat`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== check tests/lang/err_pipe_bare_tag.fung
 -- stdout
@@ -2356,6 +2393,17 @@
 |   |
 |  help: annotate it `list`, or not at all
 -- exit: 2
+==== check tests/lang/err_rest_uppercase.fung
+-- stdout
+-- stderr
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> tests/lang/err_rest_uppercase.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+-- exit: 2
 ==== check tests/lang/err_result_arity_pattern.fung
 -- stdout
 -- stderr
@@ -2496,7 +2544,7 @@
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 -- exit: 2
 ==== check tests/lang/err_slice_negative_end.fung
 -- stdout
@@ -2555,6 +2603,18 @@
 | 1 | spawn(() => 1)
 |   |      ^
 |   |
+|   note: `f` is a parameter of `spawn`
+-- exit: 2
+==== check tests/lang/err_spread_arg_twice.fung
+-- stdout
+-- stderr
+| error[E0405]: argument `dir` given twice
+|   --> tests/lang/err_spread_arg_twice.fung:7:14
+|   |
+| 7 | print(exec_in("/tmp", "ls", ...rest, dir: "/x"))
+|   |              ^
+|   |
+|   note: `dir` is a parameter of `exec_in`, declared at tests/lang/err_spread_arg_twice.fung:4
 -- exit: 2
 ==== check tests/lang/err_spread_list.fung
 -- stdout
@@ -2630,6 +2690,10 @@
 |  help: write `${x}` for the value, or `\$x` for the text
 -- exit: 2
 ==== check tests/lang/err_string_index_negative.fung
+-- stdout
+-- stderr
+-- exit: 0
+==== check tests/lang/err_sum_dur.fung
 -- stdout
 -- stderr
 -- exit: 0
@@ -3078,6 +3142,7 @@
 | 2 | write(1)
 |   |       ^
 |   |
+|   note: `s` is a parameter of `write`
 -- exit: 2
 ==== check tests/lang/exit_from_task.fung
 -- stdout

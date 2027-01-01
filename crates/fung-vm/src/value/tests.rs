@@ -2270,7 +2270,7 @@ fn strings_grown_in_any_way_read_as_their_copies() {
 }
 
 #[test]
-fn concatenating_non_utf8_text_remembers_no_count() {
+fn concatenating_non_utf8_text_counts_the_characters_put_together() {
     let a = Value::bytes(vec![0xe2, 0x82]);
     let b = Value::bytes(vec![0xac]);
     let c = Value::bytes("é".as_bytes().to_vec());
@@ -2281,14 +2281,15 @@ fn concatenating_non_utf8_text_remembers_no_count() {
     let Value::Str(x) = super::arith::add(&a, &b).unwrap() else {
         panic!()
     };
-    // E2 82 AC is one character, which neither half's count could know
-    assert_eq!(x.counted(), None);
-    assert_eq!(x.char_len(), 1);
+    // E2 82 AC is one character, which neither half's count says: the
+    // bytes where the two meet are counted again (VA88)
+    assert_eq!(x.counted(), Some(1));
+    assert!(x.is_utf8());
     let Value::Str(y) = super::arith::add(&c, &a).unwrap() else {
         panic!()
     };
-    assert_eq!(y.counted(), None);
-    assert_eq!(y.char_len(), 3); // é, then each stray byte
+    assert_eq!(y.counted(), Some(3)); // é, then each stray byte
+    assert!(!y.is_utf8());
 }
 
 /// Adding a string and another value says how to join them (SP7): the
@@ -2349,6 +2350,67 @@ fn compare_skips_shared_parts() {
     let nils = list(vec![Value::Nil]);
     let twice = list(vec![nils.clone(), nils]);
     assert!(compare(&twice, &twice).is_err());
+}
+
+/// VA86 (D120): a duration over a duration is the exact quotient of the
+/// two nanosecond counts, rounded once to the nearest float. Counts a
+/// float holds exactly have the float division for an oracle; the
+/// larger ones are checked against quotients worked out with fractions.
+#[test]
+fn a_duration_over_a_duration_is_rounded_once() {
+    let ratio = |x: i64, y: i64| match super::div(&Value::Dur(x), &Value::Dur(y)) {
+        Ok(Value::Float(f)) => f,
+        other => panic!("{x} / {y}: {other:?}"),
+    };
+    // the reported case: 7.339121ms / 1ms
+    assert_eq!(ratio(7_339_121, 1_000_000), 7.339121);
+    assert_eq!(ratio(1_239_925_979, 1_000_000_000), 1.239925979);
+    // every pair below 2^53, where the float division is exact
+    let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut next = || {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        seed >> 11
+    };
+    const UNITS: [i64; 5] = [1, 1_000, 1_000_000, 1_000_000_000, 60_000_000_000];
+    for i in 0..20_000 {
+        let x = (next() >> (next() % 50)) as i64;
+        let y = match i % 3 {
+            0 => UNITS[(next() % 5) as usize],
+            _ => ((next() >> (next() % 50)) as i64).max(1),
+        };
+        for (x, y) in [(x, y), (-x, y), (x, -y), (-x, -y)] {
+            assert_eq!(ratio(x, y), x as f64 / y as f64, "{x} / {y}");
+        }
+    }
+    // counts past 2^53
+    let big: [(i64, i64, f64); 10] = [
+        (6245852138848379330, 8305734782623849053, 0.7519927257869007),
+        (
+            1403126362151940361,
+            7447675027876572830,
+            0.18839790362764924,
+        ),
+        (6340591451617856581, 6568541575508426057, 0.9652966916216975),
+        (947115056764018553, 2643416145758480123, 0.35829207530706864),
+        (3452546504008359163, 7498037267054545162, 0.460460035211938),
+        (8285093033902238660, 5195708369394258015, 1.5946031695516731),
+        (i64::MAX, 1, 9.223372036854776e18),
+        (-i64::MAX, i64::MAX, -1.0),
+        (1, i64::MAX, 1.0842021724855044e-19),
+        (i64::MAX, 3, 3.0744573456182584e18),
+    ];
+    for (x, y, want) in big {
+        assert_eq!(ratio(x, y), want, "{x} / {y}");
+        assert_eq!(ratio(-x, y), -want, "-{x} / {y}");
+    }
+    assert_eq!(ratio(0, 5), 0.0);
+    let zero = super::div(&Value::Dur(1), &Value::Dur(0));
+    assert_eq!(
+        zero.map(|_| ()).map_err(|e| e.code),
+        Err("E0502".to_string())
+    );
 }
 
 /// D135: a duration times or over a float is computed exactly on the

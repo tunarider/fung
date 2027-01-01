@@ -266,6 +266,7 @@
 | 90.0 90000.0 1 30s
 | -2 30s
 | 360ms
+| 7.339121 true 1.239925979
 | 2600h0.000001ms 2600h0.000001ms 1300h0.000001ms 0.000001ms -0.000001ms 0s
 | 166666h40m1ms true Ok(166666h40m1ms)
 | 2777h46m40s0.000001ms true
@@ -392,6 +393,7 @@
 | 2 | f(1, a: 2)
 |   |  ^
 |   |
+|   note: `a` is a parameter of `f`, declared at tests/lang/err_arg_twice.fung:1
 -- exit: 2
 ==== tests/lang/err_arg_type.fung
 -- stdout
@@ -405,6 +407,7 @@
 |   note: `n` is a parameter of `f`, declared at tests/lang/err_arg_type.fung:1
 |  call path (innermost first):
 |    tests/lang/err_arg_type.fung:3 <entry>
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 1
 ==== tests/lang/err_arg_type_other_file.fung
 -- stdout
@@ -419,6 +422,7 @@
 |   note: `h` is a parameter of `area`, declared at tests/lang/_lib/sized.fung:1
 |  call path (innermost first):
 |    tests/lang/err_arg_type_other_file.fung:8 <entry>
+|  help: read a number from text with `parse_int(s)!` or `parse_float(s)!`, or handle its Err
 -- exit: 1
 ==== tests/lang/err_arg_type_tag.fung
 -- stdout
@@ -447,6 +451,7 @@
 |  call path (innermost first):
 |    tests/lang/err_arg_type_tail_call.fung:5 report
 |    tests/lang/err_arg_type_tail_call.fung:9 <entry>
+|  help: read a number from text with `parse_int(s)!` or `parse_float(s)!`, or handle its Err
 -- exit: 1
 ==== tests/lang/err_assert.fung
 -- stdout
@@ -550,12 +555,13 @@
 ==== tests/lang/err_bang_nil.fung
 -- stdout
 -- stderr
-| error[E0604]: `!` on nil
+| error[E0605]: `!` on a value of type nil, which is not a result (Ok(x) or Err(e))
 |   --> tests/lang/err_bang_nil.fung:1:4
 |   |
 | 1 | nil!
 |   |    ^
 |   |
+|  help: nil is not a failure; give it a default with `~`
 -- exit: 2
 ==== tests/lang/err_bang_value.fung
 -- stdout
@@ -632,6 +638,7 @@
 | 5 | sleep(get(cfg, "wait") ~ 5)
 |   |                          ^
 |   |
+|   note: `d` is a parameter of `sleep`
 -- exit: 2
 ==== tests/lang/err_branch_end_condition.fung
 -- stdout
@@ -704,6 +711,7 @@
 | 5 | print(add(1))
 |   |          ^
 |   |
+|   note: `b` is a parameter of `add`, declared at tests/lang/err_call_missing_static.fung:3
 -- exit: 2
 ==== tests/lang/err_call_name_static.fung
 -- stdout
@@ -715,6 +723,19 @@
 |   |                ^
 |   |
 -- exit: 2
+==== tests/lang/err_callback_arg_owner.fung
+-- stdout
+-- stderr
+| error[E0403]: argument `xs` must be list | range | receiver, got int
+|   --> tests/lang/err_callback_arg_owner.fung:5:10
+|   |
+| 5 | print(map(rows, first))
+|   |          ^
+|   |
+|   note: `xs` is a parameter of `first`
+|  call path (innermost first):
+|    tests/lang/err_callback_arg_owner.fung:5 <entry>
+-- exit: 1
 ==== tests/lang/err_cancel_closed_scope.fung
 -- stdout
 -- stderr
@@ -786,6 +807,7 @@
 | 5 | print(cli.parse([], bools: ["a b"]))
 |   |                ^
 |   |
+|   note: `bools` is a parameter of `parse`
 |  call path (innermost first):
 |    tests/lang/err_cli_option_name.fung:5 <entry>
 -- exit: 1
@@ -798,6 +820,7 @@
 | 3 | print(cli.parse([], bools: ["dry-run"], values: ["dry_run"]))
 |   |                ^
 |   |
+|   note: `values` is a parameter of `parse`
 |  call path (innermost first):
 |    tests/lang/err_cli_option_twice.fung:3 <entry>
 -- exit: 1
@@ -852,15 +875,14 @@
 -- stdout
 | 3
 -- stderr
-| error[E0513]: cannot convert "8080" to int
-|   --> tests/lang/err_convert.fung:4:10
+| error[E0513]: cannot convert 1e30 to int
+|   --> tests/lang/err_convert.fung:5:10
 |   |
-| 4 | print(int("8080"))
+| 5 | print(int(1e30))
 |   |          ^
 |   |
 |  call path (innermost first):
-|    tests/lang/err_convert.fung:4 <entry>
-|  help: `int` converts between numbers; read a number from text with `parse_int(s)!`, or handle its Err
+|    tests/lang/err_convert.fung:5 <entry>
 -- exit: 1
 ==== tests/lang/err_convert_leading_zero.fung
 -- stdout
@@ -891,7 +913,7 @@
 ==== tests/lang/err_default_nil.fung
 -- stdout
 -- stderr
-| error[E0604]: `~!` on nil
+| error[E0605]: `~!` on a value of type nil, which is not a result (Ok(x) or Err(e))
 |   --> tests/lang/err_default_nil.fung:3:12
 |   |
 | 3 | print(home ~! "/root")
@@ -899,6 +921,7 @@
 |   |
 |  call path (innermost first):
 |    tests/lang/err_default_nil.fung:3 <entry>
+|  help: nil is not a failure; give it a default with `~`
 -- exit: 1
 ==== tests/lang/err_default_not_result.fung
 -- stdout
@@ -941,14 +964,14 @@
 -- stdout
 -- stderr
 | error[E0606]: discarded Err: "in a branch"
-|   --> tests/lang/err_discard_branch.fung:6:1
+|   --> tests/lang/err_discard_branch.fung:7:3
 |   |
-| 6 | if true:
-|   | ^ this value is discarded
+| 7 |   fails("in a branch")
+|   |   ^ this value is discarded
 |   |
 |  call path (innermost first):
-|    tests/lang/err_discard_branch.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|    tests/lang/err_discard_branch.fung:7 <entry>
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_deep_map.fung
 -- stdout
@@ -962,7 +985,7 @@
 |   note: key "a" of the discarded map, then element 2 (of 2)
 |  call path (innermost first):
 |    tests/lang/err_discard_deep_map.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_deep_ok.fung
 -- stdout
@@ -976,7 +999,7 @@
 |   note: the value of the discarded `Ok(…)`
 |  call path (innermost first):
 |    tests/lang/err_discard_deep_ok.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_deep_tuple.fung
 -- stdout
@@ -990,7 +1013,7 @@
 |   note: item 2 of the discarded tuple (of 2), then element 1 (of 1), then element 1 (of 1)
 |  call path (innermost first):
 |    tests/lang/err_discard_deep_tuple.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_default_fn.fung
 -- stdout
@@ -1001,7 +1024,7 @@
 | 7 | sorted_on(names)
 |   | ^^^^^^^^^
 |   |
-|  help: the function given to `sorted_on` has no effect, so this call has none: use its result, or give it a function that does something
+|  help: `sorted_on` has no effect when called without a function that does something: use its result, or give it one
 -- exit: 2
 ==== tests/lang/err_discard_each.fung
 -- stdout
@@ -1012,9 +1035,10 @@
 | 4 | each([1], x => send(tx, x))
 |   |     ^ this value is discarded
 |   |
+|   note: the function passed to this call returned it
 |  call path (innermost first):
 |    tests/lang/err_discard_each.fung:4 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_end.fung
 -- stdout
@@ -1028,7 +1052,7 @@
 |   |
 |  call path (innermost first):
 |    tests/lang/err_discard_end.fung:8 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_for.fung
 -- stdout
@@ -1036,14 +1060,15 @@
 | 2
 -- stderr
 | error[E0606]: discarded Err: "two"
-|   --> tests/lang/err_discard_for.fung:6:1
+|   --> tests/lang/err_discard_for.fung:8:14
 |   |
-| 6 | for x in [1, 2]:
-|   | ^ this value is discarded
+| 8 |   if x == 2: fails("two") ;;
+|   |              ^ this value is discarded
 |   |
 |  call path (innermost first):
+|    tests/lang/err_discard_for.fung:8 <lambda>
 |    tests/lang/err_discard_for.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_fung_builtin.fung
 -- stdout
@@ -1077,9 +1102,10 @@
 |   |     ^ this value is discarded
 |   |
 |   note: element 2 of the discarded list (of 2)
+|   note: the function passed to this call returned it
 |  call path (innermost first):
 |    tests/lang/err_discard_list_each.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_list_map.fung
 -- stdout
@@ -1093,7 +1119,7 @@
 |   note: element 2 of the discarded list (of 3)
 |  call path (innermost first):
 |    tests/lang/err_discard_list_map.fung:6 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_map.fung
 -- stdout
@@ -1106,6 +1132,20 @@
 |   |
 |  help: the function given to `map` has no effect, so this call has none: use its result, or give it a function that does something
 -- exit: 2
+==== tests/lang/err_discard_match_arm.fung
+-- stdout
+| two
+-- stderr
+| error[E0606]: discarded Err: "in an arm"
+|   --> tests/lang/err_discard_match_arm.fung:10:5
+|    |
+| 10 |     fails("in an arm")
+|    |     ^ this value is discarded
+|    |
+|  call path (innermost first):
+|    tests/lang/err_discard_match_arm.fung:10 <entry>
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
+-- exit: 1
 ==== tests/lang/err_discard_on_fail.fung
 -- stdout
 -- stderr
@@ -1115,11 +1155,12 @@
 | 2 | supervise(s => spawn(s, () => fail("boom")), e => Err(e.message))
 |   |          ^ this value is discarded
 |   |
+|   note: the function passed to this call returned it
 |   note: `on_fail` failed while handling error[E0803]: boom (at tests/lang/err_discard_on_fail.fung:2)
 |   note: scope opened at tests/lang/err_discard_on_fail.fung:2
 |  call path (innermost first):
 |    tests/lang/err_discard_on_fail.fung:2 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_receiver.fung
 -- stdout
@@ -1163,9 +1204,10 @@
 | 2 | r = with(() => 1, x => x + 1, _ => Err("cannot release"))
 |   |         ^ this value is discarded
 |   |
+|   note: the function passed to this call returned it
 |  call path (innermost first):
 |    tests/lang/err_discard_release.fung:2 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_stmt.fung
 -- stdout
@@ -1179,7 +1221,7 @@
 |   |
 |  call path (innermost first):
 |    tests/lang/err_discard_stmt.fung:4 <entry>
-|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+|  help: handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 -- exit: 1
 ==== tests/lang/err_discard_timeout.fung
 -- stdout
@@ -1254,6 +1296,7 @@
 | 3 | _ = drop(rx, -1)
 |   |         ^
 |   |
+|   note: `n` is a parameter of `drop`
 |  call path (innermost first):
 |    tests/lang/err_drop_count_first.fung:3 <entry>
 -- exit: 1
@@ -1303,6 +1346,7 @@
 |   |
 |  call path (innermost first):
 |    tests/lang/err_dur_below_range.fung:3 <entry>
+|  help: a duration holds up to 2562047h47m16.854775807s
 -- exit: 1
 ==== tests/lang/err_dur_div_zero.fung
 -- stdout
@@ -1424,7 +1468,7 @@
 | 3 | cleanup
 |   | ^^^^^^^
 |   |
-|  help: to call it, add `()`: `cleanup()`; to discard it on purpose, write `_ = cleanup`
+|  help: if `cleanup` is a function, call it: `cleanup()`; to discard its value on purpose, write `_ = cleanup`
 -- exit: 2
 ==== tests/lang/err_effect_free_nil.fung
 -- stdout
@@ -1538,6 +1582,7 @@
 | 3 | print(env("A=B"))
 |   |          ^
 |   |
+|   note: `name` is a parameter of `env`
 |  call path (innermost first):
 |    tests/lang/err_env_name.fung:3 <entry>
 -- exit: 1
@@ -1569,6 +1614,17 @@
 |    tests/lang/err_eq_fn_held.fung:7 <entry>
 |  help: both values hold a function, and functions have no equality; compare the parts that are not functions
 -- exit: 1
+==== tests/lang/err_eq_fn_literals.fung
+-- stdout
+-- stderr
+| error[E0501]: cannot compare fn and fn
+|   --> tests/lang/err_eq_fn_literals.fung:3:16
+|   |
+| 3 | print((x => x) == (y => y))
+|   |                ^
+|   |
+|  help: functions have no equality; compare a name or a value that stands for each
+-- exit: 2
 ==== tests/lang/err_escape.fung
 -- stdout
 -- stderr
@@ -1600,6 +1656,7 @@
 | 4 | fn run(vars) = exec(["true"], env: vars)
 |   |                    ^
 |   |
+|   note: `env` is a parameter of `exec`
 |  call path (innermost first):
 |    tests/lang/err_exec_env_name.fung:4 run
 |    tests/lang/err_exec_env_name.fung:7 <entry>
@@ -1613,6 +1670,7 @@
 | 2 | exit(-1)
 |   |     ^
 |   |
+|   note: `code` is a parameter of `exit`
 |  call path (innermost first):
 |    tests/lang/err_exit_negative.fung:2 <entry>
 -- exit: 1
@@ -1625,6 +1683,7 @@
 | 3 | exit(256)
 |   |     ^
 |   |
+|   note: `code` is a parameter of `exit`
 |  call path (innermost first):
 |    tests/lang/err_exit_range.fung:3 <entry>
 -- exit: 1
@@ -1702,6 +1761,7 @@
 | 4 | print(flatten([1, [2]]))
 |   |              ^
 |   |
+|   note: `xs` is a parameter of `flatten`
 |  call path (innermost first):
 |    tests/lang/err_flatten_scalar.fung:4 <entry>
 |  help: every element of `flatten`'s list is a list or a range; put a single value in a list: `[x]`
@@ -1792,6 +1852,7 @@
 | 3 | print(from_bytes(250..260))
 |   |                 ^
 |   |
+|   note: `xs` is a parameter of `from_bytes`
 |  call path (innermost first):
 |    tests/lang/err_from_bytes_range.fung:3 <entry>
 -- exit: 1
@@ -2019,6 +2080,17 @@
 |   |     ^
 |   |
 -- exit: 2
+==== tests/lang/err_import_alias_uppercase.fung
+-- stdout
+-- stderr
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> tests/lang/err_import_alias_uppercase.fung:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+-- exit: 2
 ==== tests/lang/err_import_cycle.fung
 -- stdout
 -- stderr
@@ -2148,6 +2220,7 @@
 | 2 | print(index_of("abc", ""))
 |   |               ^
 |   |
+|   note: `sub` is a parameter of `index_of`
 |  call path (innermost first):
 |    tests/lang/err_index_of_empty.fung:2 <entry>
 -- exit: 1
@@ -2322,6 +2395,7 @@
 | 3 | print(json.stringify([1], 0))
 |   |                     ^
 |   |
+|   note: `indent` is a parameter of `stringify`
 |  call path (innermost first):
 |    tests/lang/err_json_stringify_indent.fung:3 <entry>
 -- exit: 1
@@ -2561,6 +2635,7 @@
 | 2 | f(1)
 |   |  ^
 |   |
+|   note: `_b` is a parameter of `f`, declared at tests/lang/err_missing_arg.fung:1
 -- exit: 2
 ==== tests/lang/err_missing_comma.fung
 -- stdout
@@ -2872,6 +2947,8 @@
 | 5 | padded = map(names, repeat(_, "3"))
 |   |                               ^
 |   |
+|   note: `n` is a parameter of `repeat`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== tests/lang/err_pipe_bare_tag.fung
 -- stdout
@@ -3036,7 +3113,7 @@
 ==== tests/lang/err_question_nil.fung
 -- stdout
 -- stderr
-| error[E0604]: `?` on nil
+| error[E0605]: `?` on a value of type nil, which is not a result (Ok(x) or Err(e))
 |   --> tests/lang/err_question_nil.fung:3:41
 |   |
 | 3 | fn home() = env("FUNG_NO_SUCH_VARIABLE")?
@@ -3045,6 +3122,7 @@
 |  call path (innermost first):
 |    tests/lang/err_question_nil.fung:3 home
 |    tests/lang/err_question_nil.fung:4 <entry>
+|  help: nil is not a failure; give it a default with `~`
 -- exit: 1
 ==== tests/lang/err_question_top.fung
 -- stdout
@@ -3166,6 +3244,7 @@
 | 4 | print(replace("abc", "", "-"))
 |   |              ^
 |   |
+|   note: `old` is a parameter of `replace`
 |  call path (innermost first):
 |    tests/lang/err_replace_empty.fung:4 <entry>
 -- exit: 1
@@ -3179,6 +3258,17 @@
 |   |         ^^
 |   |
 |  help: annotate it `list`, or not at all
+-- exit: 2
+==== tests/lang/err_rest_uppercase.fung
+-- stdout
+-- stderr
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> tests/lang/err_rest_uppercase.fung:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
 -- exit: 2
 ==== tests/lang/err_result_arity_pattern.fung
 -- stdout
@@ -3365,7 +3455,7 @@
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 -- exit: 2
 ==== tests/lang/err_slice_negative_end.fung
 -- stdout
@@ -3460,6 +3550,18 @@
 | 1 | spawn(() => 1)
 |   |      ^
 |   |
+|   note: `f` is a parameter of `spawn`
+-- exit: 2
+==== tests/lang/err_spread_arg_twice.fung
+-- stdout
+-- stderr
+| error[E0405]: argument `dir` given twice
+|   --> tests/lang/err_spread_arg_twice.fung:7:14
+|   |
+| 7 | print(exec_in("/tmp", "ls", ...rest, dir: "/x"))
+|   |              ^
+|   |
+|   note: `dir` is a parameter of `exec_in`, declared at tests/lang/err_spread_arg_twice.fung:4
 -- exit: 2
 ==== tests/lang/err_spread_list.fung
 -- stdout
@@ -3575,32 +3677,49 @@
 |  call path (innermost first):
 |    tests/lang/err_string_index_negative.fung:5 <entry>
 -- exit: 1
+==== tests/lang/err_sum_dur.fung
+-- stdout
+| 3s 0s
+-- stderr
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding dur
+|   --> tests/lang/err_sum_dur.fung:6:10
+|   |
+| 6 | print(sum(ds))
+|   |          ^
+|   |
+|   note: `xs` is a parameter of `sum`
+|  call path (innermost first):
+|    tests/lang/err_sum_dur.fung:6 <entry>
+|  help: add durations from `0s`: `fold(xs, 0s, (a, d) => a + d)`
+-- exit: 1
 ==== tests/lang/err_sum_list.fung
 -- stdout
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding list
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding list
 |   --> tests/lang/err_sum_list.fung:2:10
 |   |
 | 2 | print(sum([[1], [2]]))
 |   |          ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    tests/lang/err_sum_list.fung:2 <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== tests/lang/err_sum_str.fung
 -- stdout
-| 3.5 3s 0
+| 3.5 0
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding str
 |   --> tests/lang/err_sum_str.fung:4:10
 |   |
 | 4 | print(sum(["a", "b"]))
 |   |          ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    tests/lang/err_sum_str.fung:4 <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== tests/lang/err_sym_invisible.fung
 -- stdout
@@ -3690,10 +3809,12 @@
 | 4 |   take(xs, n)
 |   |       ^
 |   |
+|   note: `n` is a parameter of `take`
 |  call path (innermost first):
 |    tests/lang/err_tail_library.fung:4 firsts
 |    tests/lang/err_tail_library.fung:8 main
 |    tests/lang/err_tail_library.fung:12 <entry>
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 1
 ==== tests/lang/err_tail_return_inherited.fung
 -- stdout
@@ -3905,6 +4026,7 @@
 | 4 | print(trim("xax", ""))
 |   |           ^
 |   |
+|   note: `cut` is a parameter of `trim`
 |  call path (innermost first):
 |    tests/lang/err_trim_empty.fung:4 <entry>
 -- exit: 1
@@ -3917,13 +4039,14 @@
 | 2 | print(trim_right("xax", ""))
 |   |                 ^
 |   |
+|   note: `cut` is a parameter of `trim_right`
 |  call path (innermost first):
 |    tests/lang/err_trim_left_empty.fung:2 <entry>
 -- exit: 1
 ==== tests/lang/err_try_map_nil.fung
 -- stdout
 -- stderr
-| error[E0604]: `try_map` on nil
+| error[E0605]: `try_map` on a value of type nil, which is not a result (Ok(x) or Err(e))
 |   --> tests/lang/err_try_map_nil.fung:3:14
 |   |
 | 3 | print(try_map(["a"], _x => find([1], y => y > 3)))
@@ -4209,6 +4332,7 @@
 | 4 | fs.with_temp_dir(d => fs.with_open(path.join(d, "out.txt"), f => fs.write_line(f, "a\nb"), mode: 'write)!!)!
 |   |                                                                               ^
 |   |
+|   note: `line` is a parameter of `write_line`
 |  call path (innermost first):
 |    tests/lang/err_write_line_newline.fung:4 <lambda>
 |    tests/lang/err_write_line_newline.fung:4 <lambda>
@@ -4223,6 +4347,7 @@
 | 2 | write(1)
 |   |       ^
 |   |
+|   note: `s` is a parameter of `write`
 -- exit: 2
 ==== tests/lang/exit_from_task.fung
 -- stdout
@@ -4761,6 +4886,8 @@
 | info a 1
 | 3 30 6 6
 | 111 9
+| a
+| b
 -- stderr
 -- exit: 0
 ==== tests/lang/stdin.fung
@@ -5211,6 +5338,7 @@
 | 1 | exit(300)
 |   |     ^
 |   |
+|   note: `code` is a parameter of `exit`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -5223,6 +5351,7 @@
 | 1 | exit(-1)
 |   |     ^
 |   |
+|   note: `code` is a parameter of `exit`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -5235,6 +5364,7 @@
 | 1 | exit(1099511627777)
 |   |     ^
 |   |
+|   note: `code` is a parameter of `exit`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -5247,6 +5377,7 @@
 | 1 | exit(9223372036854775807)
 |   |     ^
 |   |
+|   note: `code` is a parameter of `exit`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -5407,6 +5538,7 @@
 | 1 | print(channel(-1))
 |   |              ^
 |   |
+|   note: `n` is a parameter of `channel`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1

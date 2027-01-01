@@ -241,7 +241,7 @@ fn offload_errors_point_at_the_call() {
     let o = with_stdin("x = 1\nprint(read_line(x))", "");
     assert_eq!(
         o.err,
-        "error[E0403]: argument `file` must be file | nil, got int\n  --> -e:2:16\n  |\n2 | print(read_line(x))\n  |                ^\n  |\n call path (innermost first):\n   -e:2       <entry>\n"
+        "error[E0403]: argument `file` must be file | nil, got int\n  --> -e:2:16\n  |\n2 | print(read_line(x))\n  |                ^\n  |\n  note: `file` is a parameter of `read_line`\n call path (innermost first):\n   -e:2       <entry>\n"
     );
 }
 

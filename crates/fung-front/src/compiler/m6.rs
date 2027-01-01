@@ -97,15 +97,13 @@ impl Compiler<'_> {
         if !self.opts.tests {
             return Ok(());
         }
-        let idx = self.function(&n.kids[0])?;
+        // Nothing receives what the block returns: its statements are
+        // discarded where they stand, an Err under `?` at the `?` (VM71).
+        let idx = self.function_as(&n.kids[0], true)?;
         self.proto.emit(Op::Closure, idx, n.pos);
         self.captured(&n.kids[0]);
         let name = self.proto.add_const(Const::Str(lit_str(n).to_string()));
-        // An Err the block returns is reported at the expression that
-        // made it, its last statement (FE61).
-        let last = n.kids[0].kids.last().and_then(|body| body.kids.last());
-        self.proto
-            .emit(Op::Test, name, last.map_or(n.pos, Node::start_pos));
+        self.proto.emit(Op::Test, name, n.pos);
         Ok(())
     }
 

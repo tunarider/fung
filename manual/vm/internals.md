@@ -196,7 +196,7 @@ fn size(v) = match v:
   <li><code>POP</code>: 문장의 값을 버린다. 그 값이 <code>Err</code>이거나, 리스트·맵·튜플·태그 값이고 그 안 어느 깊이에든 <code>Err</code>가 있으면 E0606이다(<code>vm/m4.rs</code>의 <code>may_hold_err</code>·<code>discarded_err</code>: 컬렉션이 아닌 값은 태그 검사 하나로 지나간다). 진입 파일의 마지막 식도 <code>POP</code>한 뒤 <code>nil</code>을 돌려준다(REPL만 값을 남긴다).</li>
   <li><code>UNWRAPTEST</code>(<code>?</code>): <code>Ok(v)</code>면 <code>v</code>, <code>Err</code>면 그것을 남긴 채 함수의 반환으로 점프.</li>
   <li><code>COALESCE L</code>(<code>~</code>): <code>nil</code>이면 꺼내고 바로 뒤의 오른쪽을 평가, 다른 값은 그대로 L로 점프해 오른쪽을 건너뛴다. 흔한 길에 점프가 하나뿐이다(VM26).</li>
-  <li><code>UNWRAPOR L</code>(<code>~!</code>): 같은 모양이다. <code>Err</code>면 꺼내고 오른쪽을 평가, <code>Ok(v)</code>면 <code>v</code>로 바꿔 L로 점프한다. <code>nil</code>은 E0604, 그 밖의 값은 E0605다.</li>
+  <li><code>UNWRAPOR L</code>(<code>~!</code>): 같은 모양이다. <code>Err</code>면 꺼내고 오른쪽을 평가, <code>Ok(v)</code>면 <code>v</code>로 바꿔 L로 점프한다. 결과값이 아닌 값(<code>nil</code>도)은 E0605다.</li>
 </ul>
 <h3>에러</h3>
 <p>VM 에러는 <code>{번호, 인자, 위치, 호출 경로}</code>다. 위치는 실패한 명령의 소스 위치 표에서, 호출 경로는 프레임들을 거슬러 올라가며 만든다(꼬리 호출로 재사용된 프레임은 횟수로 표시). 런타임 에러는 태스크 전체를 되감는다. 잡는 구문은 없다.</p>

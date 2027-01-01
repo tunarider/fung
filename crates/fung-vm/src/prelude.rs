@@ -195,7 +195,6 @@ fn try_map_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
                     self.err = Some(r);
                     Ok(true)
                 }
-                ResultKind::Nil => Err(fail("E0604", vec![nat::s("try_map")])),
                 ResultKind::Other => Err(fail(
                     "E0605",
                     vec![nat::s("try_map"), Arg::Str(crate::vm::not_result(&r))],

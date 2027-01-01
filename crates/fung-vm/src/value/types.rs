@@ -94,9 +94,20 @@ pub fn kinds(types: &str) -> u32 {
 /// The help for a sending end given where a receiving end is taken (a
 /// parameter of `types` that names `receiver`): the fix is the other
 /// end, whichever function was called (VA39).
-pub fn sender_help(types: &str, v: &Value) -> Option<&'static str> {
+fn sender_help(types: &str, v: &Value) -> Option<&'static str> {
     (matches!(v, Value::Sender(_)) && types.split('|').any(|t| t.trim() == "receiver"))
         .then_some("a sending end (`tx`) cannot be read; go over the receiving end (`rx`)")
+}
+
+/// The help of E0403 for the value `v` given to a parameter of `types`:
+/// `sender_help`, or the function that reads text when text was given
+/// where a number or a duration is taken (D196).
+pub fn arg_help(types: &str, v: &Value) -> Option<String> {
+    match sender_help(types, v) {
+        Some(h) => Some(h.to_string()),
+        None if matches!(v, Value::Str(_)) => fung_front::resolve::text_help(types, "str"),
+        None => None,
+    }
 }
 
 /// Whether `v` is of one of `kinds` (`kinds`).

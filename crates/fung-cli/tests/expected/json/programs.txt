@@ -100,6 +100,7 @@
 | 4 | print(json.stringify([1], indent: 0))
 |   |                     ^
 |   |
+|   note: `indent` is a parameter of `stringify`
 |  call path (innermost first):
 |    -e:4       <entry>
 -- exit: 1
@@ -254,6 +255,7 @@
 | 4 | print(json.stringify(1, indent: -1))
 |   |                     ^
 |   |
+|   note: `indent` is a parameter of `stringify`
 |  call path (innermost first):
 |    -e:4       <entry>
 -- exit: 1
@@ -266,6 +268,7 @@
 | 4 | print(json.stringify(1, indent: 1.0))
 |   |                                 ^
 |   |
+|   note: `indent` is a parameter of `stringify`
 -- exit: 2
 ==== "import json\nimport time\n_imports = [json, time]\nprint(json.stringify(1, indent: \"2\"))"
 -- stdout
@@ -276,6 +279,8 @@
 | 4 | print(json.stringify(1, indent: "2"))
 |   |                                 ^
 |   |
+|   note: `indent` is a parameter of `stringify`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== "import json\nimport time\n_imports = [json, time]\nprint(json.stringify(1, 2, 3))"
 -- stdout
@@ -296,6 +301,7 @@
 | 4 | print(json.stringify())
 |   |                     ^
 |   |
+|   note: `x` is a parameter of `stringify`
 -- exit: 2
 ==== "import json\nimport time\n_imports = [json, time]\nprint(json.parse(1))"
 -- stdout
@@ -306,6 +312,7 @@
 | 4 | print(json.parse(1))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== "import json\nimport time\n_imports = [json, time]\nprint(json.parse(nil))"
 -- stdout
@@ -316,6 +323,7 @@
 | 4 | print(json.parse(nil))
 |   |                  ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== "import json\nimport time\n_imports = [json, time]\nprint(json.parse())"
 -- stdout
@@ -326,6 +334,7 @@
 | 4 | print(json.parse())
 |   |                 ^
 |   |
+|   note: `s` is a parameter of `parse`
 -- exit: 2
 ==== "import json\nimport time\n_imports = [json, time]\nprint(json.parse(s: \"[1]\"), json.stringify(x: [1], indent: 1))"
 -- stdout

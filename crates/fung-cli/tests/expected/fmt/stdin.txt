@@ -1583,7 +1583,7 @@
 ==== manual learn/03-values-and-names.md:19
 -- stdout
 | state = "ok"
-| print(sym(state) == 'ok)
+| print(state == 'ok, state == "ok")
 -- stderr
 -- exit: 0
 ==== manual learn/03-values-and-names.md:20
@@ -3398,7 +3398,7 @@
 | import json
 |
 | svc = json.parse(`{"status": "down"}`)!
-| print(svc.status == 'down, svc.status == "down", sym(svc.status) == 'down)
+| print(svc.status == 'down, svc.status == "down")
 -- stderr
 -- exit: 0
 ==== manual learn/13-json-and-http.md:16
@@ -4791,7 +4791,7 @@
 | 3 | print(xs[c then 1 else 0..])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 -- exit: 2
 ==== manual reference/errors.md:40
 -- stdout
@@ -5925,13 +5925,14 @@
 -- exit: 0
 ==== manual reference/errors.md:192
 -- stdout
-| print(int("8080"))
+| print(sym("not found"))
 -- stderr
 -- exit: 0
 ==== manual reference/errors.md:193
 -- stdout
 | import json
-| print(parse_int("8080")!, parse_int("8080x"))
+| state = "not found"
+| print(state in ["ok", "failed"] then sym(state) else 'unknown)
 | print(json.stringify({wait: str(5s), state: sym_name('ok)}))
 -- stderr
 -- exit: 0
@@ -6122,26 +6123,17 @@
 | cfg = {host: "db1"}
 | port = get(cfg, "port") ~ 5432
 | print(port)
--- stderr
--- exit: 0
-==== manual reference/errors.md:222
--- stdout
-| print(try_map([1, 2], x => x * 2))
--- stderr
--- exit: 0
-==== manual reference/errors.md:223
--- stdout
 | print(try_map(["1", "2"], parse_int), map([1, 2], x => x * 2))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:224
+==== manual reference/errors.md:222
 -- stdout
 | import fs
 | fs.write("missing/out.txt", "data")
 | print("saved")
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:225
+==== manual reference/errors.md:223
 -- stdout
 | import fs
 | match fs.write("missing/out.txt", "data"):
@@ -6152,14 +6144,14 @@
 | print("done")
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:226
+==== manual reference/errors.md:224
 -- stdout
 | import fs
 | scope(s => spawn(s, () => fs.write("missing/out.txt", "data")))
 | print("saved")
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:227
+==== manual reference/errors.md:225
 -- stdout
 | import fs
 | scope(fn(s):
@@ -6175,13 +6167,13 @@
 | ;;)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:228
+==== manual reference/errors.md:226
 -- stdout
 | (_tx, rx) = channel()
 | print(recv(rx))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:229
+==== manual reference/errors.md:227
 -- stdout
 | (tx, rx) = channel()
 | send(tx, "job")!
@@ -6189,7 +6181,7 @@
 | for job in rx: print(job) ;;
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:230
+==== manual reference/errors.md:228
 -- stdout
 | fn collect() = scope(fn(s):
 |   (tx, rx) = channel()
@@ -6203,58 +6195,58 @@
 | print(collect())
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:231
+==== manual reference/errors.md:229
 -- stdout
 | s = scope(s => s)!
 | spawn(s, () => print("late"))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:232
+==== manual reference/errors.md:230
 -- stdout
 | s = scope(s => s)!
 | cancel(s)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:233
+==== manual reference/errors.md:231
 -- stdout
 | scope(fn(s):
 |   spawn(s, () => print("inside"))
 | ;;)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:234
+==== manual reference/errors.md:232
 -- stdout
 | hits = atom(0)
 | swap(hits, n => dbg(n) + 1)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:235
+==== manual reference/errors.md:233
 -- stdout
 | hits = atom(0)
 | new = swap(hits, n => n + 1)
 | print("hits:", new)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:236
+==== manual reference/errors.md:234
 -- stdout
 | (tx, _rx) = channel()
 | _latest = atom(tx)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:237
+==== manual reference/errors.md:235
 -- stdout
 | latest = atom({host: "web1", up: true})
 | swap(latest, m => put(m, "up", false))
 | print(deref(latest))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:238
+==== manual reference/errors.md:236
 -- stdout
 | (tx, rx) = channel(1)
 | send(tx, rx)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:239
+==== manual reference/errors.md:237
 -- stdout
 | (ta, ra) = channel(1)
 | (tb, rb) = channel(1)
@@ -6262,7 +6254,7 @@
 | send(tb, ra)!
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:240
+==== manual reference/errors.md:238
 -- stdout
 | (req_tx, req_rx) = channel(4)
 | scope(fn(s):
@@ -6277,71 +6269,71 @@
 | ;;)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:241
+==== manual reference/errors.md:239
 -- stdout
 | fn port_of(cfg) = cfg.port ~ fail("config.port is required")
 | print(port_of({port: nil}))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:242
+==== manual reference/errors.md:240
 -- stdout
 | fn port_of(cfg) = cfg.port ~ 8080
 | print(port_of({port: nil}))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:243
+==== manual reference/errors.md:241
 -- stdout
 | fn depth(n) = n == 0 then 0 else 1 + depth(n - 1)
 | print(depth(200_000))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:244
+==== manual reference/errors.md:242
 -- stdout
 | fn depth(n, acc = 0) = n == 0 then acc else depth(n - 1, acc + 1)
 | print(depth(200_000))
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:245
+==== manual reference/errors.md:243
 -- stdout
 | _line = repeat("=", 200_000_000)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:246
+==== manual reference/errors.md:244
 -- stdout
 | line = repeat("=", 20)
 | print(line)
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:247
+==== manual reference/errors.md:245
 -- stdout
 | fn half(n) = n // 2
 | assert half(5) == 3
 -- stderr
 -- exit: 0
-==== manual reference/errors.md:248
+==== manual reference/errors.md:246
 -- stdout
 | fn half(n) = n // 2
 | assert half(5) == 2
 | print("ok")
 -- stderr
 -- exit: 0
+==== manual reference/errors.md:247
+-- stdout
+| x = twice()
+| limit = 10
+| fn twice() = limit * 2
+| print(x)
+-- stderr
+-- exit: 0
+==== manual reference/errors.md:248
+-- stdout
+| limit = 10
+| fn twice() = limit * 2
+| x = twice()
+| print(x)
+-- stderr
+-- exit: 0
 ==== manual reference/errors.md:249
--- stdout
-| x = twice()
-| limit = 10
-| fn twice() = limit * 2
-| print(x)
--- stderr
--- exit: 0
-==== manual reference/errors.md:250
--- stdout
-| limit = 10
-| fn twice() = limit * 2
-| x = twice()
-| print(x)
--- stderr
--- exit: 0
-==== manual reference/errors.md:251
 -- stdout
 | import fs
 | r = fs.with_open("report.txt", fn(h):
@@ -7626,7 +7618,8 @@
 ==== manual reference/language/values.md:2
 -- stdout
 | print('ok == 'ok, 1 == 1.0, nil == 'ok)
-| print("8080" == 8080, 'ok == "ok", parse_int("8080")! == 8080, sym("ok") == 'ok)
+| kind = "ok"
+| print("8080" == 8080, 'ok == kind, parse_int("8080")! == 8080, kind == "ok")
 -- stderr
 -- exit: 0
 ==== manual reference/language/values.md:3
@@ -9133,7 +9126,7 @@
 -- exit: 0
 ==== manual reference/prelude/collections.md:60
 -- stdout
-| print(sum([1, 2, 3]), sum([]), sum([1.5, 2]), sum(1..=100), sum([1s, 500ms]))
+| print(sum([1, 2, 3]), sum([]), sum([1.5, 2]), sum(1..=100))
 -- stderr
 -- exit: 0
 ==== manual reference/prelude/collections.md:61
@@ -9761,35 +9754,40 @@
 -- exit: 0
 ==== manual reference/prelude/convert.md:7
 -- stdout
-| print(float(3), float(2.5))
-| print(7 // 2, float(7) / 2)
+| print(int(1e30))
 -- stderr
 -- exit: 0
 ==== manual reference/prelude/convert.md:8
 -- stdout
-| print(float("2.5"))
+| print(float(3), float(2.5))
+| print(7 // 2, float(7) / 2)
 -- stderr
 -- exit: 0
 ==== manual reference/prelude/convert.md:9
+-- stdout
+| print(float("2.5"))
+-- stderr
+-- exit: 0
+==== manual reference/prelude/convert.md:10
 -- stdout
 | print(str(42) + "!", str(1.0), str(2m), str('ok), str(nil))
 | print(str(["a", 1]), str({k: "v"}), str(Ok("a")))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:10
+==== manual reference/prelude/convert.md:11
 -- stdout
 | n = 3
 | print("found " + str(n) + " hosts")
 | print("found ${n} hosts")
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:11
+==== manual reference/prelude/convert.md:12
 -- stdout
 | status = "not_found"
 | print(sym(status) == 'not_found)
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:12
+==== manual reference/prelude/convert.md:13
 -- stdout
 | fn handle(cmd) = match sym(cmd):
 |   'start => "starting"
@@ -9800,53 +9798,53 @@
 | print(handle("start"), handle("stop"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:13
+==== manual reference/prelude/convert.md:14
 -- stdout
 | print(sym("not-found"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:14
+==== manual reference/prelude/convert.md:15
 -- stdout
 | status = 'not_found
 | print("status: ${sym_name(status)}", str(status), sym_name(Red))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:15
+==== manual reference/prelude/convert.md:16
 -- stdout
 | print(sym_name("ok"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:16
+==== manual reference/prelude/convert.md:17
 -- stdout
 | print(parse_int("1_000"), parse_int("-7"))
 | print(parse_int("x"))
 | print(parse_int(" 1"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:17
+==== manual reference/prelude/convert.md:18
 -- stdout
 | print(parse_int("0o755")! + 1, parse_int(trim(" 4\n"))!)
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:18
+==== manual reference/prelude/convert.md:19
 -- stdout
 | port = parse_int(env("PORT") ~ "") ~! 8080
 | print(port)
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:19
+==== manual reference/prelude/convert.md:20
 -- stdout
 | print(["1", "2", "3"] |> try_map(parse_int))
 | print(["1", "two", "3"] |> try_map(parse_int))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:20
+==== manual reference/prelude/convert.md:21
 -- stdout
 | print(parse_float("2.5"), parse_float("3"), parse_float("1e3"))
 | print(parse_float(".5"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:21
+==== manual reference/prelude/convert.md:22
 -- stdout
 | fn ratio(s) = match parse_float(s):
 |   Ok(x)  => "ratio ${x}"
@@ -9857,14 +9855,14 @@
 | print(ratio("high"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:22
+==== manual reference/prelude/convert.md:23
 -- stdout
 | print(parse_dur("90s")!, parse_dur(trim(" 1h30m\n"))!, parse_dur("1.5s")!, parse_dur("-5s")!)
 | print(parse_dur("soon"))
 | print(parse_dur("1h 30m"))
 -- stderr
 -- exit: 0
-==== manual reference/prelude/convert.md:23
+==== manual reference/prelude/convert.md:24
 -- stdout
 | limit = parse_dur(args[0])!
 | print(limit > 30m then "too long, using 30m" else "using ${limit}")
@@ -10847,7 +10845,7 @@
 | print(double(9223372036854775807))
 -- stderr
 -- exit: 0
-==== manual vm/08-bytecode.md:8
+==== manual vm/08-bytecode.md:9
 -- stdout
 | fn grade(score) = score >= 90 then "A" else score >= 80 then "B" else "C"
 | print(grade(95), grade(85), grade(10))
@@ -11800,6 +11798,20 @@
 | test "an if at the end":
 |   if false: print(1) ;;
 | ;;
+| test "an Err under ? leaves the block":
+|   n = fails("under ?")?
+|   print("not reached", n)
+| ;;
+| test "an Err a return gives":
+|   if true: return fails("returned") ;;
+|   print("not reached")
+| ;;
+| test "an Err at the end of a branch":
+|   if true:
+|     print("in the branch")
+|     fails("in a branch")
+|   ;;
+| ;;
 -- stderr
 -- exit: 0
 ==== crates/fung-cli/tests/data/test/deadlock.fung
@@ -12365,7 +12377,7 @@
 -- stderr
 -- exit: 0
 ==== extras/conc.fung
--- stdout (3529 bytes, fnv1a64 28346e5a9b66ea65)
+-- stdout (3554 bytes, fnv1a64 39cc449185cb2dfb)
 -- stderr
 -- exit: 0
 ==== extras/fs.fung
@@ -12872,7 +12884,7 @@
 | # expect: 2
 | print(reverse([1, 2, 3]), reverse(0..3), reverse(3..3), reverse([]), keys({b: 1, a: 2}), values({b: 1, a: 2}), keys({}))
 | # expect: [3, 2, 1] [2, 1, 0] [] [] ["b", "a"] [1, 2] []
-| print(sum([]), sum([2.5]), sum([1, 2.5]), sum([1s, 2s]), sum(1..=100), sum(-3..3))
+| print(sum([]), sum([2.5]), sum([1, 2.5]), fold([1s, 2s], 0s, (a, d) => a + d), sum(1..=100), sum(-3..3))
 | # expect: 0 2.5 3.5 3s 5050 -3
 | print(min([]), min([2, 1.0, 1]), max([1, 2.0, 2]), min(3..7), max(3..7), max(7..7), min(["b", "a"]))
 | # expect: nil 1.0 2.0 3 6 nil a
@@ -13158,6 +13170,11 @@
 | # expect: -2 30s
 | print(4 * (elapsed / 1s) * 1ms)
 | # expect: 360ms
+| # The quotient of two durations is exact and rounded once to the nearest
+| # float (D120, VA86): it is the number the same nanoseconds give as ints.
+| took = 7.339121ms
+| print(took / 1ms, took / 1ms == 7.339121, 1s239.925979ms / 1s)
+| # expect: 7.339121 true 1.239925979
 | # A duration and a float are computed exactly and rounded once to the
 | # nanosecond, halves away from zero (D135): no duration is too long for
 | # a float, and the order of the operands does not matter.
@@ -13469,7 +13486,7 @@
 ==== tests/lang/err_bang_nil.fung
 -- stdout
 | nil!
-| # expect-error: E0604
+| # expect-error: E0605
 -- stderr
 -- exit: 0
 ==== tests/lang/err_bang_value.fung
@@ -13615,6 +13632,16 @@
 | # expect-error: E0406
 -- stderr
 -- exit: 0
+==== tests/lang/err_callback_arg_owner.fung
+-- stdout
+| # A call error stands at the call, and the argument it names may be
+| # another function's than the one that call is written for: a note says
+| # whose parameter it is (D200). Both `map` and `first` have an `xs`.
+| rows = [[1, 2], 3]
+| print(map(rows, first))
+| # expect-error: E0403
+-- stderr
+-- exit: 0
 ==== tests/lang/err_cancel_closed_scope.fung
 -- stdout
 | s2 = scope(s => s)!
@@ -13723,10 +13750,11 @@
 -- exit: 0
 ==== tests/lang/err_convert.fung
 -- stdout
-| # `int` converts between numbers; text is read by `parse_int` (D147).
+| # `int` converts between numbers; a number that no int holds is E0513.
+| # Text is another type: E0403, and it is read by `parse_int` (D147, D196).
 | print(int(3.9))
 | # expect: 3
-| print(int("8080"))
+| print(int(1e30))
 | # expect-error: E0513
 -- stderr
 -- exit: 0
@@ -13754,7 +13782,7 @@
 | # `~!` takes a result (D184): nil is none, and its default is `~`.
 | home = env("FUNG_NO_SUCH_VARIABLE")
 | print(home ~! "/root")
-| # expect-error: E0604
+| # expect-error: E0605
 -- stderr
 -- exit: 0
 ==== tests/lang/err_default_not_result.fung
@@ -13940,6 +13968,25 @@
 | map(xs, x => print(x))
 | map(xs, x => x * 2)
 | # expect-error: E0234
+-- stderr
+-- exit: 0
+==== tests/lang/err_discard_match_arm.fung
+-- stdout
+| # A discarded match discards what its taken arm ends in, where it stands.
+| fn fails(m):
+|   assert true  # an effect (D141): the call is a statement
+|   Err(m)
+| ;;
+| match len([1, 2]):
+|   1 => print("one")
+|   2 =>
+|     print("two")
+|     fails("in an arm")
+|   _ => print("more")
+| ;;
+| # expect: two
+| # expect-error: E0606
+| print("not reached")
 -- stderr
 -- exit: 0
 ==== tests/lang/err_discard_on_fail.fung
@@ -14311,6 +14358,14 @@
 | # expect-error: E0501
 -- stderr
 -- exit: 0
+==== tests/lang/err_eq_fn_literals.fung
+-- stdout
+| # Two functions written where they are compared: found before the run.
+| print("not reached")
+| print((x => x) == (y => y))
+| # expect-error: E0501
+-- stderr
+-- exit: 0
 ==== tests/lang/err_escape.fung
 -- stdout
 -- stderr
@@ -14679,6 +14734,17 @@
 | # expect-error: E0215
 -- stderr
 -- exit: 0
+==== tests/lang/err_import_alias_uppercase.fung
+-- stdout
+-- stderr
+| error[E0225]: `J` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> <stdin>:2:16
+|   |
+| 2 | import json as J
+|   |                ^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+-- exit: 2
 ==== tests/lang/err_import_cycle.fung
 -- stdout
 | import "./_lib/cyc_a"
@@ -15500,7 +15566,7 @@
 | # (`env`, `find`, `get`) under `?` is a mistake, not a pass-through.
 | fn home() = env("FUNG_NO_SUCH_VARIABLE")?
 | print(home())
-| # expect-error: E0604
+| # expect-error: E0605
 -- stderr
 -- exit: 0
 ==== tests/lang/err_question_top.fung
@@ -15614,6 +15680,17 @@
 | print(f())
 -- stderr
 -- exit: 0
+==== tests/lang/err_rest_uppercase.fung
+-- stdout
+-- stderr
+| error[E0225]: `Rest` starts with an uppercase letter, so it is a tag and cannot name a variable
+|   --> <stdin>:2:20
+|   |
+| 2 | fn first_of([a, ...Rest]) = a
+|   |                    ^^^^ this is a tag
+|   |
+|  help: name variables in lowercase: `{HOME: home} = cfg`, `max_retries = 3`
+-- exit: 2
 ==== tests/lang/err_result_arity_pattern.fung
 -- stdout
 -- stderr
@@ -15763,7 +15840,7 @@
 | 7 | print(xs[c then 0 else 1..2])
 |   |            ^
 |   |
-|  help: put the end in parentheses: `xs[(a ~ 0)..]`
+|  help: put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`
 -- exit: 2
 ==== tests/lang/err_slice_negative_end.fung
 -- stdout
@@ -15839,6 +15916,18 @@
 -- stdout
 | spawn(() => 1)
 | # expect-error: E0407
+-- stderr
+-- exit: 0
+==== tests/lang/err_spread_arg_twice.fung
+-- stdout
+| # A spread says that more positional arguments may follow. An argument
+| # given twice stays given twice whatever follows, so the call is refused
+| # when the file is compiled, like one without a spread (D199).
+| fn exec_in(dir, cmd, ...args) = [dir, cmd, args]
+| rest = ["-l"]
+| print("never")
+| print(exec_in("/tmp", "ls", ...rest, dir: "/x"))
+| # expect-error: E0405
 -- stderr
 -- exit: 0
 ==== tests/lang/err_spread_list.fung
@@ -15929,6 +16018,17 @@
 | # expect-error: E0507
 -- stderr
 -- exit: 0
+==== tests/lang/err_sum_dur.fung
+-- stdout
+| # `sum` takes numbers only (D193): an empty sum is the int 0, so durations
+| # are added by `fold` from `0s`.
+| ds = [1s, 2s]
+| print(fold(ds, 0s, (a, d) => a + d), fold([], 0s, (a, d) => a + d))
+| # expect: 3s 0s
+| print(sum(ds))
+| # expect-error: E0403
+-- stderr
+-- exit: 0
 ==== tests/lang/err_sum_list.fung
 -- stdout
 | # Lists are not summed either (D82); `flatten` joins them.
@@ -15938,9 +16038,9 @@
 -- exit: 0
 ==== tests/lang/err_sum_str.fung
 -- stdout
-| # `sum` adds numbers and durations only (D82); `join` joins text.
-| print(sum([1, 2.5]), sum([1s, 2s]), sum([]))
-| # expect: 3.5 3s 0
+| # `sum` adds numbers only (D82, D193); `join` joins text.
+| print(sum([1, 2.5]), sum([]))
+| # expect: 3.5 0
 | print(sum(["a", "b"]))
 | # expect-error: E0403
 -- stderr
@@ -16211,9 +16311,9 @@
 ==== tests/lang/err_try_map_nil.fung
 -- stdout
 | # `try_map` takes results as `?` does (SP13): an `f` that answers nil is
-| # E0604, as `nil?` is.
+| # E0605, as `nil?` is.
 | print(try_map(["a"], _x => find([1], y => y > 3)))
-| # expect-error: E0604
+| # expect-error: E0605
 -- stderr
 -- exit: 0
 ==== tests/lang/err_try_map_not_result.fung
@@ -17705,6 +17805,14 @@
 | plus = add(100, _, ...[1])
 | print(plus(10), sum(...[[4, 5]]))
 | # expect: 111 9
+| # A spread may give a parameter that has a default: the call is not
+| # known to leave it out, so a statement that gives `print` this way is
+| # not taken for one that only computes (E0234).
+| fn visit(items, cb = nil) = cb == nil then items else map(items, cb)
+| rest = [print]
+| visit(["a", "b"], ...rest)
+| # expect: a
+| # expect: b
 -- stderr
 -- exit: 0
 ==== tests/lang/stdin.fung

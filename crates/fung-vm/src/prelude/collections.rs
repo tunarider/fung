@@ -15,7 +15,7 @@ use crate::value::{
     Args, List, ListBuilder, MapBuilder, Range, Shapes, Text, Value, compare, eq, hash_value,
 };
 use crate::vm::pieces::{self, STEP_COMPARES, STEP_COPIES, STEP_ITEMS, Work};
-use crate::vm::{Flow, Stop, Task, discarded_err};
+use crate::vm::{Flow, Stop, Task, returned_err};
 
 pub(super) fn add(add: &mut impl FnMut(Value)) {
     add(def_step(
@@ -211,7 +211,7 @@ fn each_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
         }
         /// What `f` returns is discarded: an Err is E0606 (02).
         fn got(&mut self, r: Value) -> Result<bool, Stop> {
-            match discarded_err(&r) {
+            match returned_err(&r) {
                 Some(d) => Err(Stop::Error(Box::new(d))),
                 None => Ok(false),
             }
@@ -884,8 +884,10 @@ fn reverse_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
 }
 
 /// `sum(xs)`: 0 when empty, else the elements added by `+` from the
-/// first. Only numbers and durations (D82): text is `join`ed and lists are
-/// `flatten`ed, and another element is a wrong argument (E0403, D180).
+/// first. Only numbers (D82, D193): an empty sum is the int 0, which is
+/// no duration, so durations are added by `fold` from `0s`; text is
+/// `join`ed and lists are `flatten`ed. Another element is a wrong
+/// argument (E0403, D180).
 fn sum_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
     nat::check_items(&a[0], "sum")?;
     if let Value::Range(r) = &a[0] {
@@ -897,16 +899,16 @@ fn sum_fn(t: &mut Task<'_>, a: Args) -> Result<Flow, Stop> {
     }
     impl Collect for Sum {
         fn item(&mut self, x: Value) -> Result<bool, Stop> {
-            if !matches!(x, Value::Int(_) | Value::Float(_) | Value::Dur(_)) {
+            if !matches!(x, Value::Int(_) | Value::Float(_)) {
                 let held = crate::value::type_name(&x);
-                let Stop::Error(d) =
-                    nat::wrong_item("xs", "numbers or durations", &self.kind, &held)
-                else {
+                let Stop::Error(d) = nat::wrong_item("xs", "numbers", &self.kind, &held) else {
                     unreachable!("wrong_item is an error")
                 };
-                return Err(Stop::Error(Box::new(d.with_help(
-                    "`sum` adds numbers and durations; join text with `join`, lists with `flatten`",
-                ))));
+                let help = match x {
+                    Value::Dur(_) => "add durations from `0s`: `fold(xs, 0s, (a, d) => a + d)`",
+                    _ => "`sum` adds numbers; join text with `join`, lists with `flatten`",
+                };
+                return Err(Stop::Error(Box::new(d.with_help(help))));
             }
             self.acc = Some(match self.acc.take() {
                 None => x,

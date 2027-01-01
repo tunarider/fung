@@ -1,0 +1,15 @@
+# A discarded match discards what its taken arm ends in, where it stands.
+fn fails(m):
+  assert true  # an effect (D141): the call is a statement
+  Err(m)
+;;
+match len([1, 2]):
+  1 => print("one")
+  2 =>
+    print("two")
+    fails("in an arm")
+  _ => print("more")
+;;
+# expect: two
+# expect-error: E0606
+print("not reached")

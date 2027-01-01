@@ -13,13 +13,11 @@ use crate::value::{
     Items, List, MapBuilder, Range, Sym, Tag, Tuple, Value, format_start, index, type_name,
 };
 
-/// How `!`, `?` and `~!` see a value (02): an Ok
-/// payload, an Err, nil, or something else. All three reject nil
-/// (E0604, SP13) and anything else (E0605).
+/// How `!`, `?` and `~!` see a value (02): an Ok payload, an Err, or
+/// something else, nil too, which all three reject (E0605; SP13, D197).
 pub(crate) enum ResultKind {
     Ok(Value),
     Err,
-    Nil,
     Other,
 }
 
@@ -35,7 +33,6 @@ pub(crate) fn result_kind(v: &Value) -> ResultKind {
             Sym::ERR => ResultKind::Err,
             _ => ResultKind::Other,
         },
-        Value::Nil => ResultKind::Nil,
         _ => ResultKind::Other,
     }
 }
@@ -114,6 +111,16 @@ pub(crate) fn not_text(v: &Value, place: &str) -> Option<Diag> {
     None
 }
 
+/// E0605 for the operator `op` after `v`, which is no result: the error
+/// the compiler gives for a literal there.
+fn no_result(op: &str, v: &Value, pos: fung_front::source::Pos) -> Stop {
+    Stop::Error(Box::new(fung_front::resolve::no_result(
+        op,
+        &type_name(v),
+        pos,
+    )))
+}
+
 /// How E0605 names a value that is not a result: by its type.
 pub(crate) fn not_result(v: &Value) -> String {
     format!("a value of type {}", type_name(v))
@@ -153,7 +160,7 @@ fn shown(text: String) -> Arg {
 }
 
 /// `text` cut to `SHOWN_CHARS` characters, with `…` when it was cut.
-fn cut(mut text: String) -> String {
+pub(crate) fn cut(mut text: String) -> String {
     if let Some((end, _)) = text.char_indices().nth(SHOWN_CHARS) {
         text.truncate(end);
         text.push('…');
@@ -297,12 +304,23 @@ fn is_err(v: &Value) -> bool {
     matches!(result_kind(v), ResultKind::Err)
 }
 
+/// E0606 (without a position) when a call discards what the function it
+/// was given returned (02: `each`'s `f`, `with`'s release, `supervise`'s
+/// on_fail). The error stands at the call, and a note says the Err is
+/// the function's result, not the call's (VM71).
+pub(crate) fn returned_err(v: &Value) -> Option<Diag> {
+    let mut d = discarded_err(v)?;
+    d.notes
+        .push("note: the function passed to this call returned it".to_string());
+    Some(d)
+}
+
 /// What a callback whose result is discarded came to (02: `with`'s
 /// release, `supervise`'s on_fail): an Err it returned becomes its
 /// runtime error E0606.
 pub(crate) fn discarded(r: Result<Value, Stop>) -> Result<Value, Stop> {
     match r {
-        Ok(v) => match discarded_err(&v) {
+        Ok(v) => match returned_err(&v) {
             Some(d) => Err(Stop::Error(Box::new(d))),
             None => Ok(v),
         },
@@ -446,21 +464,14 @@ impl Task<'_> {
                     ResultKind::Err => {
                         return Err(err("E0603", pos, vec![shown(err_message(&v))]));
                     }
-                    ResultKind::Nil => return Err(err("E0604", pos, vec![s("!")])),
-                    ResultKind::Other => {
-                        return Err(err("E0605", pos, vec![s("!"), Arg::Str(not_result(&v))]));
-                    }
+                    ResultKind::Other => return Err(no_result("!", &v, pos)),
                 }
             }
             Op::UnwrapTest => match result_kind(self.top()) {
                 ResultKind::Ok(payload) => self.replace_top(payload),
                 // The Err stays on the stack for RETURN.
                 ResultKind::Err => self.fiber.frames[fi].ip = arg,
-                ResultKind::Nil => return Err(err("E0604", pos, vec![s("?")])),
-                ResultKind::Other => {
-                    let tn = not_result(self.top());
-                    return Err(err("E0605", pos, vec![s("?"), Arg::Str(tn)]));
-                }
+                ResultKind::Other => return Err(no_result("?", self.top(), pos)),
             },
             // `~`: the value goes on to `arg` as it is; nil gives way to
             // the right side, which follows (VM26, D184).
@@ -482,11 +493,7 @@ impl Task<'_> {
                 ResultKind::Err => {
                     self.pop();
                 }
-                ResultKind::Nil => return Err(err("E0604", pos, vec![s("~!")])),
-                ResultKind::Other => {
-                    let tn = not_result(self.top());
-                    return Err(err("E0605", pos, vec![s("~!"), Arg::Str(tn)]));
-                }
+                ResultKind::Other => return Err(no_result("~!", self.top(), pos)),
             },
             Op::MatchOrFail => {
                 let v = self.pop();

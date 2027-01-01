@@ -200,7 +200,7 @@ impl<'a> Parser<'a> {
                 }
                 continue;
             }
-            let name = self.expect_desc(Kind::Name, "a parameter name")?;
+            let name = self.bind_name("a parameter name")?;
             if rest {
                 rest_name = Some(&name.text);
             }
@@ -347,7 +347,13 @@ impl<'a> Parser<'a> {
         while !self.at(Kind::RParen) {
             // The same parameters as `fn` (SP8): a name or a destructuring
             // pattern, not a literal (FE32).
-            let pat = self.destructure()?;
+            let rest = self.at(Kind::Ellipsis);
+            let pat = self.destructure().map_err(|mut e| {
+                if rest {
+                    e.help = Some(crate::habits::LAMBDA_REST.to_string());
+                }
+                e
+            })?;
             note_pattern(&mut seen, &pat)?;
             if pat.head == Head::Pbind
                 && let Lit::Str(name) = &pat.lit
@@ -363,8 +369,13 @@ impl<'a> Parser<'a> {
                 continue;
             }
             if !self.at(Kind::RParen) {
+                let typed = self.at(Kind::Colon);
                 let help = crate::habits::LAMBDA_DEFAULT;
-                return Err(self.list_end_at(open, Kind::RParen, help));
+                let mut e = self.list_end_at(open, Kind::RParen, help);
+                if typed {
+                    e.help = Some(crate::habits::LAMBDA_TYPE.to_string());
+                }
+                return Err(e);
             }
         }
         Ok(())

@@ -12,7 +12,10 @@ use std::cmp::Ordering;
 use fung_front::diag::Diag;
 
 use super::Value;
-use super::arith::overflow;
+/// E0503 for a time past its range, with what the range is (VA90).
+fn overflow() -> Diag {
+    super::arith::overflow().with_help("a time's date is within the years 0000 to 9999")
+}
 use crate::native::tz::{self, Zone};
 
 const NANOS_PER_SEC: i64 = 1_000_000_000;

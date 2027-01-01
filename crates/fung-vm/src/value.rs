@@ -51,7 +51,7 @@ pub fn key(s: &str) -> Rc<Text> {
 }
 pub use time::Time;
 pub(crate) use time::{Loc, MAX_UNIX, MIN_UNIX, civil_from_days, days_from_civil, offset_text};
-pub use types::{TypeSet, matches_type, sender_help};
+pub use types::{TypeSet, arg_help, matches_type};
 
 /// What a persistent collection can be asked of its items. Its nodes
 /// remember each answer (`pvec.rs`), so a look after a change costs the
@@ -664,6 +664,10 @@ pub struct Native {
     /// and the kinds it takes (`types::kinds`).
     pub checks: Vec<(usize, u32)>,
     pub body: NativeBody,
+    /// A check a built-in function written in fung makes of one of its
+    /// arguments (`_native.arg`'s, `nat::check`): its E0403 names a
+    /// parameter of that function, not one of its own (D200).
+    pub for_caller: bool,
 }
 
 impl Native {
@@ -682,10 +686,29 @@ impl Native {
         Native::leak_body(name, params, NativeBody::Step(step))
     }
 
+    /// [`Native::leak`] for a check of the caller's argument
+    /// (`for_caller`).
+    pub fn leak_check(
+        name: &'static str,
+        params: Vec<NativeParam>,
+        func: NativeFn,
+    ) -> &'static Native {
+        Native::leak_as(name, params, NativeBody::Plain(func), true)
+    }
+
     fn leak_body(
         name: &'static str,
         params: Vec<NativeParam>,
         body: NativeBody,
+    ) -> &'static Native {
+        Native::leak_as(name, params, body, false)
+    }
+
+    fn leak_as(
+        name: &'static str,
+        params: Vec<NativeParam>,
+        body: NativeBody,
+        for_caller: bool,
     ) -> &'static Native {
         let param_syms = params.iter().map(|p| sym::intern(p.name)).collect();
         let checks = params
@@ -699,6 +722,7 @@ impl Native {
             param_syms,
             checks,
             body,
+            for_caller,
         }))
     }
 
@@ -733,10 +757,17 @@ impl Native {
                 Arg::Str(type_name(v)),
             ],
         );
-        match types::sender_help(types, v) {
-            Some(h) => d.with_help(h),
+        let d = d.owned(self.owner(i));
+        match types::arg_help(types, v) {
+            Some(h) => d.with_help(&h),
             None => d,
         }
+    }
+
+    /// Whose parameter `i` is, for a call error that names it (D200): a
+    /// built-in function has no declaration to point at.
+    pub fn owner(&self, i: usize) -> fung_front::diag::Owner {
+        fung_front::diag::Owner::new(self.params[i].name, i + 1, self.name, crate::vm::no_pos())
     }
 
     /// The Rust function of a plain native, for tests that call one

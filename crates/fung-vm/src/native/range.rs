@@ -32,7 +32,11 @@ pub fn module() -> Rc<Module> {
                     vec![param("xs"), param("verb").of("str")],
                 ),
             ),
-            ("pad", native("pad", pad_fn, vec![param("pad").of("str")])),
+            // a check of the caller's argument, as `_arg`'s are
+            (
+                "pad",
+                nat::check("pad", pad_fn, vec![param("pad").of("str")]),
+            ),
             (
                 "slice",
                 native(

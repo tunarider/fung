@@ -87,7 +87,17 @@ impl Compiler<'_> {
     /// unassigned slots (JUMPIFSET sees the empty slot the VM leaves) and
     /// checks parameter types; the body's last value is checked against
     /// the return type when there is one.
+    ///
+    /// A `for`'s body is statements: nothing receives what it returns,
+    /// so each end is discarded where it stands and it returns nil.
     pub(super) fn function(&mut self, n: &Node) -> Result<usize, Diag> {
+        let for_body = matches!(&n.lit, Lit::Fn(info) if info.for_body);
+        self.function_as(n, for_body)
+    }
+
+    /// `function`, for one whose value no one receives when `discards`
+    /// (a `for`'s body, a `test` block; VM71).
+    pub(super) fn function_as(&mut self, n: &Node, discards: bool) -> Result<usize, Diag> {
         let Lit::Fn(info) = &n.lit else {
             return Err(super::internal(n.pos, "compiler: fn without FnInfo".into()));
         };
@@ -134,6 +144,7 @@ impl Compiler<'_> {
             ret_pos: n.kids.last().expect("fn has a body").pos,
             decls: &info.locals,
             named: vec![0; info.params.len()],
+            discards,
         };
         // The parameters have their slots and names from the start.
         for (d, (slot, name)) in info.locals.iter().enumerate() {
@@ -180,8 +191,17 @@ impl Compiler<'_> {
             cc.proto.emit(Op::ClearLocal, slot, n.pos);
         }
         let body = n.kids.last().expect("fn has a body");
-        cc.block(body, true)?;
-        cc.end_tail(body.pos);
+        if discards {
+            cc.stmts(body)?;
+            // A body that ended the frame (a `return`) is done.
+            if !cc.proto.ends_closed() {
+                cc.emit_const(crate::consts::Const::Nil, body.pos);
+                cc.emit_return(body.pos);
+            }
+        } else {
+            cc.block(body, true)?;
+            cc.end_tail(body.pos);
+        }
         cc.emit_stubs();
         cc.proto.thread_jumps();
         cc.proto.check_operands()?;

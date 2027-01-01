@@ -251,6 +251,64 @@ fn flatten_splices_one_level() {
     assert_eq!(code(&e), "E0403");
 }
 
+/// D193: `sum` takes numbers only. A duration among the elements is a
+/// wrong argument (E0403) whose help shows the fold from `0s`; an empty
+/// sum is the int 0 for every caller, and durations are added by `fold`
+/// from a start the caller writes.
+#[test]
+fn sum_takes_numbers_only() {
+    const OF: &str = "argument `xs` must be a list, range or receiver of numbers";
+    const FOLD: &str = "add durations from `0s`: `fold(xs, 0s, (a, d) => a + d)`";
+    const OTHER: &str = "`sum` adds numbers; join text with `join`, lists with `flatten`";
+    let errs = [
+        ("v = 1s\nprint(sum([v, 2s]))", "a list holding dur"),
+        ("v = 2s\nprint(sum([1, v]))", "a list holding dur"),
+        (
+            "(tx, rx) = channel(1)\nsend(tx, 5m)!\nprint(sum(rx))",
+            "a receiver holding dur",
+        ),
+        ("v = \"a\"\nprint(sum([1, v]))", "a list holding str"),
+    ];
+    for (src, held) in errs {
+        let o = exec(src, Opts::default());
+        let e = o
+            .error
+            .as_ref()
+            .unwrap_or_else(|| panic!("{src}: {}", o.err));
+        assert_eq!(
+            e.headline,
+            format!("error[E0403]: {OF}, got {held}"),
+            "{src}"
+        );
+    }
+    let helps = [
+        (Value::Dur(1), FOLD),
+        (st("a"), OTHER),
+        (list(vec![Value::Int(1)]), OTHER),
+    ];
+    for (x, help) in helps {
+        let shown = format(&x);
+        let Err(Stop::Error(d)) = call("sum", vec![list(vec![Value::Int(1), x])]) else {
+            panic!("sum([1, {shown}]) added");
+        };
+        assert_eq!(d.help.as_deref(), Some(help), "sum([1, {shown}])");
+    }
+    let cases = [
+        (
+            "print(sum([1, 2.5]), sum([]), sum(1..=4), sum(0..0))",
+            "3.5 0 10 0\n",
+        ),
+        (
+            "ds = [1s, 2s]\nprint(fold(ds, 0s, (a, d) => a + d), fold([], 0s, (a, d) => a + d))",
+            "3s 0s\n",
+        ),
+    ];
+    for (src, want) in cases {
+        let o = exec(src, Opts::default());
+        assert_eq!((o.code.as_str(), o.out.as_str()), ("", want), "{src}");
+    }
+}
+
 /// D180, D181: an element an argument refuses is a wrong argument
 /// (E0403), with one wording wherever a function asks something of its
 /// elements; and `from_bytes` reads what the other collection functions
@@ -261,7 +319,7 @@ fn an_element_an_argument_refuses_is_e0403() {
     let errs = [
         (
             "v = \"a\"\nprint(sum([1, v]))",
-            format!("{OF} numbers or durations, got a list holding str"),
+            format!("{OF} numbers, got a list holding str"),
         ),
         (
             "v = \"a\"\nprint(flatten([[1], v]))",
@@ -273,7 +331,7 @@ fn an_element_an_argument_refuses_is_e0403() {
         ),
         (
             "(tx, rx) = channel(1)\nsend(tx, nil)!\nprint(sum(rx))",
-            format!("{OF} numbers or durations, got a receiver holding nil"),
+            format!("{OF} numbers, got a receiver holding nil"),
         ),
         (
             "v = \"a\"\nprint(from_bytes([1, v]))",
@@ -373,27 +431,24 @@ fn conversions() {
             Err(e) => panic!("{name}({shown}): {e:?}"),
         }
     }
-    let errs: Vec<(&str, Value)> = vec![
-        ("int", st("x")),
-        ("int", st("42")),
-        ("float", st("2.5")),
-        ("int", Value::Bool(true)),
-        ("int", Value::Float(f64::INFINITY)),
-        ("float", st("abc")),
-        ("sym", Value::Int(1)),
+    // A value of the wrong type is the call's error (E0403, D196: the
+    // table says what `x` takes); a number no int holds is E0513.
+    let errs: Vec<(&str, Value, &str)> = vec![
+        ("int", st("x"), "E0403"),
+        ("int", st("42"), "E0403"),
+        ("float", st("2.5"), "E0403"),
+        ("int", Value::Bool(true), "E0403"),
+        ("float", Value::Nil, "E0403"),
+        ("sym", Value::Int(1), "E0403"),
+        ("int", Value::Float(f64::INFINITY), "E0513"),
+        ("int", Value::Float(f64::NAN), "E0513"),
+        ("int", Value::Float(9_223_372_036_854_775_808.0), "E0513"),
     ];
-    for (name, arg) in errs {
+    for (name, arg, want) in errs {
         let shown = format(&arg);
-        assert_eq!(code(&call(name, vec![arg])), "E0513", "{name}({shown})");
+        assert_eq!(code(&call(name, vec![arg])), want, "{name}({shown})");
     }
     assert_eq!(code(&call("parse_int", vec![Value::Int(1)])), "E0403");
-    // Text is read by `parse_int`/`parse_float`, not converted (D147).
-    for (name, help) in [("int", "parse_int(s)!"), ("float", "parse_float(s)!")] {
-        let Err(Stop::Error(d)) = call(name, vec![st("1")]) else {
-            panic!("{name}(\"1\") converted");
-        };
-        assert!(d.help.as_deref().is_some_and(|h| h.contains(help)), "{d:?}");
-    }
 }
 
 #[test]
@@ -818,7 +873,7 @@ fn trim_cuts_whole_characters_from_both_ends() {
 
 /// The prelude written in fung answers a range without spreading it out
 /// (VA4), checks its arguments as a native does with E0403 naming the
-/// argument (VA7), sums any values `+` adds (VA7), and a lone element of
+/// argument (VA7), sums numbers only (VA7, D82, D193), and a lone element of
 /// `min`/`max` must have an order too (VA15).
 #[test]
 fn prelude_in_fung_checks_like_a_native() {
@@ -836,10 +891,7 @@ fn prelude_in_fung_checks_like_a_native() {
             "print(zip(-9223372036854775807..9223372036854775807, [1]), zip(0..=9223372036854775807, 5..7))",
             "[(-9223372036854775807, 1)] [(0, 5), (1, 6)]\n",
         ),
-        (
-            "print(sum([1s, 2s]), sum([]), sum([1, 2.5]), sum(1..=4))",
-            "3s 0 3.5 10\n",
-        ),
+        ("print(sum([]), sum([1, 2.5]), sum(1..=4))", "0 3.5 10\n"),
         (
             "print(max([1]), min([\"a\"]), max([[1]]), min([2s]), pad_left(\"ab\", 4), pad_right(\"ab\", 4, \"xy\"))",
             "1 a [1] 2s   ab abxy\n",
@@ -868,7 +920,8 @@ fn prelude_in_fung_checks_like_a_native() {
         ("iterate(1, 2, 3)", "E0403", "`f`"),
         ("until(1, x => x + 1, 3)", "E0403", "`pred`"),
         ("sum(5)", "E0403", "`xs`"),
-        ("sum([1, 2s])", "E0501", "add"),
+        // D193: a duration is no number
+        ("sum([1, 2s])", "E0403", "holding dur"),
         ("max([nil])", "E0501", "nil"),
         ("min([{}])", "E0501", "map"),
         ("max([true])", "E0501", "bool"),

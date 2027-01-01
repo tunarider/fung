@@ -1,7 +1,10 @@
 //! Conversions. `int` and `float` convert between numbers, `str` and
 //! `sym` assert (a runtime error when the value has no such form); text
 //! is read by `parse_int`, `parse_float` and `parse_dur`, which return
-//! Ok/Err (D147).
+//! Ok/Err (D147). What each takes is in its table, like any built-in's
+//! (D196): a value of another type is the call's E0403, and E0513 is for
+//! a value of the right type that has no such form (`int(1e30)`,
+//! `sym("a b")`).
 
 use fung_front::diag::Arg;
 use fung_front::lexer::{Kind, Token, lex};
@@ -13,10 +16,10 @@ use crate::value::{Args, Value, intern};
 use crate::vm::{Stop, Task};
 
 pub(super) fn add(add: &mut impl FnMut(Value)) {
-    add(def("int", int_fn, vec![param("x")]));
-    add(def("float", float_fn, vec![param("x")]));
+    add(def("int", int_fn, vec![param("x").of("int | float")]));
+    add(def("float", float_fn, vec![param("x").of("int | float")]));
     add(def("str", str_fn, vec![param("x")]));
-    add(def("sym", sym_fn, vec![param("x")]));
+    add(def("sym", sym_fn, vec![param("x").of("str | sym")]));
     add(def("sym_name", sym_name_fn, vec![param("s").of("sym")]));
     add(def("parse_int", parse_int_fn, vec![param("s").of("str")]));
     add(def(
@@ -112,18 +115,6 @@ fn shown(x: &Value) -> String {
     crate::vm::shown_value(x)
 }
 
-/// E0513 for text given to `int`/`float`: they convert between numbers;
-/// text is read by `parse_*` (D147).
-fn text_is_read(v: &Value, to: &str) -> Stop {
-    let mut stop = cannot_convert(v, to);
-    if let Stop::Error(d) = &mut stop {
-        d.help = Some(format!(
-            "`{to}` converts between numbers; read a number from text with `parse_{to}(s)!`, or handle its Err"
-        ));
-    }
-    stop
-}
-
 /// The `parse_*` Err: the input in quotes, then the lexer's help.
 fn parse_failed(what: &str, s: &Value, help: Option<String>) -> Value {
     let mut m = format!("not {what}: {}", shown(s));
@@ -135,30 +126,28 @@ fn parse_failed(what: &str, s: &Value, help: Option<String>) -> Value {
 
 fn int_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
     match &a[0] {
-        Value::Int(n) => return Ok(Value::Int(*n)),
-        Value::Float(f) => {
-            // 2^63 itself is out of range; -2^63 is in.
+        Value::Int(n) => Ok(Value::Int(*n)),
+        // 2^63 itself is out of range; -2^63 is in.
+        Value::Float(f)
             if f.is_finite()
                 && *f < 9_223_372_036_854_775_808.0
-                && *f >= -9_223_372_036_854_775_808.0
-            {
-                return Ok(Value::Int(*f as i64));
-            }
+                && *f >= -9_223_372_036_854_775_808.0 =>
+        {
+            Ok(Value::Int(*f as i64))
         }
-        Value::Str(_) => return Err(text_is_read(&a[0], "int")),
-        _ => {}
+        v @ Value::Float(_) => Err(cannot_convert(v, "int")),
+        // the call checks the type first
+        v => Err(nat::wrong_arg("x", "int | float", v)),
     }
-    Err(cannot_convert(&a[0], "int"))
 }
 
 fn float_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
     match &a[0] {
-        Value::Int(n) => return Ok(Value::Float(*n as f64)),
-        Value::Float(f) => return Ok(Value::Float(*f)),
-        Value::Str(_) => return Err(text_is_read(&a[0], "float")),
-        _ => {}
+        Value::Int(n) => Ok(Value::Float(*n as f64)),
+        Value::Float(f) => Ok(Value::Float(*f)),
+        // the call checks the type first
+        v => Err(nat::wrong_arg("x", "int | float", v)),
     }
-    Err(cannot_convert(&a[0], "float"))
 }
 
 fn str_fn(_: &mut Task<'_>, mut a: Args) -> Result<Value, Stop> {
@@ -177,7 +166,9 @@ fn sym_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
             Ok(Value::Sym(intern(&nfc(s.as_str().expect("checked")))))
         }
         Value::Sym(x) => Ok(Value::Sym(*x)),
-        v => Err(cannot_convert(v, "sym")),
+        v @ Value::Str(_) => Err(cannot_convert(v, "sym")),
+        // the call checks the type first
+        v => Err(nat::wrong_arg("x", "str | sym", v)),
     }
 }
 

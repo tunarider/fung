@@ -12,7 +12,7 @@
 use super::call::Sig;
 use super::lit_str;
 use super::value::known_type;
-use crate::diag::{Arg, Diag, error};
+use crate::diag::{Arg, Diag, Owner, error};
 use crate::tree::{Head, Node, Param, TypeTerm};
 
 /// The type `lit`'s syntax shows, when the union `types` does not take
@@ -27,20 +27,66 @@ fn refused<'n>(types: &[String], lit: &'n Node) -> Option<&'n str> {
     (!types.iter().any(|a| takes(a))).then_some(t)
 }
 
+/// The help for text given to a parameter that takes a number or a
+/// duration and no text (D196): the function that reads one from text.
+/// `types` is the union as E0403 writes it, `got` the type given. It
+/// goes by the types alone, so it is the same for a built-in and for a
+/// function written in fung, when compiled and at the call.
+pub fn text_help(types: &str, got: &str) -> Option<String> {
+    if got != "str" {
+        return None;
+    }
+    let takes = |t: &str| types.split('|').any(|a| a.trim() == t);
+    let num = takes("num");
+    let mut readers = Vec::new();
+    if num || takes("int") {
+        readers.push("`parse_int(s)!`");
+    }
+    if num || takes("float") {
+        readers.push("`parse_float(s)!`");
+    }
+    let number = !readers.is_empty();
+    if takes("dur") {
+        readers.push("`parse_dur(s)!`");
+    }
+    let what = match (number, takes("dur")) {
+        (false, false) => return None,
+        (true, false) => "a number",
+        (false, true) => "a duration",
+        (true, true) => "a number or a duration",
+    };
+    Some(format!(
+        "read {what} from text with {}, or handle its Err",
+        readers.join(" or ")
+    ))
+}
+
 /// E0403 for the first literal `value` ends in that parameter `name` of
-/// type `types` refuses, where that literal is written.
-fn argument(name: &str, types: &[String], value: &Node) -> Option<Diag> {
+/// type `types` refuses, where that literal is written. `owner` says
+/// whose parameter it is (D200).
+fn argument(
+    name: &str,
+    types: &[String],
+    value: &Node,
+    owner: impl FnOnce() -> Owner,
+) -> Option<Diag> {
     let mut lits = Vec::new();
     ends(value, &mut lits);
     let (got, at) = lits
         .into_iter()
         .find_map(|l| refused(types, l).map(|got| (got, l.pos)))?;
+    let union = types.join(" | ");
+    let help = text_help(&union, got);
     let args = vec![
         Arg::Str(name.to_string()),
-        Arg::Str(types.join(" | ")),
+        Arg::Str(union),
         Arg::Str(got.to_string()),
     ];
-    Some(error("E0403", at, args))
+    let d = error("E0403", at, args).owned(owner());
+    Some(match help {
+        Some(h) => d.with_help(&h),
+        None => d,
+    })
 }
 
 fn names(types: &[TypeTerm]) -> Vec<String> {
@@ -48,9 +94,10 @@ fn names(types: &[TypeTerm]) -> Vec<String> {
 }
 
 /// A parameter's default (`fn f(a: int = "x")`), `p` with its types
-/// expanded.
-pub(super) fn default_error(p: &Param, default: &Node) -> Option<Diag> {
-    argument(&p.name, &names(p.types.as_ref()?), default)
+/// expanded: the `place`th parameter (from 1) of the function `of`.
+pub(super) fn default_error(of: &str, place: usize, p: &Param, default: &Node) -> Option<Diag> {
+    let owner = || Owner::new(&p.name, place, of, p.pos);
+    argument(&p.name, &names(p.types.as_ref()?), default, owner)
 }
 
 /// The first literal argument of a call that its parameter's annotation
@@ -59,6 +106,7 @@ pub(super) fn default_error(p: &Param, default: &Node) -> Option<Diag> {
 /// what a partial application wrote for the hidden name its call passes
 /// (SP109): that name is not the writer's, so nothing is followed (D164).
 pub(super) fn argument_error<'n>(
+    of: &str,
     sig: &Sig,
     args: &'n [Node],
     kept: &dyn Fn(&str) -> Option<&'n Node>,
@@ -99,7 +147,8 @@ pub(super) fn argument_error<'n>(
     sig.params[..fixed]
         .iter()
         .zip(bound)
-        .find_map(|(p, lit)| argument(&p.name, p.types.as_ref()?, lit?))
+        .enumerate()
+        .find_map(|(i, (p, lit))| argument(&p.name, p.types.as_ref()?, lit?, || sig.owner(of, i)))
 }
 
 /// E0404 for each literal the function returns that its return type
@@ -129,6 +178,11 @@ pub(super) fn ends<'n>(n: &'n Node, out: &mut Vec<&'n Node>) -> bool {
     if known_type(n).is_some() {
         out.push(n);
         return true;
+    }
+    // an expression that is itself an error ends nowhere: its own error
+    // is computed before anything reads its value (FE102)
+    if super::value::fails(n) {
+        return false;
     }
     match n.head {
         Head::Do => n.kids.last().is_some_and(|last| ends(last, out)),

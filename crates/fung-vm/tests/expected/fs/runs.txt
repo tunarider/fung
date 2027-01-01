@@ -165,6 +165,7 @@
 | 3 | print(fs.list(d, full: 1))
 |   |                        ^
 |   |
+|   note: `full` is a parameter of `list`
 -- exit: 2
 ==== program 8
 -- stdout

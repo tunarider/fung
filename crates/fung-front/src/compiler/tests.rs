@@ -1015,8 +1015,8 @@ fn branches_and_captures_let_go_where_they_start() {
          for x in rx: print(x) ;;\n  ;;\n  nil\n;;",
         "f",
     );
-    assert_eq!(got[4..7], ["MOVELOCAL 0", "JUMPIFFALSE 12", "CLEARLOCAL 2"]);
-    assert_eq!(got[12], "CLEARLOCAL 1");
+    assert_eq!(got[4..7], ["MOVELOCAL 0", "JUMPIFFALSE 13", "CLEARLOCAL 2"]);
+    assert_eq!(got[13], "CLEARLOCAL 1");
     // The capture is the last read of `tx`.
     let got = fn_ops(
         "fn f(s):\n  (tx, rx) = channel(1)\n  [spawn(s, () => send(tx, 1)), recv(rx)]\n;;",
@@ -1172,6 +1172,25 @@ fn the_dump_names_what_a_pattern_binds() {
     ] {
         assert!(b.contains(want), "{want}\n{b}");
     }
+}
+
+/// A value let go as an arm starts is what an earlier arm's pattern bound
+/// before its guard said no: the dump names it by those arms, not by
+/// the arm written last before it (VM73).
+#[test]
+fn the_dump_names_what_a_failed_guard_left() {
+    let src = "fn f(v):\n  r = match v:\n    (a, b) when a > b => a - b\n    [x, ...more] => x + len(more)\n    n => n\n  ;;\n  print(r)\n  r\n;;";
+    let b = bytecode(src);
+    assert!(b.contains("CLEARLOCAL   2    ; b\n"), "{b}");
+    assert!(!b.contains("CLEARLOCAL   2    ; more"), "{b}");
+    // the arm's own names are still its own
+    assert!(b.contains("MOVELOCAL    2    ; more\n"), "{b}");
+    // two guarded arms: either may have left its value
+    let src = "fn f(v):\n  r = match v:\n    (a, b) when a > b => a - b\n    [x, y] when x > y => x + y\n    (p, 1) => p\n    n => n\n  ;;\n  print(r)\n  r\n;;";
+    let b = bytecode(src);
+    assert_eq!(b.matches("CLEARLOCAL   2    ; b | y\n").count(), 2, "{b}");
+    // a name bound after the match is named as ever
+    assert!(b.contains("STORELOCAL   1    ; r\n"), "{b}");
 }
 
 /// A return type stands under the header as the parameters do.

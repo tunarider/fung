@@ -7,6 +7,8 @@
 //! read of an empty slot is a VM bug and panics, which the panic fence
 //! turns into E0801 (an internal error, not a crash of the process).
 
+#[cfg(test)]
+mod admit_tests;
 mod atom;
 #[cfg(test)]
 mod atom_tests;
@@ -115,8 +117,8 @@ pub(crate) use deadline::run_timeout;
 pub use link::{Code, RtProto};
 pub(crate) use link::{Prelude, link};
 pub(crate) use m4::{
-    ResultKind, discarded, discarded_err, may_hold_err, not_result, not_text, result_kind,
-    shown_value,
+    ResultKind, cut, discarded, discarded_err, may_hold_err, not_result, not_text, result_kind,
+    returned_err, shown_value,
 };
 pub(crate) use m6::TestCase;
 pub use matcher::RtPattern;
@@ -218,16 +220,9 @@ fn ordered(a: &Value, b: &Value) -> Result<Ordering, Diag> {
     value::compare(a, b).map_err(|d| unwrap_first(d, &[a, b]))
 }
 
-/// E0606 for an `Err` that a statement discarded, alone or in a list
-/// (02). Out of the run loop, like every rare error path there: inlined,
-/// such a path changes how the compiler lays out the whole loop and slows
-/// the instructions that never take it (P12: `fib` lost 11% to two of
-/// them).
-#[cold]
-#[inline(never)]
-fn discarded_stop(pos: Pos, v: &Value) -> Option<Stop> {
-    discarded_err(v).map(|d| at(d, pos))
-}
+/// The help of E0606 in a `test` block's own statements: the block has
+/// no caller, so `?` (and `return`) would hand the Err to no one (VM71).
+const TEST_BLOCK_HELP: &str = "handle it with `!` or `match`, or discard it on purpose: `_ = …`";
 
 /// An E0801 internal error without a position.
 pub(crate) fn internal(args: Vec<Arg>) -> Stop {
@@ -779,6 +774,28 @@ impl<'rt> Task<'rt> {
         self.fiber.frames[fi].current_pos().unwrap_or_else(no_pos)
     }
 
+    /// E0606 for an `Err` that a statement of frame `fi` discarded, alone
+    /// or in a list (02), at the instruction the frame is on. Out of the
+    /// run loop, like every rare error path there: inlined, such a path
+    /// changes how the compiler lays out the whole loop and slows the
+    /// instructions that never take it (P12: `fib` lost 11% to two of
+    /// them).
+    #[cold]
+    #[inline(never)]
+    fn discarded_stop(&self, fi: usize, v: &Value) -> Option<Stop> {
+        let mut d = discarded_err(v)?;
+        let proto = self.fiber.frames[fi].proto();
+        let in_test = self
+            .world
+            .tests
+            .iter()
+            .any(|t| matches!(&t.func, Value::Closure(c) if Rc::ptr_eq(&c.proto, proto)));
+        if in_test {
+            d = d.with_help(TEST_BLOCK_HELP);
+        }
+        Some(at(d, self.here(fi)))
+    }
+
     /// A binary operator. Two ints take the inline path (`int`, `None` on
     /// overflow); anything else, and overflow, goes to the value layer.
     #[inline(always)]
@@ -814,6 +831,13 @@ impl<'rt> Task<'rt> {
     /// CONCAT of the `n` parts on top of the stack (interpolation): one
     /// buffer of the parts' size, and text that is valid UTF-8 already is
     /// not looked at again (VA32, VA38).
+    ///
+    /// A first part that is a string is the text the others are added to,
+    /// as in `x + y`: one no other value holds grows in place, so
+    /// `"${acc}…"` in a loop copies `acc` only when its room runs out
+    /// (VA46; its last read handed it over). That is so whatever the
+    /// bytes of the parts are (D195): the others are put together, as
+    /// text when every one of them is, and added to it.
     #[inline(never)]
     fn concat(&mut self, fi: usize, n: usize) -> Result<(), Stop> {
         let pos = self.here(fi);
@@ -823,40 +847,33 @@ impl<'rt> Task<'rt> {
             Some(d) => Err(Stop::Error(Box::new(d.with_pos(pos)))),
             None => Ok(()),
         };
-        let size = parts
+        let headed = n > 1 && matches!(parts[0], Some(Value::Str(_)));
+        let rest = &parts[usize::from(headed)..];
+        let size = rest
             .iter()
             .map(|p| match p {
                 Some(Value::Str(s)) => s.byte_len(),
                 _ => 8,
             })
             .sum();
-        let utf8 = parts.iter().all(|p| match p {
+        let utf8 = rest.iter().all(|p| match p {
             Some(Value::Str(s)) => s.is_utf8(),
             _ => true,
         });
-        let r = if utf8 {
+        let mut parts = self
+            .fiber
+            .stack
+            .drain(start..)
+            .map(|p| p.expect("CONCAT of an unassigned slot"));
+        let head = match headed.then(|| parts.next()) {
+            Some(Some(Value::Str(t))) => Some(t),
+            _ => None,
+        };
+        let rest = if utf8 {
             let mut s = String::with_capacity(size);
             let mut ascii = true;
-            // A first part that is a string is the text the others are
-            // added to, as in `x + y`: one no other value holds grows in
-            // place, so `"${acc}…"` in a loop copies `acc` only when its
-            // room runs out (VA46; its last read handed it over).
-            let mut head: Option<Rc<value::Text>> = None;
-            for (i, part) in self
-                .fiber
-                .stack
-                .drain(start..)
-                .map(|p| p.expect("CONCAT of an unassigned slot"))
-                .enumerate()
-            {
+            for part in parts {
                 refuse(&part)?;
-                if i == 0
-                    && n > 1
-                    && let Value::Str(t) = part
-                {
-                    head = Some(t);
-                    continue;
-                }
                 match &part {
                     Value::Str(t) => {
                         ascii &= t.is_ascii();
@@ -875,24 +892,19 @@ impl<'rt> Task<'rt> {
                 }
             }
             value::check_chars(s.as_bytes()).map_err(|d| at(d, pos))?;
-            let rest = value::Text::ascii(s, ascii);
-            match head {
-                Some(h) => value::add_text(h, &rest).map_err(|d| at(d, pos))?,
-                None => Value::Str(Rc::new(rest)),
-            }
+            value::Text::ascii(s, ascii)
         } else {
             let mut s = Vec::with_capacity(size);
-            for part in self
-                .fiber
-                .stack
-                .drain(start..)
-                .map(|p| p.expect("CONCAT of an unassigned slot"))
-            {
+            for part in parts {
                 refuse(&part)?;
                 value::write_for_print(&part, &mut s).map_err(|d| at(d, pos))?;
             }
             value::check_chars(&s).map_err(|d| at(d, pos))?;
-            Value::bytes(s)
+            value::Text::new(s)
+        };
+        let r = match head {
+            Some(h) => value::add_text(h, &rest).map_err(|d| at(d, pos))?,
+            None => Value::Str(Rc::new(rest)),
         };
         self.push(r);
         Ok(())
@@ -975,7 +987,7 @@ impl<'rt> Task<'rt> {
                 Op::Pop => {
                     if let Some(Some(v)) = self.fiber.stack.pop()
                         && may_hold_err(&v)
-                        && let Some(stop) = discarded_stop(self.here(fi), &v)
+                        && let Some(stop) = self.discarded_stop(fi, &v)
                     {
                         return Err(stop);
                     }
@@ -1115,10 +1127,11 @@ impl<'rt> Task<'rt> {
                                 Arg::Str(value::type_name(v)),
                             ],
                         );
-                        let d = match value::sender_help(p.types[ti].text(), v) {
-                            Some(h) => d.with_help(h),
+                        let d = match value::arg_help(p.types[ti].text(), v) {
+                            Some(h) => d.with_help(&h),
                             None => d,
                         };
+                        let d = d.owned(call::fung_owner(p, slot));
                         return Err(Stop::Error(Box::new(d)));
                     }
                 }

@@ -10,7 +10,7 @@ lede: <code>Ok</code>·<code>Err</code>, <code>!</code>·<code>?</code>·<code>~
   <tbody>
     <tr><td><code>Ok(v)</code></td><td><code>v</code></td><td><code>v</code></td><td><code>v</code></td><td>그 값 그대로</td></tr>
     <tr><td><code>Err(e)</code></td><td>프로그램 중단(종료 코드 1)</td><td>현재 함수에서 <code>Err(e)</code>를 반환</td><td><code>b</code></td><td>그 값 그대로</td></tr>
-    <tr><td><code>nil</code></td><td>런타임 에러(E0604)</td><td>런타임 에러(E0604)</td><td>런타임 에러(E0604)</td><td><code>b</code></td></tr>
+    <tr><td><code>nil</code></td><td>런타임 에러(E0605)</td><td>런타임 에러(E0605)</td><td>런타임 에러(E0605)</td><td><code>b</code></td></tr>
     <tr><td>그 외</td><td>런타임 에러(E0605)</td><td>런타임 에러(E0605)</td><td>런타임 에러(E0605)</td><td>그 값 그대로</td></tr>
   </tbody>
 </table>
@@ -40,7 +40,7 @@ match await(t):
 ;;
 ```
 
-<p><strong>버려지는 <code>Err</code>는 에러다.</strong> 값을 쓰지 않는 자리(문장으로 쓴 호출, 그런 자리의 <code>if</code>·<code>match</code> 가지, <code>for</code> 문장의 본문, 파일의 마지막 식, <code>each</code>의 <code>f</code>, <code>with</code>의 <code>release</code>, <code>supervise</code>의 <code>on_fail</code>, <code>test</code> 블록이 돌려준 값)에서 <code>Err</code>가 나오면 E0606 <code>discarded Err</code>로 멈춘다. 버려지는 값이 리스트·맵·튜플·태그면 그 안을 깊이와 상관없이 보고(<code>[[Err(e)]]</code>, <code>{a: Err(e)}</code>, <code>Ok(Err(e))</code>도), 처음 나온 <code>Err</code>를 어디 있는지와 함께 알린다. 그래서 실패가 사라지지 않는다: <code>for</code> 본문에서 난 <code>Err</code>는 그 자리에서, <code>map(…)</code>을 문장으로 쓰면 버려지는 리스트 안에서 잡힌다. <code>set -e</code>를 늘 켜 둔 셸과 같다. 실패해도 상관없으면 <code>_ = 식</code>으로 일부러 버린다. 함수의 마지막 식은 반환값이라 버려지지 않고, REPL은 입력의 마지막 값을 출력한다.</p>
+<p><strong>버려지는 <code>Err</code>는 에러다.</strong> 값을 쓰지 않는 자리(문장으로 쓴 호출, 그런 자리의 <code>if</code>·<code>match</code> 가지, <code>for</code> 문장의 본문, 파일의 마지막 식, <code>each</code>의 <code>f</code>, <code>with</code>의 <code>release</code>, <code>supervise</code>의 <code>on_fail</code>, <code>test</code> 블록의 문장과 그 블록에서 <code>?</code>·<code>return</code>으로 내보낸 값)에서 <code>Err</code>가 나오면 E0606 <code>discarded Err</code>로 멈춘다. 에러는 그 <code>Err</code>를 낸 식을 가리킨다: 블록의 가운데 문장이든 <code>if</code>·<code>match</code>·<code>for</code> 본문의 끝이든 같고, 넘긴 함수가 돌려준 <code>Err</code>는 그 호출을 가리킨다. 버려지는 값이 리스트·맵·튜플·태그면 그 안을 깊이와 상관없이 보고(<code>[[Err(e)]]</code>, <code>{a: Err(e)}</code>, <code>Ok(Err(e))</code>도), 처음 나온 <code>Err</code>를 어디 있는지와 함께 알린다. 그래서 실패가 사라지지 않는다: <code>for</code> 본문에서 난 <code>Err</code>는 그 자리에서, <code>map(…)</code>을 문장으로 쓰면 버려지는 리스트 안에서 잡힌다. <code>set -e</code>를 늘 켜 둔 셸과 같다. 실패해도 상관없으면 <code>_ = 식</code>으로 일부러 버린다. 함수의 마지막 식은 반환값이라 버려지지 않고, REPL은 입력의 마지막 값을 출력한다.</p>
 
 ```fung frag
 fs.write(p, text)          # 실패하면 E0606
@@ -82,16 +82,16 @@ fn check_all():
 check_all()
 ```
 
-`?`도 `nil`을 받지 않는다. `nil`을 돌려주는 함수에 붙인 `?`는 E0604다.
+`?`도 `nil`을 받지 않는다. `nil`은 결과값이 아니라서, `nil`을 돌려주는 함수에 붙인 `?`는 E0605다. 도움말이 `nil`의 연산자 `~`를 알려 준다.
 
-```fung run exit=1 error=E0604
+```fung run exit=1 error=E0605
 fn home() = env("FUNG_NO_SUCH_VARIABLE")?
 print(home())
 ```
 
 `~!`도 결과값만 받는다. `nil`의 기본값은 `~`다.
 
-```fung run exit=1 error=E0604
+```fung run exit=1 error=E0605
 home = env("FUNG_NO_SUCH_VARIABLE")
 print(home ~ "/root")
 print(home ~! "/root")

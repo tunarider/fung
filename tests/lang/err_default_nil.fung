@@ -1,4 +1,4 @@
 # `~!` takes a result (D184): nil is none, and its default is `~`.
 home = env("FUNG_NO_SUCH_VARIABLE")
 print(home ~! "/root")
-# expect-error: E0604
+# expect-error: E0605

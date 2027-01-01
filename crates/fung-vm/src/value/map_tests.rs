@@ -756,6 +756,20 @@ fn index_cases() {
     assert_eq!(code_of(index::index(&lv, &Value::Int(80))), "E0507");
 }
 
+/// A key in a message is cut like any value in one (VA90): a key of
+/// 100,000 bytes does not make an error of 100,000 bytes.
+#[test]
+fn a_long_key_is_cut_in_the_message() {
+    let m = mapv(map_of(&[("name", s("x"))]));
+    let e = index::index(&m, &s(&"k".repeat(100_000))).unwrap_err();
+    assert_eq!(e.code, "E0508");
+    let text = msg(&e);
+    assert_eq!(text, format!("key `{}…` not found", "k".repeat(200)));
+    // a short one is whole
+    let e = index::index(&m, &s(&"k".repeat(200))).unwrap_err();
+    assert_eq!(msg(&e), format!("key `{}` not found", "k".repeat(200)));
+}
+
 // `x.name` is an index by a string key.
 #[test]
 fn field_cases() {

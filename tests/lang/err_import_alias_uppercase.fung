@@ -1,0 +1,4 @@
+# An uppercase name binds nowhere: a module's name too.
+import json as J
+# expect-error: E0225
+print(J.stringify(1))

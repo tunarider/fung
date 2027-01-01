@@ -14,7 +14,7 @@ use std::sync::OnceLock;
 
 use fung_front::diag::Arg;
 
-use super::nat::{self, native, param};
+use super::nat::{self, check as native, param};
 use crate::value::{Args, Module, Native, Value, type_name};
 use crate::vm::{ResultKind, Stop, Task};
 
@@ -121,14 +121,13 @@ fn dur_fn(_: &mut Task<'_>, a: Args) -> Result<Value, Stop> {
 }
 
 /// `result(name, v)`: `v` when it is a result (`conc.retry`'s `f` gives
-/// one, D65); otherwise E0604 for `nil` and E0605 for another value,
+/// one, D65); otherwise E0605,
 /// naming the function, as `try_map` judges `f`'s values.
 fn result_fn(_: &mut Task<'_>, mut a: Args) -> Result<Value, Stop> {
     let v = a.pop().expect("v");
     let name = nat::need_str("name", &a[0])?;
     match crate::vm::result_kind(&v) {
         ResultKind::Ok(_) | ResultKind::Err => Ok(v),
-        ResultKind::Nil => Err(nat::fail("E0604", vec![nat::s(name)])),
         ResultKind::Other => Err(nat::fail(
             "E0605",
             vec![nat::s(name), Arg::Str(crate::vm::not_result(&v))],

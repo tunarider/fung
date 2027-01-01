@@ -1027,6 +1027,7 @@
 | 2 | http.get("::bad", headers: {a: 1})
 |   |         ^
 |   |
+|   note: `headers` is a parameter of `get`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1

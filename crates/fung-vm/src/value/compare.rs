@@ -98,7 +98,7 @@ fn check_fns(a: &Value, b: &Value) -> Result<(), Diag> {
     };
     if first.holds_fn() && second.holds_fn() {
         let help = if is_fn(a) && is_fn(b) {
-            "functions have no equality; compare a name or a value that stands for each"
+            fung_front::resolve::FN_SAMENESS_HELP
         } else {
             "both values hold a function, and functions have no equality; compare the parts that are not functions"
         };

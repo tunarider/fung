@@ -65,6 +65,7 @@
 | 2 | print(regex.is_match(1, "x"))
 |   |                      ^
 |   |
+|   note: `s` is a parameter of `is_match`
 -- exit: 2
 ==== "import regex\nprint(regex.find(\"x\", nil))"
 -- stdout
@@ -75,6 +76,7 @@
 | 2 | print(regex.find("x", nil))
 |   |                       ^
 |   |
+|   note: `pattern` is a parameter of `find`
 -- exit: 2
 ==== "import regex\nprint(regex.find_all([\"x\"], \"x\"))"
 -- stdout
@@ -85,6 +87,7 @@
 | 2 | print(regex.find_all(["x"], "x"))
 |   |                      ^
 |   |
+|   note: `s` is a parameter of `find_all`
 -- exit: 2
 ==== "import regex\nprint(regex.split(\"x\", 1.5))"
 -- stdout
@@ -95,6 +98,7 @@
 | 2 | print(regex.split("x", 1.5))
 |   |                        ^
 |   |
+|   note: `pattern` is a parameter of `split`
 -- exit: 2
 ==== "import regex\nprint(regex.replace(1, \"(\", 2))"
 -- stdout
@@ -105,6 +109,7 @@
 | 2 | print(regex.replace(1, "(", 2))
 |   |                     ^
 |   |
+|   note: `s` is a parameter of `replace`
 -- exit: 2
 ==== "import regex\nprint(regex.replace(\"x\", \"(\", 2))"
 -- stdout
@@ -115,6 +120,7 @@
 | 2 | print(regex.replace("x", "(", 2))
 |   |                               ^
 |   |
+|   note: `repl` is a parameter of `replace`
 -- exit: 2
 ==== "import regex\nprint(regex.replace(\"x\", \"x\", 2))"
 -- stdout
@@ -125,6 +131,7 @@
 | 2 | print(regex.replace("x", "x", 2))
 |   |                               ^
 |   |
+|   note: `repl` is a parameter of `replace`
 -- exit: 2
 ==== "import regex\nprint(regex.replace(\"x\", \"x\", 'sym))"
 -- stdout
@@ -135,6 +142,7 @@
 | 2 | print(regex.replace("x", "x", 'sym))
 |   |                               ^
 |   |
+|   note: `repl` is a parameter of `replace`
 -- exit: 2
 ==== "import regex\nprint(regex.find(\"x\"))"
 -- stdout
@@ -145,6 +153,7 @@
 | 2 | print(regex.find("x"))
 |   |                 ^
 |   |
+|   note: `pattern` is a parameter of `find`
 -- exit: 2
 ==== "import regex\nprint(regex.split(\"x\", \"y\", \"z\"))"
 -- stdout

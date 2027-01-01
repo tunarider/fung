@@ -513,6 +513,20 @@ fn interpolation_past_the_string_limit_is_an_error() {
     assert_eq!((o.code.as_str(), o.out.as_str()), ("", "60000000\n"));
 }
 
+/// D195: the first part of an interpolation is the text the others are
+/// added to, whatever the bytes of the parts are; the text is the one
+/// `+` makes.
+#[test]
+fn interpolation_puts_any_bytes_after_its_first_part() {
+    let src = "a = \"caf\"\nb = \"\\xe9\"\ns = \"${a}${b}!${1}\"\n\
+               print(s == a + b + \"!1\", byte_len(s), len(s), is_utf8(s))\n\
+               h = \"\\xed\\x95\"\nt = \"${h}\\x9c${2}\"\nprint(t, is_utf8(t), len(t))\n\
+               print(\"${b}${a}\" == b + a, \"${b}\" == b)";
+    let o = exec(src, Opts::default());
+    assert_eq!(o.code, "");
+    assert_eq!(o.out, "true 6 6 false\n\u{d55c}2 true 2\ntrue true\n");
+}
+
 #[test]
 fn block_value_and_statement_value() {
     let o = exec("_x = 1", Opts::default());
@@ -1517,6 +1531,368 @@ fn runtime_wording_of_the_third_review() {
     }
 }
 
+/// D196: `int`, `float` and `sym` write their parameter's type in the
+/// table like every other built-in, so a value of another type is E0403,
+/// found when compiled for a literal; E0513 is what a value of the right
+/// type that has no such form gets. Text given where a number or a
+/// duration is taken gets the function that reads it as help, whatever
+/// function is called: a built-in or one written in fung.
+#[test]
+fn text_where_a_number_is_taken_is_e0403_and_names_the_function_that_reads_it() {
+    let first = |src: &str| {
+        let (out, err, exit) = run_src(&format!("fn id(v) = v\n{src}"));
+        let help = err
+            .lines()
+            .find_map(|l| l.trim_start().strip_prefix("help: "))
+            .unwrap_or("")
+            .to_string();
+        let head = err.lines().next().unwrap_or("").to_string();
+        (head, help, out.contains("ran"), exit)
+    };
+    let number =
+        "read a number from text with `parse_int(s)!` or `parse_float(s)!`, or handle its Err";
+    let int = "read a number from text with `parse_int(s)!`, or handle its Err";
+    let dur = "read a duration from text with `parse_dur(s)!`, or handle its Err";
+    // the call with the value written, and with it behind a call
+    for (call, hidden, head, help) in [
+        (
+            "int(\"8080\")",
+            "int(id(\"8080\"))",
+            "error[E0403]: argument `x` must be int | float, got str",
+            number,
+        ),
+        (
+            "float(\"2.5\")",
+            "float(id(\"2.5\"))",
+            "error[E0403]: argument `x` must be int | float, got str",
+            number,
+        ),
+        (
+            "int(nil)",
+            "int(id(nil))",
+            "error[E0403]: argument `x` must be int | float, got nil",
+            "",
+        ),
+        (
+            "sym(1)",
+            "sym(id(1))",
+            "error[E0403]: argument `x` must be str | sym, got int",
+            "",
+        ),
+        (
+            "repeat(\"a\", \"3\")",
+            "repeat(\"a\", id(\"3\"))",
+            "error[E0403]: argument `n` must be int, got str",
+            int,
+        ),
+        (
+            "sleep(\"5s\")",
+            "sleep(id(\"5s\"))",
+            "error[E0403]: argument `d` must be dur, got str",
+            dur,
+        ),
+        (
+            "timeout(() => 1, \"5s\")",
+            "timeout(() => 1, id(\"5s\"))",
+            "error[E0403]: argument `d` must be dur, got str",
+            dur,
+        ),
+        (
+            "area(\"3\")",
+            "area(id(\"3\"))",
+            "error[E0403]: argument `r` must be num, got str",
+            number,
+        ),
+        (
+            "wait(\"3\")",
+            "wait(id(\"3\"))",
+            "error[E0403]: argument `d` must be dur | nil, got str",
+            dur,
+        ),
+        // only text is read
+        (
+            "area(nil)",
+            "area(id(nil))",
+            "error[E0403]: argument `r` must be num, got nil",
+            "",
+        ),
+    ] {
+        let fns = "fn area(r: num) = r * r\nfn wait(d: dur | nil) = d\n";
+        // the literal, in a function never called
+        let (h, hp, ran, exit) = first(&format!(
+            "{fns}print(\"ran\")\nfn never() = {call}\nprint(never)"
+        ));
+        assert_eq!(
+            (h.as_str(), hp.as_str(), ran, exit),
+            (head, help, false, 2),
+            "{call}"
+        );
+        // the value, at the call
+        let (h, hp, ran, exit) = first(&format!("{fns}print(\"ran\")\n_ = {hidden}"));
+        assert_eq!(
+            (h.as_str(), hp.as_str(), ran, exit),
+            (head, help, true, 1),
+            "{hidden}"
+        );
+    }
+    // a value of the right type that has no such form
+    for (call, head) in [
+        ("int(1e30)", "error[E0513]: cannot convert 1e30 to int"),
+        (
+            "sym(\"a b\")",
+            "error[E0513]: cannot convert \"a b\" to sym",
+        ),
+    ] {
+        let (h, hp, ran, exit) = first(&format!("print(\"ran\")\n_ = {call}"));
+        assert_eq!(
+            (h.as_str(), hp.as_str(), ran, exit),
+            (head, "", true, 1),
+            "{call}"
+        );
+    }
+    // and the conversions themselves are as they were
+    let (out, _, _) = run_src(
+        "print(int(3.9), int(-3.9), float(2), sym(\"ok\"), sym('ok), sym(Red), sym(\"Red\"))",
+    );
+    assert_eq!(out, "3 -3 2.0 'ok 'ok Red Red\n");
+}
+
+/// D200: a call error that names a parameter (E0403, E0405, E0407) says
+/// whose parameter it is in a note, and where it is declared when the
+/// function is the program's: for a function written in fung or a
+/// built-in, called by its name or as a callback, found when compiled or
+/// at the call. The error stands at the call, and the call may be
+/// another function's (`map(rows, first)`: both have an `xs`).
+#[test]
+fn a_call_error_that_names_a_parameter_says_whose_it_is() {
+    const FNS: &str = "fn id(v) = v\n\
+        fn area(r: num) = r * r\n\
+        fn two(a, b) = a + b\n\
+        fn opt(a, b = 1) = a + b\n\
+        fn pair((a, b), c) = a + b + c\n\
+        fn late(n: int = id(\"\")) = n\n";
+    let report = |src: &str| {
+        let (out, err, exit) = run_src(&format!("{FNS}print(\"ran\")\n{src}"));
+        let notes: Vec<&str> = err
+            .lines()
+            .filter_map(|l| l.trim_start().strip_prefix("note: "))
+            .collect();
+        let head = err.lines().next().unwrap_or("").to_string();
+        (head, notes.join("; "), out.contains("ran"), exit)
+    };
+    // (the call, whether it is found when compiled, the error, the note)
+    for (src, compiled, head, note) in [
+        // E0403: a type, of a function written in fung
+        (
+            "print(area(\"3\"))",
+            true,
+            "error[E0403]: argument `r` must be num, got str",
+            "`r` is a parameter of `area`, declared at -e:2",
+        ),
+        (
+            "print(area(id(\"3\")))",
+            false,
+            "error[E0403]: argument `r` must be num, got str",
+            "`r` is a parameter of `area`, declared at -e:2",
+        ),
+        (
+            "print(map([1, \"3\"], area))",
+            false,
+            "error[E0403]: argument `r` must be num, got str",
+            "`r` is a parameter of `area`, declared at -e:2",
+        ),
+        // of a built-in: by its name, and as a callback of a function
+        // that has a parameter of the same name
+        (
+            "print(first(3))",
+            true,
+            "error[E0403]: argument `xs` must be list | range | receiver, got int",
+            "`xs` is a parameter of `first`",
+        ),
+        (
+            "print(first(id(3)))",
+            false,
+            "error[E0403]: argument `xs` must be list | range | receiver, got int",
+            "`xs` is a parameter of `first`",
+        ),
+        (
+            "print(map([[1, 2], 3], first))",
+            false,
+            "error[E0403]: argument `xs` must be list | range | receiver, got int",
+            "`xs` is a parameter of `first`",
+        ),
+        // of a built-in written in fung
+        (
+            "print(iterate(1, 2, 3))",
+            true,
+            "error[E0403]: argument `f` must be fn, got int",
+            "`f` is a parameter of `iterate`",
+        ),
+        (
+            "print(iterate(1, id(2), 3))",
+            false,
+            "error[E0403]: argument `f` must be fn, got int",
+            "`f` is a parameter of `iterate`",
+        ),
+        // E0403: a value the function does not take, found in its body
+        (
+            "print(split(\"a\", id(\"\")))",
+            false,
+            "error[E0403]: argument `sep` must be a non-empty str, got \"\"",
+            "`sep` is a parameter of `split`",
+        ),
+        (
+            "print(map([[65], [300]], from_bytes))",
+            false,
+            "error[E0403]: argument `xs` must be a list, range or receiver of bytes (ints from 0 to 255), got a list holding 300",
+            "`xs` is a parameter of `from_bytes`",
+        ),
+        // by the check a built-in written in fung asks for
+        (
+            "print(iterate(1, x => x, id(0 - 1)))",
+            false,
+            "error[E0403]: argument `n` must be a non-negative int, got -1",
+            "`n` is a parameter of `iterate`",
+        ),
+        // E0403: a default that is not of the parameter's type
+        (
+            "print(late())",
+            false,
+            "error[E0403]: argument `n` must be int, got str",
+            "`n` is a parameter of `late`, declared at -e:6",
+        ),
+        // E0403: a check a built-in function written in fung makes names
+        // that function's parameter, whichever helper the check is in
+        (
+            "print(pad_left(\"a\", 3, id(\"\")))",
+            false,
+            "error[E0403]: argument `pad` must be a non-empty str, got \"\"",
+            "`pad` is a parameter of `pad_left`",
+        ),
+        // E0407
+        (
+            "print(two(1))",
+            true,
+            "error[E0407]: missing argument `b`",
+            "`b` is a parameter of `two`, declared at -e:3",
+        ),
+        (
+            "print(id(two)(1))",
+            false,
+            "error[E0407]: missing argument `b`",
+            "`b` is a parameter of `two`, declared at -e:3",
+        ),
+        (
+            "print(map([1], two))",
+            false,
+            "error[E0407]: missing argument `b`",
+            "`b` is a parameter of `two`, declared at -e:3",
+        ),
+        (
+            "print(pad_left(\"a\"))",
+            true,
+            "error[E0407]: missing argument `n`",
+            "`n` is a parameter of `pad_left`",
+        ),
+        (
+            "print(map([\"a\"], pad_left))",
+            false,
+            "error[E0407]: missing argument `n`",
+            "`n` is a parameter of `pad_left`",
+        ),
+        // a parameter written as a pattern has no name: its place, as
+        // the error says it
+        (
+            "print(pair())",
+            true,
+            "error[E0407]: missing argument 1",
+            "parameter 1 of `pair`, declared at -e:5",
+        ),
+        (
+            "print(id(pair)())",
+            false,
+            "error[E0407]: missing argument 1",
+            "parameter 1 of `pair`, declared at -e:5",
+        ),
+        // nor has the `_` of a partial application
+        (
+            "print(id(two(_, 1))())",
+            false,
+            "error[E0407]: missing argument 1",
+            "parameter 1 of the function, declared at -e:8",
+        ),
+        // a function without a name
+        (
+            "print(id(x => x)())",
+            false,
+            "error[E0407]: missing argument `x`",
+            "`x` is a parameter of the function, declared at -e:8",
+        ),
+        // E0405
+        (
+            "print(opt(1, a: 2))",
+            true,
+            "error[E0405]: argument `a` given twice",
+            "`a` is a parameter of `opt`, declared at -e:4",
+        ),
+        (
+            "print(id(opt)(1, a: 2))",
+            false,
+            "error[E0405]: argument `a` given twice",
+            "`a` is a parameter of `opt`, declared at -e:4",
+        ),
+        (
+            "print(pad_left(\"a\", 3, s: \"b\"))",
+            true,
+            "error[E0405]: argument `s` given twice",
+            "`s` is a parameter of `pad_left`",
+        ),
+        (
+            "print(id(pad_left)(\"a\", 3, s: \"b\"))",
+            false,
+            "error[E0405]: argument `s` given twice",
+            "`s` is a parameter of `pad_left`",
+        ),
+        // E0602 has the note it had (D190)
+        (
+            "print(id(pair)([1, 2], 3))",
+            false,
+            "error[E0602]: value [1, 2] does not match the pattern",
+            "the pattern is parameter 1 of `pair`, declared at -e:5",
+        ),
+        // E0402 and E0406 name the function in their message: no note
+        (
+            "print(two(1, 2, 3))",
+            true,
+            "error[E0402]: two takes 2 argument(s), got 3",
+            "",
+        ),
+        (
+            "print(id(two)(1, 2, 3))",
+            false,
+            "error[E0402]: two takes 2 argument(s), got 3",
+            "",
+        ),
+        (
+            "print(id(first)([1], zz: 1))",
+            false,
+            "error[E0406]: first has no argument named `zz`",
+            "",
+        ),
+    ] {
+        let (h, n, ran, exit) = report(src);
+        let want = match compiled {
+            true => (false, 2),
+            false => (true, 1),
+        };
+        assert_eq!(
+            (h.as_str(), n.as_str(), (ran, exit)),
+            (head, note, want),
+            "{src}"
+        );
+    }
+}
+
 /// A function that captures nothing is made once per module and reused
 /// (VM20, D62: a program cannot tell); one that captures is made anew.
 #[test]
@@ -2081,7 +2457,10 @@ fn a_type_error_of_literals_is_the_runs_error_found_early() {
         "(1, 2)", "(1..3)", "(x => x)", "Ok(1)", "Red(1)",
     ];
     // {a} and {b} are operands; one-operand shapes use {a} only.
-    const TWO: [&str; 6] = [
+    const TWO: [&str; 8] = [
+        // two functions have no sameness (D116), whatever they are (FE99)
+        "print({a} == {b})",
+        "print({a} != {b})",
         "print({a}..{b})",
         "print({a} in {b})",
         "print({a} not in {b})",
@@ -2103,7 +2482,7 @@ fn a_type_error_of_literals_is_the_runs_error_found_early() {
     // The codes whose errors the types settle (the values settle E0507,
     // E0508, E0403 for an empty needle, E0522, E0606 …).
     const SETTLED: [&str; 8] = [
-        "E0501", "E0505", "E0506", "E0509", "E0511", "E0512", "E0514", "E0604",
+        "E0501", "E0505", "E0506", "E0509", "E0511", "E0512", "E0514", "E0605",
     ];
     let head = "fn id(v) = v\nprint(\"ran\")\n";
     // (compile-time?, code, message line, help line)
@@ -2137,7 +2516,7 @@ fn a_type_error_of_literals_is_the_runs_error_found_early() {
             );
         } else {
             assert_eq!((&code, &msg), (&rcode, &rmsg), "{direct}");
-            let settled = SETTLED.contains(&rcode.as_str()) || rcode == "E0605";
+            let settled = SETTLED.contains(&rcode.as_str());
             assert!(
                 !settled,
                 "{direct}: the types settle {rcode}, yet the run found it"
@@ -2156,7 +2535,7 @@ fn a_type_error_of_literals_is_the_runs_error_found_early() {
             check(shape, a, "");
         }
     }
-    assert_eq!(cases, 6 * 16 * 16 + 9 * 16);
+    assert_eq!(cases, 8 * 16 * 16 + 9 * 16);
 }
 
 /// A spread that cannot be spread is the error before the callee that
@@ -2336,4 +2715,125 @@ fn a_builtins_parameter_types_are_checked_as_a_fung_functions_are() {
         }
     }
     assert!(params > 40, "{params} typed parameters of modules");
+}
+
+/// VM71: a discarded Err is reported at the expression that made it,
+/// wherever the statement stands: in the middle of a block or at its
+/// end, at the top or under an `if`, a `match` or a `for`. The value of
+/// a block statement is the value its taken branch ends in, so that end
+/// is the discarded place. What a function given to `each` returns is
+/// discarded by the call, which a note says.
+#[test]
+fn a_discarded_err_points_at_the_expression_that_made_it() {
+    const HEAD: &str = "fn save(p):\n  print(\"saving\", p)\n  p == \"b\" then Err(\"disk full\") else Ok(p)\n;;\npaths = [\"a\", \"b\"]\n";
+    const CALLBACK: &str = "note: the function passed to this call returned it";
+    // (program after the head, line:col of the report, lines of the call path)
+    // This harness keeps the program's last value, so no case ends in the
+    // statement it is about; `tests/lang/err_discarded_*` end in theirs.
+    let cases = [
+        // a `for` body: in the middle, at the end, under an `if` at the end
+        (
+            "for p in paths:\n  save(p)\n  print(\"saved\", p)\n;;",
+            "7:3",
+            2,
+        ),
+        (
+            "for p in paths:\n  print(\"next\")\n  save(p)\n;;",
+            "8:3",
+            2,
+        ),
+        (
+            "for p in paths:\n  if p == \"b\":\n    save(p)\n  ;;\n;;",
+            "8:5",
+            2,
+        ),
+        ("for p in paths: save(p) ;;\nprint(\"after\")", "6:17", 2),
+        // an `if` without `else`, in the middle and as the last statement
+        (
+            "if len(paths) > 0:\n  print(\"go\")\n  save(\"b\")\n;;\nprint(\"after\")",
+            "8:3",
+            1,
+        ),
+        (
+            "if len(paths) > 0:\n  print(\"go\")\n  save(\"b\")\n;;\nnil",
+            "8:3",
+            1,
+        ),
+        // either branch of an `if` with `else`
+        (
+            "if len(paths) > 9:\n  print(\"go\")\nelse:\n  print(\"no\")\n  save(\"b\")\n;;\nprint(\"after\")",
+            "10:3",
+            1,
+        ),
+        (
+            "if len(paths) > 0:\n  save(\"b\")\nelse:\n  print(\"no\")\n;;\nprint(\"after\")",
+            "7:3",
+            1,
+        ),
+        // a `match` arm, with and without an arm that always matches
+        (
+            "match len(paths):\n  1 => print(\"one\")\n  2 =>\n    print(\"two\")\n    save(\"b\")\n;;\nprint(\"after\")",
+            "10:5",
+            1,
+        ),
+        (
+            "match len(paths):\n  1 => print(\"one\")\n  _ => save(\"b\")\n;;\nprint(\"after\")",
+            "8:8",
+            1,
+        ),
+        // `then … else` as a statement
+        (
+            "len(paths) > 9 then save(\"a\") else save(\"b\")\nprint(\"after\")",
+            "6:36",
+            1,
+        ),
+        // choices inside choices
+        (
+            "if len(paths) > 0:\n  match len(paths):\n    2 => save(\"b\")\n    _ => print(\"other\")\n  ;;\n;;\nprint(\"after\")",
+            "8:10",
+            1,
+        ),
+        // inside a function, whose own end is not discarded
+        (
+            "fn run():\n  if len(paths) > 0:\n    save(\"b\")\n  ;;\n  nil\n;;\nrun()",
+            "8:5",
+            2,
+        ),
+        // a plain statement, as before
+        ("save(\"b\")\nprint(\"after\")", "6:1", 1),
+        ("print(\"x\")\nsave(\"b\")\nnil", "7:1", 1),
+    ];
+    for (body, at, path) in cases {
+        let (_, err, code) = run_src(&format!("{HEAD}{body}"));
+        assert_eq!(code, 1, "{body}: {err}");
+        assert!(
+            err.starts_with(&format!(
+                "error[E0606]: discarded Err: \"disk full\"\n  --> -e:{at}\n"
+            )),
+            "{body}: {err}"
+        );
+        assert!(!err.contains(CALLBACK), "{body}: {err}");
+        let lines = err.lines().filter(|l| l.starts_with("   -e:")).count();
+        assert_eq!(lines, path, "{body}: {err}");
+    }
+    // the function `each` is given: the call discards what it returns
+    for body in [
+        "each(paths, fn(p):\n  print(\"next\")\n  save(p)\n;;)",
+        "each(paths, save)\nprint(\"after\")",
+    ] {
+        let (_, err, _) = run_src(&format!("{HEAD}{body}"));
+        assert!(
+            err.starts_with("error[E0606]: discarded Err: \"disk full\"\n  --> -e:6:5\n"),
+            "{body}: {err}"
+        );
+        assert!(err.contains(CALLBACK), "{body}: {err}");
+    }
+    // a branch that ends without an Err, or in a statement, is quiet
+    let (out, err, _) = run_src(&format!(
+        "{HEAD}for p in paths:\n  if p == \"a\":\n    save(p)\n  else:\n    q = p\n    _ = save(q)\n  ;;\n;;\nprint(\"done\")"
+    ));
+    assert_eq!(
+        (out.as_str(), err.as_str()),
+        ("saving a\nsaving b\ndone\n", "")
+    );
 }

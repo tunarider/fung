@@ -53,6 +53,14 @@ pub fn native(name: &'static str, func: NativeFn, params: Vec<NativeParam>) -> &
     Native::leak(name, params, func)
 }
 
+/// [`native`] for a check a built-in function written in fung makes of
+/// one of its arguments (`_arg.count("n", n)`): the argument its E0403
+/// names is a parameter of that function, and the error says whose
+/// (`Native::for_caller`, D200).
+pub fn check(name: &'static str, func: NativeFn, params: Vec<NativeParam>) -> &'static Native {
+    Native::leak_check(name, params, func)
+}
+
 /// [`def`] for a step native (`vm/cont.rs`).
 pub fn def_step(name: &'static str, step: StepFn, params: Vec<NativeParam>) -> Value {
     Value::Native(Native::leak_step(name, params, step))

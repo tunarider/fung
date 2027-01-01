@@ -82,7 +82,7 @@ module _native.time parts(t: time) pure
 module _native.time unix(t: time) pure
 module _native.time utc(t: time) pure
 module conc fan_in(s: scope, rxs: list)
-module conc pmap(xs, f: fn, limit: int | nil=?)
+module conc pmap(xs: list | range | receiver, f: fn, limit: int | nil=?)
 module conc retry(f: fn, times: int=?, delay: dur=?)
 module http get(url: str, headers: map=?, timeout: dur | nil=?, max_body: int=?, redirects: int=?)
 module http post(url: str, body: str | nil, headers: map=?, timeout: dur | nil=?, max_body: int=?, redirects: int=?)
@@ -127,13 +127,13 @@ prelude native fail(...args)
 prelude native filter(xs: list | range | receiver, f: fn) pure
 prelude native find(xs: list | range | receiver, f: fn) pure
 prelude native flatten(xs: list | range | receiver) pure
-prelude native float(x) pure
+prelude native float(x: int | float) pure
 prelude native fold(xs: list | range | receiver, init, f: fn) pure
 prelude native from_bytes(xs: list | range | receiver) pure
 prelude native get(m: map, k) pure
 prelude native group_by(xs: list | range | receiver, f: fn) pure
 prelude native index_of(s: str, sub: str) pure
-prelude native int(x) pure
+prelude native int(x: int | float) pure
 prelude native is_utf8(s: str) pure
 prelude native join(xs: list | range | receiver, sep: str=?) pure
 prelude native keys(m: map) pure
@@ -174,7 +174,7 @@ prelude native str(x) pure
 prelude native sum(xs: list | range | receiver) pure
 prelude native supervise(f: fn, on_fail: fn) pure
 prelude native swap(a: atom, f: fn)
-prelude native sym(x) pure
+prelude native sym(x: str | sym) pure
 prelude native sym_name(s: sym) pure
 prelude native timeout(f: fn, d: dur) pure
 prelude native trim(s: str, cut: str | nil=?) pure

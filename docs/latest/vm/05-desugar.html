@@ -139,7 +139,7 @@ a or b    →  (if a true (op bool b))</code></pre>
 (do (call (prelude print) (if false (op bool (op == (op / 1 0) 1)) false)))</code></pre></div>
 <div class="run"><pre><code>print(false and (1 / 0 == 1))</code></pre><pre class="out plain"><code>false</code></pre></div>
 <p><code>1 / 0</code>이 있지만 에러가 나지 않는다. 실행되지 않았기 때문이다.</p>
-<p><code>(op bool b)</code>는 "b가 불(bool)이 아니면 에러"라는 검사다. fung은 조건 자리에 <code>true</code>·<code>false</code>만 받는다. <code>if</code>의 조건 <code>a</code>는 VM의 점프 명령이 검사하지만, 가지로 실행된 <code>b</code>의 값은 따로 검사해야 한다. 그래서 오른쪽이 불이 아니면 실행 시점의 <code>E0505</code>다. (리터럴을 바로 쓴 <code>true and 1</code>이나 리터럴이 묶인 이름의 <code>true and one</code>은 타입이 이미 드러나 있어 컴파일할 때 같은 번호로 잡힌다.)</p>
+<p><code>(op bool b)</code>는 "b가 불(bool)이 아니면 에러"라는 검사다. fung은 조건 자리에 <code>true</code>·<code>false</code>만 받는다. <code>if</code>의 조건 <code>a</code>는 VM의 점프 명령이 검사하지만, 가지로 실행된 <code>b</code>의 값은 따로 검사해야 한다. 그래서 오른쪽이 불이 아니면 실행 시점의 <code>E0505</code>다. (리터럴을 바로 쓴 <code>true and 1</code>은 타입이 이미 드러나 있어 컴파일할 때 같은 번호로 잡힌다. 검사는 이름을 따라가지 않으므로, <code>one = 1</code> 뒤의 <code>true and one</code>은 아래처럼 실행할 때 잡힌다.)</p>
 <div class="run"><pre><code>one = len(&quot;a&quot;)
 print(true and one)</code></pre><pre class="out err plain" data-code="1"><code>error[E0505]: expected bool, got int
   --&gt; example.fung:2:16
@@ -212,7 +212,7 @@ match half(6):
 </div>
 <h2 id="source">코드에서 찾아보기</h2>
 <ul>
-<li><code>crates/fung-front/src/desugar.rs</code>: 입구 <code>desugar(n, keep_value)</code>. <code>keep_value</code>는 파일의 마지막 식이 값으로 남는가(REPL)를 정한다. 아니면 그 자리는 버려지는 자리다.</li>
+<li><code>crates/fung-front/src/desugar.rs</code>: 입구 <code>desugar(n)</code>: AST를 받아 코어 트리나 에러를 돌려준다. 파일의 마지막 식이 값으로 남는가(REPL)는 이 단계가 아니라 이름 해석의 <code>Options::keep_value</code>가 정한다. 아니면 그 자리는 버려지는 자리다.</li>
 <li><code>Desugarer::walk_node</code>: 머리 단어마다 갈래를 타는 큰 <code>match</code>. <code>and</code>·<code>or</code>를 <code>if</code>로 바꾸는 곳, <code>binary</code>·<code>unary</code>를 <code>op</code>로, <code>interp</code>를 <code>concat</code>으로 바꾸는 곳이 모두 여기다(<code>then</code>은 자식만 바꿔 그대로 둔다). <code>check_bool</code>이 <code>(op bool …)</code>을 만든다.</li>
 <li><code>Desugarer::pipe</code>: 파이프와 <code>E0227</code>. <code>Desugarer::call</code>과 <code>Desugarer::partial</code>: <code>_</code> 부분 적용.</li>
 <li><code>Desugarer::for_loop</code>: <code>for</code>를 <code>(prelude each)</code> 호출로.</li>

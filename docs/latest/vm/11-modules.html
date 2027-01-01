@@ -274,7 +274,8 @@ print(1)</code></pre><pre class="out err plain" data-code="2"><code>error[E0310]
   |
 1 | print(take(5, 2))
   |            ^
-  |</code></pre></div>
+  |
+  note: `xs` is a parameter of `take`</code></pre></div>
 <h2 id="source">코드에서 찾아보기</h2>
 <ul>
 <li><code>crates/fung-front/src/loader.rs</code>: <code>Loader</code>(<code>compile</code>, <code>load_import</code>, <code>load_file</code>, <code>load_module</code>), 순환 검사(<code>loading</code>·<code>stack</code>), <code>Loaded</code>·<code>Build</code>, <code>mark_builtin</code>.</li>

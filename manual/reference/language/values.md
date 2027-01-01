@@ -11,7 +11,7 @@ lede: 값의 종류와 그 성질, 문자열·리스트·맵·튜플·태그·�
     <tr><td><code>float</code></td><td><code>3.14</code></td><td>64비트 실수. <code>NaN</code>·<code>Inf</code>가 되면 에러.</td></tr>
     <tr><td><code>str</code></td><td><code>"a"</code></td><td>불변 바이트 열, UTF-8로 읽는 글자 단위 인덱스.</td></tr>
     <tr><td><code>bool</code></td><td><code>true</code></td><td>조건 자리에는 bool만 온다.</td></tr>
-    <tr><td><code>nil</code></td><td><code>nil</code></td><td>"없음"이라는 정상 값. <code>==</code>, <code>~</code>, 출력, 컬렉션에 담기 외의 연산(<code>!</code>·<code>?</code>·<code>~!</code> 포함)은 에러.</td></tr>
+    <tr><td><code>nil</code></td><td><code>nil</code></td><td>"없음"이라는 정상 값. 견주고(<code>==</code>·<code>!=</code>·<code>in</code>·패턴), 기본값을 주고(<code>~</code>), 찍고, 컬렉션에 담을 수 있다. 에러인 것: 산술, 순서 비교, 인덱스·필드, <code>!</code>·<code>?</code>·<code>~!</code>, 보간.</td></tr>
     <tr><td><code>sym</code></td><td><code>'ok</code></td><td>이름만 있는 값.</td></tr>
     <tr><td><code>dur</code></td><td><code>1h30m</code></td><td>기간. 기간끼리 <code>+ -</code>와 <code>/ // %</code>, 숫자와 <code>* /</code>, 순서 비교. 범위는 ±<code>2562047h47m16.854775807s</code>(약 292년)로 양쪽이 같고, 넘으면 E0503.</td></tr>
     <tr><td><code>time</code></td><td><code>time.now()</code></td><td>시각. 리터럴 없음. <code>± dur</code>, <code>time - time</code>은 기간, 순서 비교. 출력은 ISO 8601.</td></tr>
@@ -58,7 +58,7 @@ lede: 값의 종류와 그 성질, 문자열·리스트·맵·튜플·태그·�
   </tbody>
 </table>
 <p><code>unique</code>와 <code>in</code>은 이 표의 <code>==</code>를, <code>sort</code>, <code>sort_by</code>, <code>min</code>, <code>max</code>는 <code>&lt;</code>를 따른다. 함수는 같음이 없으므로 해시도 없어 <code>unique</code>에 넣으면 E0501이다.</p>
-<p><strong>타입이 다른 두 값은 같지 않다.</strong> <code>"8080" == 8080</code>, <code>'ok == "ok"</code>, <code>Ok(1) == 1</code>은 모두 <code>false</code>다. 리스트·튜플·맵·태그 안에서 맞붙어도, <code>in</code>도 같다(<code>[1, 'a] == [1, "a"]</code>는 <code>false</code>, <code>"1" in [1, 2]</code>는 <code>false</code>). 숫자끼리는 타입을 넘어 수로 견준다(<code>1 == 1.0</code>). JSON·파일·명령 출력·환경 변수에서 온 값은 늘 문자열이므로, <code>env("PORT") == 8080</code>이나 <code>back.kind == 'not_found</code>는 늘 거짓이다. 조건이 한 번도 참이 되지 않으면 두 값의 타입부터 본다. 한쪽을 바꿔서(<code>parse_int(s)!</code>, <code>str(n)</code>, <code>sym(s)</code>) 견준다. 타입을 가리려면 <code>type_of</code>나 패턴을 쓴다: 리터럴 패턴(<code>'not_found =&gt;</code>, <code>1 =&gt;</code>)도 타입까지 본다.</p>
+<p><strong>타입이 다른 두 값은 같지 않다.</strong> <code>"8080" == 8080</code>, <code>'ok == "ok"</code>, <code>Ok(1) == 1</code>은 모두 <code>false</code>다. 리스트·튜플·맵·태그 안에서 맞붙어도, <code>in</code>도 같다(<code>[1, 'a] == [1, "a"]</code>는 <code>false</code>, <code>"1" in [1, 2]</code>는 <code>false</code>). 숫자끼리는 타입을 넘어 수로 견준다(<code>1 == 1.0</code>). JSON·파일·명령 출력·환경 변수에서 온 값은 늘 문자열이므로, <code>env("PORT") == 8080</code>이나 <code>back.kind == 'not_found</code>는 늘 거짓이다. 조건이 한 번도 참이 되지 않으면 두 값의 타입부터 본다. 수와는 한쪽을 바꿔서(<code>parse_int(s)!</code>, <code>str(n)</code>) 견주고, 심볼 자리에는 글을 쓴다(<code>back.kind == "not_found"</code>, <code>match back.kind: "ok" =&gt; …</code>): 바깥 글을 <code>sym(s)</code>로 바꾸면 이름 모양이 아닌 글에서 런타임 에러로 멈춘다(<a href="../prelude/convert.html#fn-sym"><code>sym</code></a>). 타입을 가리려면 <code>type_of</code>나 패턴을 쓴다: 리터럴 패턴(<code>'not_found =&gt;</code>, <code>1 =&gt;</code>)도 타입까지 본다.</p>
 <p><strong>순서는 다르다.</strong> 문자열과 수 사이, 개수가 다른 두 튜플 사이에는 "어느 쪽이 작은가"의 답이 없으므로 <code>&lt;</code> 등은 에러다(E0501). 이 검사는 값과 상관없이 끝까지 간다: <code>[1, "a"] &lt; [2, 1]</code>은 첫 원소에서 답이 정해져도 둘째 쌍이 견줄 수 없으므로 에러이고, <code>sort</code>·<code>sort_by</code>·<code>min</code>·<code>max</code>는 시작하기 전에 모든 원소(<code>sort_by</code>는 키)의 모양이 하나로 합쳐져야 한다. 모양은 수·문자열·기간·시각이거나, 튜플이면 개수와 자리마다의 모양, 리스트면 자리마다의 모양이다(긴 리스트가 자리를 늘리고, 짧은 리스트는 없는 자리에 대해 아무 말도 하지 않는다). 그래서 <code>[[], [1, "a"], [2], [3, 0]]</code>은 어느 순서로 주어도 둘째 자리의 <code>"a"</code>와 <code>0</code>이 부딪쳐 에러이고, 정렬이 자료의 값이나 순서에 따라 되다 말다 하지 않는다. 길이가 다른 두 리스트는 짧은 쪽이 앞이다(<code>[1] &lt; [1, 2]</code>). 긴 쪽에만 있는 원소도 순서를 가진 값이어야 한다: <code>[1, nil] &lt; [2]</code>는 첫 원소에서 답이 정해지고 <code>nil</code>에는 짝이 없어도 에러다(<code>nil &lt; nil</code>이 에러이듯). 그래서 <code>a &lt; b</code>가 되는 것과 <code>sort([a, b])</code>가 되는 것이 같고, 에러인지가 상대 리스트의 길이에 달리지 않는다.</p>
 
 ## 경계 사례와 에러 {#edges}
@@ -70,11 +70,12 @@ print(group_by(["ab", "c"], s => "${len(s)}"))
 print(group_by(["ab", "c"], s => len(s)))
 ```
 
-타입이 다른 두 값은 같지 않다. 심볼과 문자열, 바깥에서 온 글과 수가 흔한 경우다. 한쪽을 바꿔 견준다.
+타입이 다른 두 값은 같지 않다. 심볼과 문자열, 바깥에서 온 글과 수가 흔한 경우다. 수는 한쪽을 바꿔 견주고, 바깥에서 온 글은 글로 견준다.
 
 ```fung run
 print('ok == 'ok, 1 == 1.0, nil == 'ok)
-print("8080" == 8080, 'ok == "ok", parse_int("8080")! == 8080, sym("ok") == 'ok)
+kind = "ok"
+print("8080" == 8080, 'ok == kind, parse_int("8080")! == 8080, kind == "ok")
 ```
 
 순서는 타입이 다르면 없다. 정렬은 시작하기 전에 모든 원소를 본다.

@@ -108,7 +108,7 @@ print(false and (1 / 0 == 1))
 
 `1 / 0`이 있지만 에러가 나지 않는다. 실행되지 않았기 때문이다.
 
-`(op bool b)`는 "b가 불(bool)이 아니면 에러"라는 검사다. fung은 조건 자리에 `true`·`false`만 받는다. `if`의 조건 `a`는 VM의 점프 명령이 검사하지만, 가지로 실행된 `b`의 값은 따로 검사해야 한다. 그래서 오른쪽이 불이 아니면 실행 시점의 `E0505`다. (리터럴을 바로 쓴 `true and 1`이나 리터럴이 묶인 이름의 `true and one`은 타입이 이미 드러나 있어 컴파일할 때 같은 번호로 잡힌다.)
+`(op bool b)`는 "b가 불(bool)이 아니면 에러"라는 검사다. fung은 조건 자리에 `true`·`false`만 받는다. `if`의 조건 `a`는 VM의 점프 명령이 검사하지만, 가지로 실행된 `b`의 값은 따로 검사해야 한다. 그래서 오른쪽이 불이 아니면 실행 시점의 `E0505`다. (리터럴을 바로 쓴 `true and 1`은 타입이 이미 드러나 있어 컴파일할 때 같은 번호로 잡힌다. 검사는 이름을 따라가지 않으므로, `one = 1` 뒤의 `true and one`은 아래처럼 실행할 때 잡힌다.)
 
 ```fung run exit=1 error=E0505
 one = len("a")
@@ -212,7 +212,7 @@ desugar는 겉 트리를 **읽기만** 하고 새 트리를 만든다(1장). 입
 
 ## 코드에서 찾아보기 {#source}
 
-- `crates/fung-front/src/desugar.rs`: 입구 `desugar(n, keep_value)`. `keep_value`는 파일의 마지막 식이 값으로 남는가(REPL)를 정한다. 아니면 그 자리는 버려지는 자리다.
+- `crates/fung-front/src/desugar.rs`: 입구 `desugar(n)`: AST를 받아 코어 트리나 에러를 돌려준다. 파일의 마지막 식이 값으로 남는가(REPL)는 이 단계가 아니라 이름 해석의 `Options::keep_value`가 정한다. 아니면 그 자리는 버려지는 자리다.
   - `Desugarer::walk_node`: 머리 단어마다 갈래를 타는 큰 `match`. `and`·`or`를 `if`로 바꾸는 곳, `binary`·`unary`를 `op`로, `interp`를 `concat`으로 바꾸는 곳이 모두 여기다(`then`은 자식만 바꿔 그대로 둔다). `check_bool`이 `(op bool …)`을 만든다.
   - `Desugarer::pipe`: 파이프와 `E0227`. `Desugarer::call`과 `Desugarer::partial`: `_` 부분 적용.
   - `Desugarer::for_loop`: `for`를 `(prelude each)` 호출로.

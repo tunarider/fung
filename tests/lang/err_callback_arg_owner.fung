@@ -1,0 +1,6 @@
+# A call error stands at the call, and the argument it names may be
+# another function's than the one that call is written for: a note says
+# whose parameter it is (D200). Both `map` and `first` have an `xs`.
+rows = [[1, 2], 3]
+print(map(rows, first))
+# expect-error: E0403

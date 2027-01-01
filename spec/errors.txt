@@ -34,11 +34,11 @@ E0134	`%s` is not a keyword in fung
 E0135	number %q is out of range		
 E0136	a statement after another cannot begin its line with `-`		to continue the line before, end that line with the `-`; a negative value on a line of its own is written in parentheses: `(-x)`
 E0204	undefined name `%s`	not found in this scope	
-E0205	cannot assign to `%s` here: it is bound outside this block		a name is bound once, and a block cannot bind an outer one again; build the value with an expression instead, e.g. `x = if … ;;` or `fold`
+E0205	cannot assign to `%s` here: it is bound outside this block		not used: merged into E0238
 E0206	`%s` is not visible here: it was defined inside a block		not used: merged into E0204
 E0208	local function `%s` is defined later in this block		not used: merged into E0204
-E0209	cannot reassign `%s`: it is a function or an imported name		
-E0210	function `%s` is defined twice		
+E0209	cannot reassign `%s`: it is a function or an imported name		not used: merged into E0238
+E0210	function `%s` is defined twice		not used: merged into E0238
 E0211	%s %s		use `exit()` to stop a script early
 E0212	unknown type `%s`		
 E0213	return inside a for body		not used: merged into E0237
@@ -68,10 +68,10 @@ E0236	`%s` takes exactly one value, found %d		put several values in a tuple: `Ok
 E0237	`%s` inside %s		not used: merged into E0211
 E0238	cannot bind `%s` again: a name is bound once		give the new value a name of its own, or compute it in one expression (a pipe, `x = if … ;;`, `fold`)
 E0239	unused %s `%s`		remove it, or start its name with `_` if it is kept on purpose
-E0240	`%s` hides %s		a visible name means one thing: give the new one a name of its own
+E0240	`%s` hides %s		not used: merged into E0238
 E0241	this alternative never matches: %s		remove it
 E0242	the test %q checks nothing: its body is empty		give it an `assert`, or remove it
-E0243	`??` after %s: it is never nil or a result, so the right side is never used		not used: `~` takes any value, and `~!` after what is no result is E0604 or E0605
+E0243	`??` after %s: it is never nil or a result, so the right side is never used		not used: `~` takes any value, and `~!` after what is no result is E0605
 E0301	cannot find module `%s`		standard library modules are imported by name (`import fs`); your own files by path (`import "./lib/x"`)
 E0302	circular import: %s		
 E0303	module `%s` has no member `%s`		
@@ -79,7 +79,7 @@ E0304	`%s` is private to module `%s`		names starting with `_` are not exported
 E0305	`%s` is not a valid module name; use `as`		
 E0306	only import, fn, type, test, and assignment are allowed at the top level of an imported module		not used: an imported file's top level takes any statement
 E0307	cannot import the entry file		
-E0308	cannot shadow module `%s`		import it under another name: `import fs as m`
+E0308	cannot shadow module `%s`		not used: merged into E0238
 E0309	`%s` is already imported or bound to a module		
 E0310	`%s` is internal; %s		
 E0311	import must be at the top level		
@@ -107,7 +107,7 @@ E0513	cannot convert %s to %s
 E0514	cannot use a value of type %s as a map key		map keys are strings: convert the key with `str(k)`
 E0515	invalid pattern %s		
 E0516	slice start %d is after its end %d (length %d)		not used: merged into E0522
-E0517	cannot compare values of different types: %s and %s		they are never equal; convert one side first (`int(s)`, `str(n)`, `sym(s)`), or test the type with a pattern or `type_of`
+E0517	cannot compare values of different types: %s and %s		not used: values of different types compare unequal
 E0518	%s is not valid UTF-8: %s		a string can hold any bytes, but this needs text; check where the bytes came from, or test them with `is_utf8(s)`
 E0519	%s in %s: it is not put into text silently		unwrap a result with `!` or `?` and give `nil` a default with `~` first; to show any value as `print` does, write `str(x)`
 E0520	file `%s` is not open for %s		open it with the mode the code needs: `fs.open(p, 'read)` to read, `'write` or `'append` to write
@@ -118,9 +118,9 @@ E0524	`%d ** %d`: an int to a negative int power is not an int		write the expone
 E0601	no pattern matched %s		
 E0602	value %s does not match the pattern		
 E0603	unhandled Err: %s		
-E0604	`%s` on nil		
+E0604	`%s` on nil		not used: merged into E0605
 E0605	`%s` on %s, which is not a result (Ok(x) or Err(e))		
-E0606	discarded Err: %s	this value is discarded	handle it with `!`, `?` or `match`, or discard it on purpose: `_ = ...`
+E0606	discarded Err: %s	this value is discarded	handle it with `!`, `?` or `match`, or discard it on purpose: `_ = …`
 E0607	task's Err was never awaited: %s	this task's result is discarded	`await` it, or end the task's function with `nil`
 E0701	task cancelled		
 E0702	deadlock: all tasks are waiting		

@@ -33,7 +33,8 @@ impl Resolver<'_> {
             name_pos: decl.name_pos,
             params: decl.params.clone(),
             ret: decl.ret.clone(),
-            for_body: false,
+            // the compiler discards the ends of a `for`'s body (VM71)
+            for_body: decl.for_body,
             lambda: false,
             num_locals: 0,
             held: Vec::new(),
@@ -59,12 +60,13 @@ impl Resolver<'_> {
         // Literals the annotations settle (D113).
         let defaults = decl.params.iter().filter(|p| p.has_default);
         for (d, p) in n.kids.iter().zip(defaults) {
-            let p = info
+            let at = info
                 .params
                 .iter()
-                .find(|q| q.name == p.name)
+                .position(|q| q.name == p.name)
                 .expect("param");
-            if let Some(e) = super::annot::default_error(p, d) {
+            let p = &info.params[at];
+            if let Some(e) = super::annot::default_error(&decl.name, at + 1, p, d) {
                 self.errs.push(e);
             }
         }

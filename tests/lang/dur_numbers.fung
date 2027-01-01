@@ -6,6 +6,11 @@ print(-90s // 1m, -90s % 1m)
 # expect: -2 30s
 print(4 * (elapsed / 1s) * 1ms)
 # expect: 360ms
+# The quotient of two durations is exact and rounded once to the nearest
+# float (D120, VA86): it is the number the same nanoseconds give as ints.
+took = 7.339121ms
+print(took / 1ms, took / 1ms == 7.339121, 1s239.925979ms / 1s)
+# expect: 7.339121 true 1.239925979
 # A duration and a float are computed exactly and rounded once to the
 # nanosecond, halves away from zero (D135): no duration is too long for
 # a float, and the order of the operands does not matter.

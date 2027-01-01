@@ -310,7 +310,7 @@ impl<'a> Parser<'a> {
                 );
                 return Err(e);
             }
-            let alias = self.expect_desc(Kind::Name, "a name after `as`")?;
+            let alias = self.bind_name("a name after `as`")?;
             im.bind_pos = alias.pos;
             im.alias = alias.text.clone();
             im.bind_len = im.alias.chars().count();
@@ -332,7 +332,7 @@ impl<'a> Parser<'a> {
     fn import_names(&mut self, im: &mut Import) -> PResult<()> {
         let mut names = Vec::new();
         loop {
-            let name = self.expect_desc(Kind::Name, "a name to import")?;
+            let name = self.bind_name("a name to import")?;
             names.push(name.text.clone());
             im.name_pos.push(name.pos);
             self.gap();
@@ -354,7 +354,7 @@ impl<'a> Parser<'a> {
     /// Parses `type name = type` (07). Alias names are lowercase.
     fn type_alias(&mut self) -> PResult<Node> {
         let t = self.next(); // type
-        let name = self.expect_desc(Kind::Name, "a lowercase alias name after `type`")?;
+        let name = self.alias_name("a lowercase alias name after `type`")?;
         self.expect_desc(Kind::Assign, "`=`")?;
         self.skip_newlines_after_operator();
         let alts = self.type_spec()?;

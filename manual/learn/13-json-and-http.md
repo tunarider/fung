@@ -302,13 +302,13 @@ print(json.stringify(summarize([("web1", 120ms), ("web2", 2s)])))
 ## 짚고 넘어가기 {#notes}
 
 :::box mistake JSON의 문자열과 심볼을 비교하기
-JSON에서 온 값은 늘 문자열이다. `svc.status == 'down`처럼 심볼과 비교하면 늘 거짓이다: 심볼과 문자열은 다른 타입이라 결코 같지 않다. 문자열과 비교하거나(`svc.status == "down"`), `sym(svc.status) == 'down`으로 바꿔 비교한다. 패턴 `{status: "down"}`도 문자열로 쓴다.
+JSON에서 온 값은 늘 문자열이다. `svc.status == 'down`처럼 심볼과 비교하면 늘 거짓이다: 심볼과 문자열은 다른 타입이라 결코 같지 않다. 문자열과 비교한다(`svc.status == "down"`). 패턴 `{status: "down"}`도 문자열로 쓴다. `sym(svc.status)`로 바꿔 견주지는 않는다: 이름 모양이 아닌 글(`"blue-green"`)이 오면 프로그램이 멈춘다.
 
 ```fung run
 import json
 
 svc = json.parse(`{"status": "down"}`)!
-print(svc.status == 'down, svc.status == "down", sym(svc.status) == 'down)
+print(svc.status == 'down, svc.status == "down")
 ```
 
 :::

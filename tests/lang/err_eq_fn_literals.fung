@@ -1,0 +1,4 @@
+# Two functions written where they are compared: found before the run.
+print("not reached")
+print((x => x) == (y => y))
+# expect-error: E0501

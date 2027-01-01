@@ -20,7 +20,7 @@ pub const WORDS: &[Word] = &[
     },
     Word {
         words: &["while", "loop"],
-        help: "fung has no loop statement: walk a collection with `for x in xs:`, or repeat with recursion, `until(x, f, pred)` or `iterate(x, f, n)`",
+        help: "fung has no loop on a condition: walk a collection with `for x in xs:`, or repeat with recursion, `until(x, f, pred)` or `iterate(x, f, n)`",
         value: false,
     },
     Word {
@@ -109,6 +109,11 @@ pub const OPERATORS: &[(&str, &str)] = &[
         "++",
         "fung has no `++`: bind a new name (`m = n + 1`) or compute it in one expression",
     ),
+    ("===", "fung writes `==`"),
+    (
+        "!==",
+        "fung writes `!=`; to compare an unwrapped result, put a space after the `!`: `x! == y`",
+    ),
 ];
 
 /// The help for an operator habit (`&&`), if it is one.
@@ -143,6 +148,16 @@ pub const COMPARE: &str = "to compare, write `==`; `=` binds a name, and only as
 /// The help for `=` between a lambda's parameters (FE96).
 pub const LAMBDA_DEFAULT: &str = "a lambda's parameter has no default: write `fn(a, b = 2): … ;;`";
 
+/// The help for a type on a lambda's parameter (FE102).
+pub const LAMBDA_TYPE: &str = "a lambda's parameter has no type: write `fn(a: int): … ;;`";
+
+/// The help for a rest parameter of a lambda (FE102).
+pub const LAMBDA_REST: &str = "a lambda has no rest parameter: write `fn(...xs): … ;;`";
+
+/// The help for `then … else` at the top of a slice's end (E0125): it
+/// may be one end, or the whole index (FE102).
+pub const SLICE_THEN: &str = "put the end in parentheses, `xs[(c then 0 else 1)..]`; to index with a range it chooses, the whole index: `xs[(c then 0..2 else 2..4)]`";
+
 /// The help for `=` between a call's arguments.
 pub const NAMED_ARG: &str = "a named argument is written `name: value`; to compare, write `==`";
 
@@ -166,5 +181,14 @@ mod tests {
         assert_eq!(value_word("null"), Some("fung's empty value is `nil`"));
         assert_eq!(value_word("let"), None);
         assert_eq!(word("elif"), Some("fung writes `else if`"));
+    }
+
+    /// `for` is a statement (D174): what fung lacks is a loop on a
+    /// condition (FE102).
+    #[test]
+    fn the_help_for_while_names_what_is_missing() {
+        let h = word("while").unwrap();
+        assert!(h.starts_with("fung has no loop on a condition: "), "{h}");
+        assert!(h.contains("`for x in xs:`"), "{h}");
     }
 }

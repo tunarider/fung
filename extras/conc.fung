@@ -45,7 +45,7 @@ fn _forward(r, tx) = match recv(r):
 # fails pmap (05), an Err that f returns is a result like any other.
 # pmap itself gives no runtime Err (its scope fails or is cancelled
 # instead), so it gives f's values as they are, not in Ok (D65).
-fn pmap(xs, f: fn, limit: int | nil = nil):
+fn pmap(xs: list | range | receiver, f: fn, limit: int | nil = nil):
   if limit != nil: _ = _arg.positive("limit", limit) ;;
   items = xs |> map(x => x)
   limit == nil or limit >= len(items)

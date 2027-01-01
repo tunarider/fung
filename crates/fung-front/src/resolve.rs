@@ -29,8 +29,10 @@ use crate::tree::{Capture, CaptureKind, FnInfo, Head, Lit, Node, TypeTerm};
 
 use scope::{Binding, FnScope, Made, Scope};
 
-pub use call::{Sig, SigParam};
+pub use annot::text_help;
+pub use call::{NAMELESS, Sig, SigParam};
 pub use fn_::BUILTIN_TYPES;
+pub use value::{FN_SAMENESS_HELP, no_result};
 
 /// Former prelude names and the module that has them now (stage 6a): an
 /// undefined use of one gets a help line that names the module.
@@ -104,6 +106,7 @@ pub fn resolve(core: &Node, prelude: &[String], opts: &Options) -> Result<Resolv
         reported: HashSet::new(),
         opts,
         imports: Vec::new(),
+        first_import: HashMap::new(),
         module_names: HashMap::new(),
         module_specs: HashMap::new(),
         import_bound: HashMap::new(),
@@ -218,6 +221,9 @@ struct Resolver<'a> {
     reported: HashSet<String>,
     opts: &'a Options,
     imports: Vec<String>,
+    /// How each module was first imported here: the path as written and
+    /// its line, for E0309's note.
+    first_import: HashMap<String, (String, u32)>,
     /// Names bound to modules (unshadowable).
     module_names: HashMap<String, ModuleInfo>,
     /// How each module name's import names its module (`fs`,

@@ -103,7 +103,7 @@ Ok(&quot;a.txt&quot;) Err(&quot;empty path&quot;)</code></pre></div>
   <li>별칭 이름은 소문자이고(대문자는 태그), 위의 타입 이름은 별칭으로 쓸 수 없다(<code>type int = str</code>은 E0222).</li>
 </ul>
 <h2 id="edges">경계 사례와 에러</h2>
-<p>표기한 타입이 아니면 그 값을 넘긴 호출에서 멈춘다. 에러의 위치가 그 호출이고, <code>note:</code> 줄이 어느 매개변수인지 알려 준다. 꼬리 호출이어도 같다. 패턴으로 적은 매개변수에 맞지 않는 인자(E0602)도 같은 자리에서 같은 꼴로 알린다(<a href="functions.html#edges">함수</a>).</p>
+<p>표기한 타입이 아니면 그 값을 넘긴 호출에서 멈춘다. 에러의 위치가 그 호출이고, <code>note:</code> 줄이 어느 함수의 매개변수인지와 선언이 있는 줄을 알려 준다(내장 함수면 함수 이름만). 꼬리 호출이어도 같다. 패턴으로 적은 매개변수에 맞지 않는 인자(E0602)도 같은 자리에서 같은 꼴로 알린다(<a href="functions.html#edges">함수</a>).</p>
 <div class="run"><pre><code>fn twice(n: int) -&gt; int = n * 2
 count = str(4)
 print(twice(4))
@@ -116,7 +116,8 @@ error[E0403]: argument `n` must be int, got str
   |
   note: `n` is a parameter of `twice`, declared at example.fung:1
  call path (innermost first):
-   example.fung:4 &lt;entry&gt;</code></pre></div>
+   example.fung:4 &lt;entry&gt;
+ help: read a number from text with `parse_int(s)!`, or handle its Err</code></pre></div>
 <p>그 자리에 쓴 리터럴은 소스만 보아도 타입이 드러나므로 실행하기 전에 같은 에러다. 기본값, 돌려주는 리터럴, 가지 끝에 쓴 리터럴(<code>twice(n ~ &quot;4&quot;)</code>)도 같다. 리터럴이 묶인 이름은 따라가지 않는다: 그 줄이 실행될 때 같은 에러다.</p>
 <div class="run"><pre><code>fn twice(n: int) -&gt; int = n * 2
 count = &quot;4&quot;
@@ -130,7 +131,8 @@ error[E0403]: argument `n` must be int, got str
   |
   note: `n` is a parameter of `twice`, declared at example.fung:1
  call path (innermost first):
-   example.fung:4 &lt;entry&gt;</code></pre></div>
+   example.fung:4 &lt;entry&gt;
+ help: read a number from text with `parse_int(s)!`, or handle its Err</code></pre></div>
 <div class="run"><pre><code>fn twice(n: int) -&gt; int = n * 2
 print(&quot;ran&quot;)
 print(twice(&quot;4&quot;))</code></pre><pre class="out err plain" data-code="2"><code>error[E0403]: argument `n` must be int, got str
@@ -138,7 +140,9 @@ print(twice(&quot;4&quot;))</code></pre><pre class="out err plain" data-code="2"
   |
 3 | print(twice(&quot;4&quot;))
   |             ^
-  |</code></pre></div>
+  |
+  note: `n` is a parameter of `twice`, declared at example.fung:1
+ help: read a number from text with `parse_int(s)!`, or handle its Err</code></pre></div>
 <div class="run"><pre><code>fn port(name) -&gt; int = name == &quot;db&quot; then 5432 else &quot;none&quot;
 print(port(&quot;db&quot;))</code></pre><pre class="out err plain" data-code="2"><code>error[E0404]: return value must be int, got str
   --&gt; example.fung:1:52
@@ -165,7 +169,8 @@ sleep(get(cfg, &quot;wait&quot;) ~ 5)</code></pre><pre class="out err plain" dat
   |
 3 | sleep(get(cfg, &quot;wait&quot;) ~ 5)
   |                          ^
-  |</code></pre></div>
+  |
+  note: `d` is a parameter of `sleep`</code></pre></div>
 <p>부분 적용에 적은 인자도 그 자리에 쓴 리터럴이다(<code>x =&gt; repeat(x, &quot;3&quot;)</code>과 같은 에러).</p>
 <div class="run"><pre><code>names = []
 print(map(names, repeat(_, &quot;3&quot;)))</code></pre><pre class="out err plain" data-code="2"><code>error[E0403]: argument `n` must be int, got str
@@ -173,7 +178,9 @@ print(map(names, repeat(_, &quot;3&quot;)))</code></pre><pre class="out err plai
   |
 2 | print(map(names, repeat(_, &quot;3&quot;)))
   |                            ^
-  |</code></pre></div>
+  |
+  note: `n` is a parameter of `repeat`
+ help: read a number from text with `parse_int(s)!`, or handle its Err</code></pre></div>
 <p>원소 타입은 적지 않는다. 런타임이 바깥 타입만 검사하므로 적어도 지켜지지 않기 때문이다.</p>
 <div class="run"><pre><code>fn total(xs: list) -&gt; int = sum(xs)
 print(total([1, 2]))

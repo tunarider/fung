@@ -234,7 +234,7 @@ fung check deploy.fung && fung deploy.fung    # 검사를 통과해야 실행
 
 ## 코드에서 찾아보기 {#source}
 
-- `crates/fung-front/src/diag.rs`: 진단 하나 `Diag { code, pos, len, args, help, notes, call_path }`. 만드는 함수 `error(code, pos, args)`와 꾸미는 메서드 `Diag::span`(밑줄 길이), `Diag::with_help`, `Diag::with_pos`(위치가 없을 때만 채운다), `Diag::with_call_path`.
+- `crates/fung-front/src/diag.rs`: 진단 하나 `Diag { code, pos, len, args, help, owner, notes, call_path }`(`owner`는 호출 에러가 이름으로 든 매개변수의 주인이고 첫 `note:` 줄로 찍힌다). 만드는 함수 `error(code, pos, args)`와 꾸미는 메서드 `Diag::span`(밑줄 길이), `Diag::with_help`, `Diag::with_pos`(위치가 없을 때만 채운다), `Diag::with_call_path`.
   - `message`: 카탈로그의 틀을 인자로 채운다(`%s` `%q` `%d` `%v`). `headline`: `error[E0204]: …` 머리줄.
   - `format`: 진단 전체를 찍는다. 발췌는 `write_excerpt`(탭 펴기 `TAB_WIDTH`), 호출 경로는 `write_call_path`(`CALL_PATH_HEAD` 8, `CALL_PATH_TAIL` 2).
   - 종료 코드 `EXIT_OK`·`EXIT_RUNTIME`·`EXIT_COMPILE`·`EXIT_USAGE`, 그리고 `is_compile_error`.

@@ -1,0 +1,7 @@
+# `sum` takes numbers only (D193): an empty sum is the int 0, so durations
+# are added by `fold` from `0s`.
+ds = [1s, 2s]
+print(fold(ds, 0s, (a, d) => a + d), fold([], 0s, (a, d) => a + d))
+# expect: 3s 0s
+print(sum(ds))
+# expect-error: E0403

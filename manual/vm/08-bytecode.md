@@ -258,6 +258,21 @@ print(sign(-3))
 
 블록 안의 문장들은 차례로 컴파일된다. 대입은 "값 계산, 그다음 `STORELOCAL`(블록 안) 또는 `STOREGLOBAL`(최상위)"이다. 식 문장은 값을 계산한 뒤 `POP`으로 버린다. 버리는 값이 `Err`이거나 그 안 어느 깊이에든 `Err`를 품은 리스트·맵·튜플·태그 값이면 `POP`이 `E0606`을 낸다(안에 있으면 어디 있는지를 note로 알린다). 실패를 조용히 버리지 않게 하는 장치다.
 
+문장이 `if`나 `match`면 그 값은 실제로 간 가지의 마지막 식의 값이다. 그래서 컴파일러는 값을 한곳에 모아 버리지 않고 "버려지는 자리"를 가지의 끝으로 내려 보낸다(`Compiler::discard`): 가지마다 마지막 식 뒤에 제 `POP`을 두고, 그 `POP`의 위치는 그 식이다. `E0606`이 `if`의 첫 줄이 아니라 `Err`를 낸 식을 가리키는 까닭이다. `for`의 본문과 `test` 블록도 같다. 그 함수가 돌려주는 값은 아무도 받지 않으므로 본문 전체가 문장이고, 마지막 문장도 제자리에서 버린 뒤 `nil`을 돌려준다. `test` 블록의 `x?`는 `Err`를 넘길 호출자가 없으니, `Err`면 그 `?`의 위치에 둔 `POP`이 버린다.
+
+```dump bytecode
+fn save(p) = send(p, 1)
+fn flush(txs, loud):
+  for tx in txs:
+    if loud: print("flushing") ;;
+    save(tx)
+  ;;
+  nil
+;;
+```
+
+`for` 본문인 `<lambda>`의 끝이 `CALL`·`POP`·`CONST nil`·`RETURN`이다. 꼬리 호출(`TAILCALL`)이 아니다: `save(tx)`의 값을 본문이 버려야 하기 때문이다.
+
 ```dump bytecode
 fn report(xs):
   total = sum(xs)
@@ -304,7 +319,7 @@ VM은 컴파일러가 만든 바이트코드를 믿고 돈다. 명령마다 "피
 6. 인자를 모두 준 호출이 시작하는 자리(기본값 서두의 뒤)가 함수 안에 있고, 거기서 스택이 비어 있다. 그 길에서는 서두가 채운 칸이 차 있지 않다.
 7. 기본값 서두에서 칸에 쓰는 명령(`STORELOCAL`, 패턴이 묶는 칸)은 지금 기본값을 채우는 매개변수의 칸이나 매개변수 뒤의 칸에만 쓴다. 기본값 안에서 묶은 이름이 뒤 매개변수의 칸을 쓰면, 그 매개변수를 이름으로 준 호출의 인자가 덮어써진다.
 
-점프가 모두 앞으로 가므로, 명령을 순서대로 한 번 훑으면 어떤 명령에 이르기 전에 그리로 오는 모든 길을 이미 본다. 그래서 고정점을 찾는 반복 없이 한 번에 끝난다. 덤으로 함수의 최대 스택 높이가 나온다.
+점프가 모두 앞으로 가므로, 명령을 순서대로 한 번 훑으면 어떤 명령에 이르기 전에 그리로 오는 모든 길을 이미 본다. 그래서 고정점을 찾는 반복 없이 한 번에 끝난다.
 
 명령마다의 사실(이름, 피연산자가 무엇을 가리키는지, 스택에서 몇 개를 꺼내고 몇 개를 넣는지, 다음에 어디로 가는지)은 `op.rs`의 표 하나(`instructions!`)에 모여 있고, 역어셈블러와 검증기가 같은 표를 읽는다. 검증에 걸리면 아무것도 실행하지 않고 내부 에러(E0801)를 낸다: 컴파일러의 버그가 실행 중의 패닉이나 틀린 값이 아니라 실행 전의 에러가 된다. 시험은 저장소의 모든 fung 코드(언어 시험, 예제, 내장 모듈, 이 매뉴얼의 예제)를 검증하고, 무작위로 만든 프로그램을 기준 해석기와 견준다(`crates/fung-vm/src/vm/gen_tests.rs`).
 
@@ -312,9 +327,9 @@ VM은 컴파일러가 만든 바이트코드를 믿고 돈다. 명령마다 "피
 
 - `crates/fung-front/src/bytecode/op.rs`: 명령 표 `instructions!`가 만드는 명령 종류 `Op`(번호는 표의 자리), 명령마다의 사실 `Info`(피연산자의 뜻 `Operand`, 스택 효과 `Effect`, 흐름 `Flow`), 명령 단어 `Instr`(`Instr::new`, `Instr::with`, `Instr::op`, `Instr::arg`, 둘째 피연산자 `Instr::b`와 그 뜻 `Op::second`), 이름 `Op::name`. VM은 링크 때 `Instr`를 `vm/link.rs`의 `Code`(`op`·`arg` 필드와 `Code::b`, 8바이트)로 한 번 푼다.
 - `crates/fung-front/src/bytecode.rs`: 함수 원형 `Proto`와 `Proto::emit`(명령과 위치를 함께 넣는다), `Proto::patch`(점프를 나중에 채운다), `Proto::thread_jumps`(점프로 가는 점프 고치기), `Proto::add_const`(같은 상수 다시 쓰기).
-- `crates/fung-front/src/bytecode/disasm.rs`: `disassemble`, 곧 `fung dump bytecode`의 출력과, 표를 모두 적는 `describe`(`fung dump proto`). 칸의 이름은 실행에 쓰이지 않는다. 이름 해석이 "어느 이름이 어느 칸을 얻었는가"를 함수마다 적어 두고(`FnInfo::locals`), 컴파일러가 명령을 내며 "이 명령부터 이 칸은 이 이름"을 원형의 `locals`에 남긴 것을 역어셈블러가 읽을 뿐이다. 디버거가 변수 이름을 보이려고 쓰는 디버그 정보와 같은 생각이다.
-- `crates/fung-front/src/bytecode/verify.rs`: 바이트코드 검증기 `verify`(위 일곱 검사, 최대 스택 높이 `Verified::max_stack`).
-- `crates/fung-front/src/compiler.rs`: `compile`과 `Compiler::block`(문장, `POP`, `CLEARLOCAL`), `Compiler::expr`(코어 형태마다 명령 내기), `Compiler::op`, `Compiler::if_expr`(점프 둘), `Compiler::let_stmt`. 함수와 호출은 `crates/fung-front/src/compiler/fn_.rs`의 `Compiler::function`과 `Compiler::call`.
+- `crates/fung-front/src/bytecode/disasm.rs`: `disassemble`, 곧 `fung dump bytecode`의 출력과, 표를 모두 적는 `describe`(`fung dump proto`). 칸의 이름은 실행에 쓰이지 않는다. 이름 해석이 "어느 이름이 어느 칸을 얻었는가"를 함수마다 적어 두고(`FnInfo::locals`), 컴파일러가 명령을 내며 "이 명령부터 이 칸은 이 이름"을 원형의 `locals`에 남긴 것을 역어셈블러가 읽을 뿐이다. `match` 절의 머리에서 놓는 칸에는, 앞 절의 패턴이 묶은 뒤 가드가 실패해 남았을 수 있는 이름을 적는다(그런 절이 여럿이면 `b | y`). 디버거가 변수 이름을 보이려고 쓰는 디버그 정보와 같은 생각이다.
+- `crates/fung-front/src/bytecode/verify.rs`: 바이트코드 검증기 `verify`(위 일곱 검사).
+- `crates/fung-front/src/compiler.rs`: `compile`과 `Compiler::block`(문장, `CLEARLOCAL`)과 `Compiler::discard`(버려지는 자리의 `POP`을 가지의 끝으로), `Compiler::expr`(코어 형태마다 명령 내기), `Compiler::op`, `Compiler::choice`(`if`의 점프 둘), `Compiler::let_stmt`. 함수와 호출은 `crates/fung-front/src/compiler/fn_.rs`의 `Compiler::function`과 `Compiler::call`.
 - `crates/fung-vm/src/vm/link.rs`: 원형을 실행용 `RtProto`로 바꾸며 상수를 실제 값으로 채우는 `link`.
 - `crates/fung-vm/src/vm.rs`: `Task`와 그 실행 상태 `Fiber`(값 스택 `stack`과 프레임 목록 `frames`), 실행 루프 `Task::step_loop`, 정수 빠른 길 `Task::binary`.
 - `crates/fung-vm/src/vm/frame.rs`: `Frame { closure, ip, base, floor, tail_calls, entry, extra }`(원형은 `proto()`, 전역 표는 `globals()`로 클로저에서 읽는다).

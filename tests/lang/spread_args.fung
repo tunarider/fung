@@ -10,3 +10,11 @@ print(add(...xs), add(10, ...[20]), add(...0..2, c: 5), add(...[1, 2, 3]))
 plus = add(100, _, ...[1])
 print(plus(10), sum(...[[4, 5]]))
 # expect: 111 9
+# A spread may give a parameter that has a default: the call is not
+# known to leave it out, so a statement that gives `print` this way is
+# not taken for one that only computes (E0234).
+fn visit(items, cb = nil) = cb == nil then items else map(items, cb)
+rest = [print]
+visit(["a", "b"], ...rest)
+# expect: a
+# expect: b

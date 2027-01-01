@@ -14,6 +14,7 @@
 | 1 | print(map(1, x => x))
 |   |           ^
 |   |
+|   note: `xs` is a parameter of `map`
 -- exit: 2
 ==== "print(map([1], 1))"
 -- stdout
@@ -24,6 +25,7 @@
 | 1 | print(map([1], 1))
 |   |                ^
 |   |
+|   note: `f` is a parameter of `map`
 -- exit: 2
 ==== "print(map(1, 1))"
 -- stdout
@@ -34,6 +36,7 @@
 | 1 | print(map(1, 1))
 |   |           ^
 |   |
+|   note: `xs` is a parameter of `map`
 -- exit: 2
 ==== "print(map([1, 2], x => x / 0))"
 -- stdout
@@ -70,6 +73,7 @@
 | 1 | print(map([1, 2], (a, b) => a + b))
 |   |          ^
 |   |
+|   note: `b` is a parameter of the function, declared at -e:1
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -87,6 +91,7 @@
 | 1 | print(fold(1, 0, 1))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `fold`
 -- exit: 2
 ==== "print(fold([1], 0, 1))"
 -- stdout
@@ -97,6 +102,7 @@
 | 1 | print(fold([1], 0, 1))
 |   |                    ^
 |   |
+|   note: `f` is a parameter of `fold`
 -- exit: 2
 ==== "fn g(acc, x) = x == 3 then fail(\"three\") else acc + x\nprint(fold([1, 2, 3], 0, g))"
 -- stdout
@@ -151,6 +157,7 @@
 | 1 | print(filter("ab", _x => true))
 |   |              ^
 |   |
+|   note: `xs` is a parameter of `filter`
 -- exit: 2
 ==== "print(filter(\"ab\", 1))"
 -- stdout
@@ -161,6 +168,7 @@
 | 1 | print(filter("ab", 1))
 |   |              ^
 |   |
+|   note: `xs` is a parameter of `filter`
 -- exit: 2
 ==== "print(filter([1], 1))"
 -- stdout
@@ -171,6 +179,7 @@
 | 1 | print(filter([1], 1))
 |   |                   ^
 |   |
+|   note: `f` is a parameter of `filter`
 -- exit: 2
 ==== "print(each([1, 2], x => print(x)), each(0..0, _x => fail(\"no\")))"
 -- stdout
@@ -188,6 +197,7 @@
 | 1 | print(each({a: 1}, x => x))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `each`
 -- exit: 2
 ==== "print(each([1], nil))"
 -- stdout
@@ -198,6 +208,7 @@
 | 1 | print(each([1], nil))
 |   |                 ^
 |   |
+|   note: `f` is a parameter of `each`
 -- exit: 2
 ==== "print(sort([3, 1, 2]), sort([\"b\", \"a\", \"c\"]), sort([]), sort(3..3), sort([2.5, 1, 3]), sort([[2], [1, 2], [1]]))"
 -- stdout
@@ -249,6 +260,7 @@
 | 1 | print(sort(1))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `sort`
 -- exit: 2
 ==== "print(sort_by([\"ccc\", \"a\", \"bb\"], len), sort_by([3, 1… (134 bytes, 76eb61a34121a322)
 -- stdout
@@ -264,6 +276,7 @@
 | 1 | print(sort_by(1, 1))
 |   |               ^
 |   |
+|   note: `xs` is a parameter of `sort_by`
 -- exit: 2
 ==== "print(sort_by([1], 1))"
 -- stdout
@@ -274,6 +287,7 @@
 | 1 | print(sort_by([1], 1))
 |   |                    ^
 |   |
+|   note: `f` is a parameter of `sort_by`
 -- exit: 2
 ==== "print(sort_by([1, 2], x => x == 1 then \"a\" else 1))"
 -- stdout
@@ -326,6 +340,7 @@
 | 1 | print(find(1, 1))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `find`
 -- exit: 2
 ==== "print(find([1], 1))"
 -- stdout
@@ -336,6 +351,7 @@
 | 1 | print(find([1], 1))
 |   |                 ^
 |   |
+|   note: `f` is a parameter of `find`
 -- exit: 2
 ==== "print(any([1, 2], x => x > 1), any([], _x => true), all([],… (125 bytes, 92907da77d1ebffc)
 -- stdout
@@ -351,6 +367,7 @@
 | 1 | print(any(1, x => x))
 |   |           ^
 |   |
+|   note: `xs` is a parameter of `any`
 -- exit: 2
 ==== "print(all([1], _x => nil))"
 -- stdout
@@ -373,6 +390,7 @@
 | 1 | print(any([1], "f"))
 |   |                ^
 |   |
+|   note: `f` is a parameter of `any`
 -- exit: 2
 ==== "print(flatten([[1], 0..2, [], [[3]]]), flatten([]))"
 -- stdout
@@ -388,6 +406,7 @@
 | 1 | print(flatten([[1], 2]))
 |   |              ^
 |   |
+|   note: `xs` is a parameter of `flatten`
 |  call path (innermost first):
 |    -e:1       <entry>
 |  help: every element of `flatten`'s list is a list or a range; put a single value in a list: `[x]`
@@ -401,6 +420,7 @@
 | 1 | print(flatten(0..3))
 |   |              ^
 |   |
+|   note: `xs` is a parameter of `flatten`
 |  call path (innermost first):
 |    -e:1       <entry>
 |  help: every element of `flatten`'s list is a list or a range; put a single value in a list: `[x]`
@@ -414,6 +434,7 @@
 | 1 | print(flatten(1))
 |   |               ^
 |   |
+|   note: `xs` is a parameter of `flatten`
 -- exit: 2
 ==== "print(group_by([\"ab\", \"c\", \"ad\", \"ce\"], s => s[..1]))"
 -- stdout
@@ -455,6 +476,7 @@
 | 1 | print(group_by(1, 1))
 |   |                ^
 |   |
+|   note: `xs` is a parameter of `group_by`
 -- exit: 2
 ==== "print(group_by([1], 1))"
 -- stdout
@@ -465,6 +487,7 @@
 | 1 | print(group_by([1], 1))
 |   |                     ^
 |   |
+|   note: `f` is a parameter of `group_by`
 -- exit: 2
 ==== "print(pairs({b: 1, a: 2}), pairs({}))"
 -- stdout
@@ -480,6 +503,7 @@
 | 1 | print(pairs([1]))
 |   |             ^
 |   |
+|   note: `m` is a parameter of `pairs`
 -- exit: 2
 ==== "m = {a: 1}\nprint(put(m, \"b\", 2), put(m, \"a\", 3), m)"
 -- stdout
@@ -495,6 +519,7 @@
 | 1 | print(put(1, "a", 2))
 |   |           ^
 |   |
+|   note: `m` is a parameter of `put`
 -- exit: 2
 ==== "print(put({}, 1, 2))"
 -- stdout
@@ -536,6 +561,7 @@
 | 1 | print(merge({}, 1))
 |   |                 ^
 |   |
+|   note: `b` is a parameter of `merge`
 -- exit: 2
 ==== "print(merge(1, {}))"
 -- stdout
@@ -546,6 +572,7 @@
 | 1 | print(merge(1, {}))
 |   |             ^
 |   |
+|   note: `a` is a parameter of `merge`
 -- exit: 2
 ==== "print(remove({a: 1, b: 2}, \"a\"), remove({}, \"x\"))"
 -- stdout
@@ -574,6 +601,7 @@
 | 1 | print(remove([], "a"))
 |   |              ^
 |   |
+|   note: `m` is a parameter of `remove`
 -- exit: 2
 ==== "print(chars(\"참치\"), chars(\"\"), chars(\"a\u{301}b\"))"
 -- stdout
@@ -589,6 +617,7 @@
 | 1 | print(chars(1))
 |   |             ^
 |   |
+|   note: `s` is a parameter of `chars`
 -- exit: 2
 ==== "print(split(\"a,b,,c\", \",\"), chars(\"참치\"), split(\"\", \",\"), split(\"abc\", \"abc\"))"
 -- stdout
@@ -604,6 +633,7 @@
 | 1 | print(split(1, ","))
 |   |             ^
 |   |
+|   note: `s` is a parameter of `split`
 -- exit: 2
 ==== "print(split(\"a\", 1))"
 -- stdout
@@ -614,6 +644,7 @@
 | 1 | print(split("a", 1))
 |   |                  ^
 |   |
+|   note: `sep` is a parameter of `split`
 -- exit: 2
 ==== "print(join([\"a\", 1, 2.0, 'x, [1, \"b\"]], \"-\"), join([]), join(0..3), join([\"a\", \"b\"]))"
 -- stdout
@@ -656,6 +687,7 @@
 | 1 | print(join(1, 2))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `join`
 -- exit: 2
 ==== "print(join([\"a\"], 1))"
 -- stdout
@@ -666,6 +698,7 @@
 | 1 | print(join(["a"], 1))
 |   |                   ^
 |   |
+|   note: `sep` is a parameter of `join`
 -- exit: 2
 ==== "print(join([\"a\"], sep: \"+\"))"
 -- stdout
@@ -686,6 +719,7 @@
 | 1 | print(trim("aa", ""))
 |   |           ^
 |   |
+|   note: `cut` is a parameter of `trim`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -698,6 +732,7 @@
 | 1 | print(trim(1))
 |   |            ^
 |   |
+|   note: `s` is a parameter of `trim`
 -- exit: 2
 ==== "print(trim(\"a\", 1))"
 -- stdout
@@ -708,6 +743,7 @@
 | 1 | print(trim("a", 1))
 |   |                 ^
 |   |
+|   note: `cut` is a parameter of `trim`
 -- exit: 2
 ==== "print(upper(\"aéß ﬃ ǅ\"), lower(\"AÉ İ Σ ǅ\"), upper(\"ᾳ ᾀ\"), lower(\"ẞ\"))"
 -- stdout
@@ -723,12 +759,14 @@
 | 1 | print(upper(1), lower(1))
 |   |             ^
 |   |
+|   note: `s` is a parameter of `upper`
 | error[E0403]: argument `s` must be str, got int
 |   --> -e:1:23
 |   |
 | 1 | print(upper(1), lower(1))
 |   |                       ^
 |   |
+|   note: `s` is a parameter of `lower`
 -- exit: 2
 ==== "print(lower(nil))"
 -- stdout
@@ -739,6 +777,7 @@
 | 1 | print(lower(nil))
 |   |             ^
 |   |
+|   note: `s` is a parameter of `lower`
 -- exit: 2
 ==== "print(replace(\"a-b-c\", \"-\", \"+\"), replace(\"\", \"a\", \"x\"), replace(\"aaa\", \"aa\", \"b\"))"
 -- stdout
@@ -754,6 +793,7 @@
 | 1 | print(replace("ab", "", "-"))
 |   |              ^
 |   |
+|   note: `old` is a parameter of `replace`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -766,6 +806,7 @@
 | 1 | print(replace("a", "b", 1))
 |   |                         ^
 |   |
+|   note: `new` is a parameter of `replace`
 -- exit: 2
 ==== "print(replace(1, 2, 3))"
 -- stdout
@@ -776,6 +817,7 @@
 | 1 | print(replace(1, 2, 3))
 |   |               ^
 |   |
+|   note: `s` is a parameter of `replace`
 -- exit: 2
 ==== "print(starts_with(\"abc\", \"ab\"), starts_with(\"참치\", \"참… (150 bytes, 642258345f096520)
 -- stdout
@@ -791,6 +833,7 @@
 | 1 | print(ends_with("a", ""))
 |   |                ^
 |   |
+|   note: `suffix` is a parameter of `ends_with`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -803,6 +846,7 @@
 | 1 | print(starts_with("", ""))
 |   |                  ^
 |   |
+|   note: `prefix` is a parameter of `starts_with`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -828,6 +872,7 @@
 | 1 | print(starts_with(1, "a"))
 |   |                   ^
 |   |
+|   note: `s` is a parameter of `starts_with`
 -- exit: 2
 ==== "print(ends_with(\"a\", 1))"
 -- stdout
@@ -838,6 +883,7 @@
 | 1 | print(ends_with("a", 1))
 |   |                      ^
 |   |
+|   note: `suffix` is a parameter of `ends_with`
 -- exit: 2
 ==== "print(repeat(\"ab\", 3), repeat(\"참\", 2), repeat(\"x\", 0), repeat(\"\", 1000000000000))"
 -- stdout
@@ -882,6 +928,7 @@
 | 1 | print(repeat(1, 2))
 |   |              ^
 |   |
+|   note: `s` is a parameter of `repeat`
 -- exit: 2
 ==== "print(repeat(\"a\", \"2\"))"
 -- stdout
@@ -892,6 +939,8 @@
 | 1 | print(repeat("a", "2"))
 |   |                   ^
 |   |
+|   note: `n` is a parameter of `repeat`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== "print(repeat(\"a\", 2.0))"
 -- stdout
@@ -902,6 +951,7 @@
 | 1 | print(repeat("a", 2.0))
 |   |                   ^
 |   |
+|   note: `n` is a parameter of `repeat`
 -- exit: 2
 ==== "print(int(3), int(3.9), int(-3.9), parse_int(\"42\")!, parse_int(\"-1_000\")!, parse_int(\"+7\")!)"
 -- stdout
@@ -923,29 +973,27 @@
 ==== "print(int(\"42\"))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert "42" to int
-|   --> -e:1:10
+| error[E0403]: argument `x` must be int | float, got str
+|   --> -e:1:11
 |   |
 | 1 | print(int("42"))
-|   |          ^
+|   |           ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
-|  help: `int` converts between numbers; read a number from text with `parse_int(s)!`, or handle its Err
--- exit: 1
+|   note: `x` is a parameter of `int`
+|  help: read a number from text with `parse_int(s)!` or `parse_float(s)!`, or handle its Err
+-- exit: 2
 ==== "print(float(\"2.5\"))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert "2.5" to float
-|   --> -e:1:12
+| error[E0403]: argument `x` must be int | float, got str
+|   --> -e:1:13
 |   |
 | 1 | print(float("2.5"))
-|   |            ^
+|   |             ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
-|  help: `float` converts between numbers; read a number from text with `parse_float(s)!`, or handle its Err
--- exit: 1
+|   note: `x` is a parameter of `float`
+|  help: read a number from text with `parse_int(s)!` or `parse_float(s)!`, or handle its Err
+-- exit: 2
 ==== "print(parse_int(\" 1\")!)"
 -- stdout
 -- stderr
@@ -961,15 +1009,14 @@
 ==== "print(int(true))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert true to int
-|   --> -e:1:10
+| error[E0403]: argument `x` must be int | float, got bool
+|   --> -e:1:11
 |   |
 | 1 | print(int(true))
-|   |          ^
+|   |           ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
--- exit: 1
+|   note: `x` is a parameter of `int`
+-- exit: 2
 ==== "print(int(9.3e18))"
 -- stdout
 -- stderr
@@ -1002,15 +1049,14 @@
 ==== "print(int([1]))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert [1] to int
-|   --> -e:1:10
+| error[E0403]: argument `x` must be int | float, got list
+|   --> -e:1:11
 |   |
 | 1 | print(int([1]))
-|   |          ^
+|   |           ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
--- exit: 1
+|   note: `x` is a parameter of `int`
+-- exit: 2
 ==== "print(parse_int(\"1__0\")!)"
 -- stdout
 -- stderr
@@ -1062,15 +1108,14 @@
 ==== "print(float(nil))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert nil to float
-|   --> -e:1:12
+| error[E0403]: argument `x` must be int | float, got nil
+|   --> -e:1:13
 |   |
 | 1 | print(float(nil))
-|   |            ^
+|   |             ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
--- exit: 1
+|   note: `x` is a parameter of `float`
+-- exit: 2
 ==== "print(str(\"a\"), str(1), str(1.0), str('ok), str([1, \"a\"… (133 bytes, ea1dad75f3f1af5c)
 -- stdout
 | a 1 1.0 'ok [1, "a"] {a: "b"} nil 1s (1, "x") Ok("x")
@@ -1113,15 +1158,14 @@
 ==== "print(sym(1))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert 1 to sym
-|   --> -e:1:10
+| error[E0403]: argument `x` must be str | sym, got int
+|   --> -e:1:11
 |   |
 | 1 | print(sym(1))
-|   |          ^
+|   |           ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
--- exit: 1
+|   note: `x` is a parameter of `sym`
+-- exit: 2
 ==== "print(parse_int(\"12\"), parse_int(\"x\"), parse_int(\" 1\"… (122 bytes, 696896cff831da33)
 -- stdout
 | Ok(12) Err({kind: 'parse, message: "not an integer: \"x\""}) Err({kind: 'parse, message: "not an integer: \" 1\""}) Ok(1000) Err({kind: 'parse, message: "not an integer: \"99999999999999999999\" (an int holds -9223372036854775808 to 9223372036854775807)"})
@@ -1136,6 +1180,7 @@
 | 1 | print(parse_int(1))
 |   |                 ^
 |   |
+|   note: `s` is a parameter of `parse_int`
 -- exit: 2
 ==== "print(parse_float(\"1.5\"), parse_float(\"x\"), parse_float(\"1e400\"), parse_float(\"nan\"))"
 -- stdout
@@ -1151,6 +1196,7 @@
 | 1 | print(parse_float(nil))
 |   |                   ^
 |   |
+|   note: `s` is a parameter of `parse_float`
 -- exit: 2
 ==== "print(parse_dur(\"1h30m\"), parse_dur(\" 500ms \"), parse_d… (194 bytes, f890c6d8ca52bd73)
 -- stdout
@@ -1166,6 +1212,7 @@
 | 1 | print(parse_dur(5))
 |   |                 ^
 |   |
+|   note: `s` is a parameter of `parse_dur`
 -- exit: 2
 ==== "print(len(\"참치\"), len([1, 2]), len({a: 1}), len(0..10), len(5..5), len(\"\"))"
 -- stdout
@@ -1181,6 +1228,7 @@
 | 1 | print(len(1))
 |   |           ^
 |   |
+|   note: `x` is a parameter of `len`
 -- exit: 2
 ==== "print(len(nil))"
 -- stdout
@@ -1191,6 +1239,7 @@
 | 1 | print(len(nil))
 |   |           ^
 |   |
+|   note: `x` is a parameter of `len`
 -- exit: 2
 ==== "print(type_of(1), type_of(\"a\"), type_of(nil), type_of(Ok(… (209 bytes, e91e012969de3e10)
 -- stdout
@@ -1258,6 +1307,7 @@
 | 1 | print(with(() => 1, 2, r => r))
 |   |                     ^
 |   |
+|   note: `use` is a parameter of `with`
 -- exit: 2
 ==== "with(() => nil, _ => print(\"hi\"), _ => print(\"bye\"))"
 -- stdout
@@ -1282,6 +1332,8 @@
 | 1 | exit("a")
 |   |      ^
 |   |
+|   note: `code` is a parameter of `exit`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== "exit(code: 4)"
 -- stdout
@@ -1301,6 +1353,7 @@
 | 1 | print(read_line(1))
 |   |                 ^
 |   |
+|   note: `file` is a parameter of `read_line`
 -- exit: 2
 ==== "print(read_lines(\"x\"))" stdin "line1\r\nline2\nlast"
 -- stdout
@@ -1311,6 +1364,7 @@
 | 1 | print(read_lines("x"))
 |   |                  ^
 |   |
+|   note: `file` is a parameter of `read_lines`
 -- exit: 2
 ==== "print(dbg(1 + 2))"
 -- stdout
@@ -1382,6 +1436,7 @@
 | 1 | print(fold([1, 2], 0))
 |   |           ^
 |   |
+|   note: `f` is a parameter of `fold`
 -- exit: 2
 ==== "print(join([\"a\"], \"-\", \"x\"))"
 -- stdout
@@ -1520,15 +1575,14 @@
 ==== "print(int(1s))"
 -- stdout
 -- stderr
-| error[E0513]: cannot convert 1s to int
-|   --> -e:1:10
+| error[E0403]: argument `x` must be int | float, got dur
+|   --> -e:1:11
 |   |
 | 1 | print(int(1s))
-|   |          ^
+|   |           ^
 |   |
-|  call path (innermost first):
-|    -e:1       <entry>
--- exit: 1
+|   note: `x` is a parameter of `int`
+-- exit: 2
 ==== "print(str(-0.0), str(1e21), str(1.5e-7), str(100000000000000000000.0))"
 -- stdout
 | -0.0 1e21 1.5e-7 100000000000000000000.0
@@ -1681,6 +1735,7 @@
 | 1 | print(fold(["a"], "", join))
 |   |           ^
 |   |
+|   note: `xs` is a parameter of `join`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -1812,6 +1867,8 @@
 | 2 | take([1], "x")
 |   |           ^
 |   |
+|   note: `n` is a parameter of `take`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== "fn f(x) = take(x, \"a\")\nf([1])"
 -- stdout
@@ -1822,32 +1879,36 @@
 | 1 | fn f(x) = take(x, "a")
 |   |                   ^
 |   |
+|   note: `n` is a parameter of `take`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== "sum([1, \"a\"])"
 -- stdout
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding str
 |   --> -e:1:4
 |   |
 | 1 | sum([1, "a"])
 |   |    ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    -e:1       <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== "map([[1, \"a\"]], sum)"
 -- stdout
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding str
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding str
 |   --> -e:1:4
 |   |
 | 1 | map([[1, "a"]], sum)
 |   |    ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    -e:1       <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== "pad_left(\"a\", 3, \"\")"
 -- stdout
@@ -1858,6 +1919,7 @@
 | 1 | pad_left("a", 3, "")
 |   |         ^
 |   |
+|   note: `pad` is a parameter of `pad_left`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -1910,6 +1972,7 @@
 | 1 | print(get([1], 0))
 |   |           ^
 |   |
+|   note: `m` is a parameter of `get`
 -- exit: 2
 ==== "print(lines(1))"
 -- stdout
@@ -1920,6 +1983,7 @@
 | 1 | print(lines(1))
 |   |             ^
 |   |
+|   note: `s` is a parameter of `lines`
 -- exit: 2
 ==== "print(keys([]))"
 -- stdout
@@ -1930,32 +1994,35 @@
 | 1 | print(keys([]))
 |   |            ^
 |   |
+|   note: `m` is a parameter of `keys`
 -- exit: 2
 ==== "print(sum([nil]))"
 -- stdout
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding nil
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding nil
 |   --> -e:1:10
 |   |
 | 1 | print(sum([nil]))
 |   |          ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    -e:1       <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== "print(sum([true]))"
 -- stdout
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding bool
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding bool
 |   --> -e:1:10
 |   |
 | 1 | print(sum([true]))
 |   |          ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    -e:1       <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== "print(max([nil]))"
 -- stdout
@@ -2100,15 +2167,16 @@
 ==== "import time\nprint(sum([time.now()]))"
 -- stdout
 -- stderr
-| error[E0403]: argument `xs` must be a list, range or receiver of numbers or durations, got a list holding time
+| error[E0403]: argument `xs` must be a list, range or receiver of numbers, got a list holding time
 |   --> -e:2:10
 |   |
 | 2 | print(sum([time.now()]))
 |   |          ^
 |   |
+|   note: `xs` is a parameter of `sum`
 |  call path (innermost first):
 |    -e:2       <entry>
-|  help: `sum` adds numbers and durations; join text with `join`, lists with `flatten`
+|  help: `sum` adds numbers; join text with `join`, lists with `flatten`
 -- exit: 1
 ==== "import conc\nprint(conc.retry(() => 1 / 0))"
 -- stdout
@@ -2142,6 +2210,7 @@
 | 1 | fn top(xs) = reverse(xs)
 |   |                     ^
 |   |
+|   note: `xs` is a parameter of `reverse`
 |  call path (innermost first):
 |    -e:1       top
 |    -e:2       <entry>
@@ -2167,6 +2236,7 @@
 | 1 | print(keys([1]))
 |   |            ^
 |   |
+|   note: `m` is a parameter of `keys`
 -- exit: 2
 ==== "print(values(1))"
 -- stdout
@@ -2177,6 +2247,7 @@
 | 1 | print(values(1))
 |   |              ^
 |   |
+|   note: `m` is a parameter of `values`
 -- exit: 2
 ==== "print(unique(\"aab\"))"
 -- stdout
@@ -2187,6 +2258,7 @@
 | 1 | print(unique("aab"))
 |   |              ^
 |   |
+|   note: `xs` is a parameter of `unique`
 -- exit: 2
 ==== "print(take(\"abc\", 1))"
 -- stdout
@@ -2197,6 +2269,7 @@
 | 1 | print(take("abc", 1))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `take`
 -- exit: 2
 ==== "print(drop(\"abc\", 1))"
 -- stdout
@@ -2207,6 +2280,7 @@
 | 1 | print(drop("abc", 1))
 |   |            ^
 |   |
+|   note: `xs` is a parameter of `drop`
 -- exit: 2
 ==== "print([sym_name('ok), sym_name(Red), sym_name(sym(\"a\"))])"
 -- stdout
@@ -2222,6 +2296,7 @@
 | 1 | print(sym_name("ok"))
 |   |                ^
 |   |
+|   note: `s` is a parameter of `sym_name`
 -- exit: 2
 ==== "print(is_utf8(\"é\"), is_utf8(\"\\xff\"))"
 -- stdout
@@ -2242,6 +2317,7 @@
 | 1 | print(env())
 |   |          ^
 |   |
+|   note: `name` is a parameter of `env`
 -- exit: 2
 ==== "print(range(3))"
 -- stdout
@@ -2287,6 +2363,7 @@
 | 1 | print(take([1]))
 |   |           ^
 |   |
+|   note: `n` is a parameter of `take`
 -- exit: 2
 ==== "import conc\nprint(conc.retry(() => Ok(1)), conc.retry(() =… (142 bytes, ab4bf80a56fb6802)
 -- stdout
@@ -2319,6 +2396,7 @@
 | 1 | spawn()
 |   |      ^
 |   |
+|   note: `s` is a parameter of `spawn`
 -- exit: 2
 ==== "spawn(1, 2)"
 -- stdout
@@ -2329,6 +2407,7 @@
 | 1 | spawn(1, 2)
 |   |       ^
 |   |
+|   note: `s` is a parameter of `spawn`
 -- exit: 2
 ==== "channel(1, 2)"
 -- stdout
@@ -2359,6 +2438,7 @@
 | 1 | recv()
 |   |     ^
 |   |
+|   note: `rx` is a parameter of `recv`
 -- exit: 2
 ==== "swap(1)"
 -- stdout
@@ -2369,6 +2449,7 @@
 | 1 | swap(1)
 |   |     ^
 |   |
+|   note: `f` is a parameter of `swap`
 -- exit: 2
 ==== "sleep(d: 1ms, d: 2ms)"
 -- stdout
@@ -2394,6 +2475,7 @@
 | 1 | scope(s => spawn(s, 1))
 |   |                     ^
 |   |
+|   note: `f` is a parameter of `spawn`
 -- exit: 2
 ==== "await(1)"
 -- stdout
@@ -2404,6 +2486,7 @@
 | 1 | await(1)
 |   |       ^
 |   |
+|   note: `t` is a parameter of `await`
 -- exit: 2
 ==== "cancel(1)"
 -- stdout
@@ -2414,6 +2497,7 @@
 | 1 | cancel(1)
 |   |        ^
 |   |
+|   note: `t` is a parameter of `cancel`
 -- exit: 2
 ==== "t = scope(s => spawn(s, () => 1))!\nprint(t, [t], t == t, type_of(t), await(t), await(t), cancel(t))"
 -- stdout
@@ -2461,6 +2545,7 @@
 | 1 | sleep(1)
 |   |       ^
 |   |
+|   note: `d` is a parameter of `sleep`
 -- exit: 2
 ==== "sleep(\"1s\")"
 -- stdout
@@ -2471,6 +2556,8 @@
 | 1 | sleep("1s")
 |   |       ^
 |   |
+|   note: `d` is a parameter of `sleep`
+|  help: read a duration from text with `parse_dur(s)!`, or handle its Err
 -- exit: 2
 ==== "import conc\nprint(conc.retry(() => Err(1), times: 2, delay: 1ms))"
 -- stdout
@@ -2513,6 +2600,7 @@
 | 2 | len(rx)
 |   |    ^
 |   |
+|   note: `x` is a parameter of `len`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -2549,6 +2637,7 @@
 | 1 | channel(-1)
 |   |        ^
 |   |
+|   note: `n` is a parameter of `channel`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2561,6 +2650,7 @@
 | 1 | channel(1.5)
 |   |         ^
 |   |
+|   note: `n` is a parameter of `channel`
 -- exit: 2
 ==== "channel(\"a\")"
 -- stdout
@@ -2571,6 +2661,8 @@
 | 1 | channel("a")
 |   |         ^
 |   |
+|   note: `n` is a parameter of `channel`
+|  help: read a number from text with `parse_int(s)!`, or handle its Err
 -- exit: 2
 ==== "(tx, rx) = channel(17592186044410)\nprint(send(tx, 1), recv(rx))"
 -- stdout
@@ -2586,6 +2678,7 @@
 | 1 | send(1, 2)
 |   |      ^
 |   |
+|   note: `tx` is a parameter of `send`
 -- exit: 2
 ==== "recv(1)"
 -- stdout
@@ -2596,6 +2689,7 @@
 | 1 | recv(1)
 |   |      ^
 |   |
+|   note: `rx` is a parameter of `recv`
 -- exit: 2
 ==== "close(1)"
 -- stdout
@@ -2606,6 +2700,7 @@
 | 1 | close(1)
 |   |       ^
 |   |
+|   note: `x` is a parameter of `close`
 -- exit: 2
 ==== "(buf_tx, buf) = channel(2)\nsend(buf_tx, \"a\")\nclose(buf_… (226 bytes, f89af6beb2cc101f)
 -- stdout
@@ -2641,6 +2736,7 @@
 | 4 | map(c, 3)
 |   |        ^
 |   |
+|   note: `f` is a parameter of `map`
 -- exit: 2
 ==== "print(exec([\"echo\", \"hi there\"]))"
 -- stdout
@@ -2713,6 +2809,7 @@
 | 1 | print(sh(`echo $PWD`, cwd: ""))
 |   |         ^
 |   |
+|   note: `cwd` is a parameter of `sh`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2755,6 +2852,7 @@
 | 1 | print(exec(["sh"], env: {"A\u{0}": "x"}))
 |   |           ^
 |   |
+|   note: `env` is a parameter of `exec`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2777,6 +2875,7 @@
 | 1 | print(exec(["sh", "-c", `echo $FOO`], env: {"FOO": 1}))
 |   |           ^
 |   |
+|   note: `env` is a parameter of `exec`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2789,6 +2888,7 @@
 | 1 | print(exec(["sh"], env: 1))
 |   |                         ^
 |   |
+|   note: `env` is a parameter of `exec`
 -- exit: 2
 ==== "print(exec([\"cat\"], stdin: 1))"
 -- stdout
@@ -2799,6 +2899,7 @@
 | 1 | print(exec(["cat"], stdin: 1))
 |   |                            ^
 |   |
+|   note: `stdin` is a parameter of `exec`
 -- exit: 2
 ==== "print(exec([\"cat\"], cwd: 1, env: 1))"
 -- stdout
@@ -2809,6 +2910,7 @@
 | 1 | print(exec(["cat"], cwd: 1, env: 1))
 |   |                          ^
 |   |
+|   note: `cwd` is a parameter of `exec`
 -- exit: 2
 ==== "print(exec([1], cwd: 1))"
 -- stdout
@@ -2819,6 +2921,7 @@
 | 1 | print(exec([1], cwd: 1))
 |   |                      ^
 |   |
+|   note: `cwd` is a parameter of `exec`
 -- exit: 2
 ==== "print(sh(1), 2)"
 -- stdout
@@ -2829,6 +2932,7 @@
 | 1 | print(sh(1), 2)
 |   |          ^
 |   |
+|   note: `cmd` is a parameter of `sh`
 -- exit: 2
 ==== "print(exec(\"ls\"))"
 -- stdout
@@ -2839,6 +2943,7 @@
 | 1 | print(exec("ls"))
 |   |            ^
 |   |
+|   note: `cmd` is a parameter of `exec`
 -- exit: 2
 ==== "print(exec([1]))"
 -- stdout
@@ -2849,6 +2954,7 @@
 | 1 | print(exec([1]))
 |   |           ^
 |   |
+|   note: `cmd` is a parameter of `exec`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2861,6 +2967,7 @@
 | 1 | print(exec([]))
 |   |           ^
 |   |
+|   note: `cmd` is a parameter of `exec`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2873,6 +2980,7 @@
 | 1 | print(exec())
 |   |           ^
 |   |
+|   note: `cmd` is a parameter of `exec`
 -- exit: 2
 ==== "print(exec([\"true\"], shell: 1))"
 -- stdout
@@ -2893,6 +3001,7 @@
 | 1 | print(env(1))
 |   |           ^
 |   |
+|   note: `name` is a parameter of `env`
 -- exit: 2
 ==== "print(env(\"FUNG_TEST_UNSET_VAR\"), type_of(env_all()), env(\"HOME\") == env_all()[\"HOME\"])"
 -- stdout
@@ -2908,6 +3017,7 @@
 | 1 | print(env(""))
 |   |          ^
 |   |
+|   note: `name` is a parameter of `env`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2920,6 +3030,7 @@
 | 1 | print(env("A=B"))
 |   |          ^
 |   |
+|   note: `name` is a parameter of `env`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -2932,6 +3043,7 @@
 | 1 | print(env("A\u{0}"))
 |   |          ^
 |   |
+|   note: `name` is a parameter of `env`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3037,6 +3149,7 @@
 | 2 | print(path.join("a", 1))
 |   |                ^
 |   |
+|   note: `parts` is a parameter of `join`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -3049,6 +3162,7 @@
 | 2 | print(path.base(1))
 |   |                 ^
 |   |
+|   note: `p` is a parameter of `base`
 -- exit: 2
 ==== "import path\nprint(path.stem(nil), path.dir([]))"
 -- stdout
@@ -3059,12 +3173,14 @@
 | 2 | print(path.stem(nil), path.dir([]))
 |   |                 ^
 |   |
+|   note: `p` is a parameter of `stem`
 | error[E0403]: argument `p` must be str, got list
 |   --> -e:2:32
 |   |
 | 2 | print(path.stem(nil), path.dir([]))
 |   |                                ^
 |   |
+|   note: `p` is a parameter of `dir`
 -- exit: 2
 ==== "import path\nprint(path.abs(1))"
 -- stdout
@@ -3075,6 +3191,7 @@
 | 2 | print(path.abs(1))
 |   |                ^
 |   |
+|   note: `p` is a parameter of `abs`
 -- exit: 2
 ==== "import path\nprint(path.ext(nil))"
 -- stdout
@@ -3085,6 +3202,7 @@
 | 2 | print(path.ext(nil))
 |   |                ^
 |   |
+|   note: `p` is a parameter of `ext`
 -- exit: 2
 ==== "import fs\nprint(fs, fs.open, fs.with_open, fs.read_lines(\"Cargo.toml\")! |> take(1))"
 -- stdout
@@ -3117,6 +3235,7 @@
 | 2 | print(fs.read(1))
 |   |               ^
 |   |
+|   note: `path` is a parameter of `read`
 -- exit: 2
 ==== "import fs\nprint(fs.write(\"x\", nil))"
 -- stdout
@@ -3127,6 +3246,7 @@
 | 2 | print(fs.write("x", nil))
 |   |                     ^
 |   |
+|   note: `text` is a parameter of `write`
 -- exit: 2
 ==== "import fs\nprint(fs.copy(nil, 1))"
 -- stdout
@@ -3137,6 +3257,7 @@
 | 2 | print(fs.copy(nil, 1))
 |   |               ^
 |   |
+|   note: `from` is a parameter of `copy`
 -- exit: 2
 ==== "import fs\nprint(fs.stat())"
 -- stdout
@@ -3147,6 +3268,7 @@
 | 2 | print(fs.stat())
 |   |              ^
 |   |
+|   note: `path` is a parameter of `stat`
 -- exit: 2
 ==== "import fs\nprint(fs.exists(\"x\", \"y\"))"
 -- stdout
@@ -3167,6 +3289,7 @@
 | 2 | print(fs.mkdir(path: 1))
 |   |                      ^
 |   |
+|   note: `path` is a parameter of `mkdir`
 -- exit: 2
 ==== "import fs\nprint(fs.list(1))"
 -- stdout
@@ -3177,6 +3300,7 @@
 | 2 | print(fs.list(1))
 |   |               ^
 |   |
+|   note: `dir` is a parameter of `list`
 -- exit: 2
 ==== "import fs\nprint(fs.glob(nil))"
 -- stdout
@@ -3187,6 +3311,7 @@
 | 2 | print(fs.glob(nil))
 |   |               ^
 |   |
+|   note: `pattern` is a parameter of `glob`
 -- exit: 2
 ==== "import fs\nprint(fs.walk())"
 -- stdout
@@ -3197,6 +3322,7 @@
 | 2 | print(fs.walk())
 |   |              ^
 |   |
+|   note: `dir` is a parameter of `walk`
 -- exit: 2
 ==== "import fs\nprint(fs.walk(dir: 1))"
 -- stdout
@@ -3207,6 +3333,7 @@
 | 2 | print(fs.walk(dir: 1))
 |   |                    ^
 |   |
+|   note: `dir` is a parameter of `walk`
 -- exit: 2
 ==== "import fs\nprint(fs.open(1))"
 -- stdout
@@ -3217,6 +3344,7 @@
 | 2 | print(fs.open(1))
 |   |               ^
 |   |
+|   note: `path` is a parameter of `open`
 -- exit: 2
 ==== "import fs\nprint(fs.open(\"/dev/null\", \"read\"))"
 -- stdout
@@ -3227,6 +3355,7 @@
 | 2 | print(fs.open("/dev/null", "read"))
 |   |                            ^
 |   |
+|   note: `mode` is a parameter of `open`
 -- exit: 2
 ==== "import fs\nprint(fs.open(\"/dev/null\", mode: 1))"
 -- stdout
@@ -3237,6 +3366,7 @@
 | 2 | print(fs.open("/dev/null", mode: 1))
 |   |                                  ^
 |   |
+|   note: `mode` is a parameter of `open`
 -- exit: 2
 ==== "import fs\nprint(fs.open(\"/dev/null\", 'rw))"
 -- stdout
@@ -3247,6 +3377,7 @@
 | 2 | print(fs.open("/dev/null", 'rw))
 |   |              ^
 |   |
+|   note: `mode` is a parameter of `open`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -3259,6 +3390,7 @@
 | 2 | print(fs.open("/dev/null", 'read, 1))
 |   |              ^
 |   |
+|   note: `perm` is a parameter of `open`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -3281,6 +3413,7 @@
 | 1 | print(close(1))
 |   |             ^
 |   |
+|   note: `x` is a parameter of `close`
 -- exit: 2
 ==== "import fs\nprint(close())"
 -- stdout
@@ -3291,6 +3424,7 @@
 | 2 | print(close())
 |   |            ^
 |   |
+|   note: `x` is a parameter of `close`
 -- exit: 2
 ==== "import fs\nprint(fs.write_line(\"x\", \"y\"))"
 -- stdout
@@ -3301,6 +3435,7 @@
 | 2 | print(fs.write_line("x", "y"))
 |   |                     ^
 |   |
+|   note: `file` is a parameter of `write_line`
 -- exit: 2
 ==== "import fs\nprint(fs.write_line(fs.open(\"/dev/null\", 'write)!, 1))"
 -- stdout
@@ -3311,6 +3446,7 @@
 | 2 | print(fs.write_line(fs.open("/dev/null", 'write)!, 1))
 |   |                                                    ^
 |   |
+|   note: `line` is a parameter of `write_line`
 -- exit: 2
 ==== "import fs\nprint(fs.write_line(fs.open(\"/dev/null\")!, 1))"
 -- stdout
@@ -3321,6 +3457,7 @@
 | 2 | print(fs.write_line(fs.open("/dev/null")!, 1))
 |   |                                            ^
 |   |
+|   note: `line` is a parameter of `write_line`
 -- exit: 2
 ==== "print(read_line(1))"
 -- stdout
@@ -3331,6 +3468,7 @@
 | 1 | print(read_line(1))
 |   |                 ^
 |   |
+|   note: `file` is a parameter of `read_line`
 -- exit: 2
 ==== "print(read_lines(\"x\"))"
 -- stdout
@@ -3341,6 +3479,7 @@
 | 1 | print(read_lines("x"))
 |   |                  ^
 |   |
+|   note: `file` is a parameter of `read_lines`
 -- exit: 2
 ==== "import fs\nprint(fs.with_open(\"/dev/null\", 1))"
 -- stdout
@@ -3351,6 +3490,7 @@
 | 2 | print(fs.with_open("/dev/null", 1))
 |   |                                 ^
 |   |
+|   note: `f` is a parameter of `with_open`
 -- exit: 2
 ==== "import fs\nfn g(h: str) = h\nprint(fs.with_open(\"/dev/null\", g))"
 -- stdout
@@ -3430,6 +3570,7 @@
 | 1 | print(take([1], -1))
 |   |           ^
 |   |
+|   note: `n` is a parameter of `take`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3442,6 +3583,7 @@
 | 1 | print(drop([1], -5))
 |   |           ^
 |   |
+|   note: `n` is a parameter of `drop`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3454,6 +3596,7 @@
 | 1 | print(take(0..3, -1))
 |   |           ^
 |   |
+|   note: `n` is a parameter of `take`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3466,6 +3609,7 @@
 | 1 | print(repeat("a", -1))
 |   |             ^
 |   |
+|   note: `n` is a parameter of `repeat`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3478,6 +3622,7 @@
 | 1 | print(pad_left("a", -3))
 |   |               ^
 |   |
+|   note: `n` is a parameter of `pad_left`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3490,6 +3635,7 @@
 | 1 | print(pad_right("a", -3, "-"))
 |   |                ^
 |   |
+|   note: `n` is a parameter of `pad_right`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3502,6 +3648,7 @@
 | 1 | print(iterate(1, x => x + 1, -3))
 |   |              ^
 |   |
+|   note: `n` is a parameter of `iterate`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3519,6 +3666,7 @@
 | 1 | sleep(-1s)
 |   |      ^
 |   |
+|   note: `d` is a parameter of `sleep`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3531,6 +3679,7 @@
 | 1 | print(timeout(() => 1, -1s))
 |   |              ^
 |   |
+|   note: `d` is a parameter of `timeout`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3539,7 +3688,7 @@
 | Err({kind: 'timeout, message: "timed out after 0s"}) nil
 -- stderr
 -- exit: 0
-==== "print(sum([]), sum([1s, 2s]), fold([], 0s, (a, d) => a + d))"
+==== "print(sum([]), fold([1s, 2s], 0s, (a, d) => a + d), fold([], 0s, (a, d) => a + d))"
 -- stdout
 | 0 3s 0s
 -- stderr
@@ -3553,6 +3702,7 @@
 | 2 | print(http.get("http://127.0.0.1:1/", timeout: -1s))
 |   |               ^
 |   |
+|   note: `timeout` is a parameter of `get`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -3565,6 +3715,7 @@
 | 2 | print(http.serve("127.0.0.1:0", r => r, drain: -1s))
 |   |                 ^
 |   |
+|   note: `drain` is a parameter of `serve`
 |  call path (innermost first):
 |    -e:2       <entry>
 -- exit: 1
@@ -3577,6 +3728,7 @@
 | 1 | print(split("abc", ""))
 |   |            ^
 |   |
+|   note: `sep` is a parameter of `split`
 |  call path (innermost first):
 |    -e:1       <entry>
 -- exit: 1
@@ -3714,6 +3866,7 @@
 | 1 | print(sort_by(0..100000000000000000, 1))
 |   |                                      ^
 |   |
+|   note: `f` is a parameter of `sort_by`
 -- exit: 2
 ==== "print(join(0..100000000000000000, \"\"))"
 -- stdout
@@ -3736,6 +3889,7 @@
 | 1 | print(join(0..100000000000000000, 1))
 |   |                                   ^
 |   |
+|   note: `sep` is a parameter of `join`
 -- exit: 2
 ==== "print(flatten(0..100000000000000000))"
 -- stdout
@@ -3763,6 +3917,7 @@
 | 1 | print(find(0..100000000000000000, 1))
 |   |                                   ^
 |   |
+|   note: `f` is a parameter of `find`
 -- exit: 2
 ==== "print(any(0..100000000000000000, _x => true))"
 -- stdout
@@ -3795,6 +3950,7 @@
 | 1 | print(map(0..100000000000000000, 1))
 |   |                                  ^
 |   |
+|   note: `f` is a parameter of `map`
 -- exit: 2
 ==== "print(map(0..100000000000000000, x => x))"
 -- stdout
@@ -3817,6 +3973,7 @@
 | 1 | print(filter(0..100000000000000000, 1))
 |   |                                     ^
 |   |
+|   note: `f` is a parameter of `filter`
 -- exit: 2
 ==== "print(fold(0..100000000000000000, 0, 1))"
 -- stdout
@@ -3827,6 +3984,7 @@
 | 1 | print(fold(0..100000000000000000, 0, 1))
 |   |                                      ^
 |   |
+|   note: `f` is a parameter of `fold`
 -- exit: 2
 ==== "print(each(0..100000000000000000, 1))"
 -- stdout
@@ -3837,6 +3995,7 @@
 | 1 | print(each(0..100000000000000000, 1))
 |   |                                   ^
 |   |
+|   note: `f` is a parameter of `each`
 -- exit: 2
 ==== "print(sort(0..1000000000000000000))"
 -- stdout
@@ -3871,6 +4030,7 @@
 | 1 | print(sort_by(0..1000000000000000000, 1))
 |   |                                       ^
 |   |
+|   note: `f` is a parameter of `sort_by`
 -- exit: 2
 ==== "print(join(0..1000000000000000000, \"\"))"
 -- stdout
@@ -3893,6 +4053,7 @@
 | 1 | print(join(0..1000000000000000000, 1))
 |   |                                    ^
 |   |
+|   note: `sep` is a parameter of `join`
 -- exit: 2
 ==== "print(flatten(0..1000000000000000000))"
 -- stdout
@@ -3920,6 +4081,7 @@
 | 1 | print(find(0..1000000000000000000, 1))
 |   |                                    ^
 |   |
+|   note: `f` is a parameter of `find`
 -- exit: 2
 ==== "print(any(0..1000000000000000000, _x => true))"
 -- stdout
@@ -3952,6 +4114,7 @@
 | 1 | print(map(0..1000000000000000000, 1))
 |   |                                   ^
 |   |
+|   note: `f` is a parameter of `map`
 -- exit: 2
 ==== "print(map(0..1000000000000000000, x => x))"
 -- stdout
@@ -3974,6 +4137,7 @@
 | 1 | print(filter(0..1000000000000000000, 1))
 |   |                                      ^
 |   |
+|   note: `f` is a parameter of `filter`
 -- exit: 2
 ==== "print(fold(0..1000000000000000000, 0, 1))"
 -- stdout
@@ -3984,6 +4148,7 @@
 | 1 | print(fold(0..1000000000000000000, 0, 1))
 |   |                                       ^
 |   |
+|   note: `f` is a parameter of `fold`
 -- exit: 2
 ==== "print(each(0..1000000000000000000, 1))"
 -- stdout
@@ -3994,4 +4159,5 @@
 | 1 | print(each(0..1000000000000000000, 1))
 |   |                                    ^
 |   |
+|   note: `f` is a parameter of `each`
 -- exit: 2

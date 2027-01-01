@@ -66,6 +66,10 @@ struct Compiler<'a> {
     /// (`name_slot`): what `fung dump` shows after a slot number.
     decls: &'a [(usize, String)],
     named: Vec<u32>,
+    /// Nothing receives what this function returns (a `for`'s body, a
+    /// `test` block): its body is statements, each end discarded where
+    /// it stands, and it returns nil (VM71).
+    discards: bool,
 }
 
 /// Produces the `<main>` proto for a resolved program. Prelude names
@@ -96,14 +100,19 @@ pub fn compile(
         ret_pos: res.core.pos,
         decls: &res.locals,
         named: Vec::new(),
+        discards: false,
     };
-    c.block(&res.core, false)?;
-    if !opts.keep_value
-        && let Some(last) = res.core.kids.last()
-        && !is_statement(last)
-    {
-        let pos = c.start_pos(last);
-        c.proto.emit(Op::Pop, 0, pos);
+    if opts.keep_value {
+        c.block(&res.core, false)?;
+    } else {
+        // The program's last expression is a statement like the others,
+        // and the program's value is nil.
+        c.stmts(&res.core)?;
+        let pos = match res.core.kids.last() {
+            Some(last) if is_statement(last) => last.pos,
+            Some(last) => c.start_pos(last),
+            None => res.core.pos,
+        };
         c.emit_const(Const::Nil, pos);
     }
     c.proto.emit(Op::Return, 0, res.core.pos);
@@ -308,8 +317,23 @@ impl Compiler<'_> {
     /// 블록이 문장으로 끝나면 nil). Only the last expression is in tail
     /// position.
     fn block(&mut self, n: &Node, tail: bool) -> Result<(), Diag> {
+        self.block_as(n, Some(tail))
+    }
+
+    /// Compiles `(do e…)` as statements, the last one too: nothing is
+    /// left on the stack (the body of an `if` statement, of a function
+    /// whose value is no one's).
+    fn stmts(&mut self, n: &Node) -> Result<(), Diag> {
+        self.block_as(n, None)
+    }
+
+    /// `block` when `value` says whether the block's value is in tail
+    /// position, `stmts` when it is `None`.
+    fn block_as(&mut self, n: &Node, value: Option<bool>) -> Result<(), Diag> {
         if n.kids.is_empty() {
-            self.emit_const(Const::Nil, n.pos);
+            if value.is_some() {
+                self.emit_const(Const::Nil, n.pos);
+            }
             return Ok(());
         }
         let last_i = n.kids.len() - 1;
@@ -324,10 +348,10 @@ impl Compiler<'_> {
             };
             if let Some(r) = stmt {
                 r?;
-                if last {
-                    self.emit_const(Const::Nil, k.pos);
-                } else {
+                if !last {
                     self.let_go(k);
+                } else if value.is_some() {
+                    self.emit_const(Const::Nil, k.pos);
                 }
                 continue;
             }
@@ -336,15 +360,51 @@ impl Compiler<'_> {
                 self.let_go(k);
                 continue;
             }
-            self.expr(k, tail && last)?;
-            if !last {
-                // A discarded Err is reported where the statement starts.
-                let pos = self.start_pos(k);
-                self.proto.emit(Op::Pop, 0, pos);
-                self.let_go(k);
+            match value {
+                Some(tail) if last => self.expr(k, tail)?,
+                _ => {
+                    self.discard(k)?;
+                    if !last {
+                        self.let_go(k);
+                    }
+                }
             }
         }
         Ok(())
+    }
+
+    /// Compiles expression `k` where its value is discarded (01: 버려지는
+    /// 자리), leaving nothing on the stack. The value of a block, an `if`
+    /// or a `match` is the value its taken branch ends in, so each end is
+    /// discarded where it stands: a discarded Err (E0606) is reported at
+    /// the expression that made it, in the middle of a block or at its
+    /// end (VM71). Any other expression is discarded where it starts.
+    fn discard(&mut self, k: &Node) -> Result<(), Diag> {
+        match k.head {
+            Head::Do => self.stmts(k),
+            Head::If | Head::Then => self.choice(k, None),
+            Head::Match => self.match_as(k, None),
+            // the `else` an `if` statement does not have
+            Head::Nil => Ok(()),
+            _ => {
+                self.expr(k, false)?;
+                // What ended the frame (`return e`) left no value (VM46).
+                if !self.proto.ends_closed() {
+                    let pos = self.start_pos(k);
+                    self.proto.emit(Op::Pop, 0, pos);
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// Compiles branch `n` of a choice: its value in tail position or
+    /// not (`Some`), or discarded (`None`).
+    pub(super) fn branch(&mut self, n: &Node, value: Option<bool>) -> Result<(), Diag> {
+        match value {
+            Some(tail) => self.expr(n, tail),
+            None => self.discard(n),
+        }
     }
 
     /// Ends statement `k` of a block: lets go of the locals nothing reads
@@ -526,7 +586,7 @@ impl Compiler<'_> {
                     return self.op(n, tail);
                 }
             }
-            Head::If | Head::Then => return self.if_expr(n, tail),
+            Head::If | Head::Then => return self.choice(n, Some(tail)),
             // An interpolation of literals is folded (VM31).
             Head::Concat => {
                 if let Some(c) = self.folds.get(&n.id) {
@@ -546,7 +606,7 @@ impl Compiler<'_> {
             | Head::Field => return self.collection(n),
             Head::Unwrap => return self.unwrap(n),
             Head::Coalesce => return self.coalesce(n, tail),
-            Head::Match => return self.match_expr(n, tail),
+            Head::Match => return self.match_as(n, Some(tail)),
             Head::Call => return self.call(n, tail),
             Head::Fn => {
                 let idx = self.function(n)?;
@@ -609,17 +669,26 @@ impl Compiler<'_> {
         self.clear(self.lives.closure.get(&n.id).cloned(), n.pos);
     }
 
-    /// Each branch lets go, as it starts, of what only the other reads
-    /// (VM19).
-    fn if_expr(&mut self, n: &Node, tail: bool) -> Result<(), Diag> {
+    /// An `if` or a `then … else` whose value is in tail position or not
+    /// (`Some`), or discarded (`None`). Each branch lets go, as it
+    /// starts, of what only the other reads (VM19).
+    fn choice(&mut self, n: &Node, value: Option<bool>) -> Result<(), Diag> {
         let mut to_else = Vec::new();
         self.cond(&n.kids[0], &mut to_else)?;
         self.enter(&n.kids[1]);
-        self.expr(&n.kids[1], tail)?;
-        let to_end = self.end_branch(tail, n.pos);
+        self.branch(&n.kids[1], value)?;
+        // A discarded `if` without `else` has no code to jump past,
+        // unless the missing side lets go of something.
+        let bare = value.is_none()
+            && n.kids[2].head == Head::Nil
+            && !self.lives.entry.contains_key(&n.kids[2].id);
+        let to_end = match bare {
+            true => None,
+            false => self.end_branch(value == Some(true), n.pos),
+        };
         self.patch_all(&to_else);
         self.enter(&n.kids[2]);
-        self.expr(&n.kids[2], tail)?;
+        self.branch(&n.kids[2], value)?;
         if let Some(j) = to_end {
             self.proto.patch(j, self.proto.code.len());
         }
@@ -627,20 +696,13 @@ impl Compiler<'_> {
     }
 
     /// A statement `if` without `else` (VM10 e): its value is discarded,
-    /// so the branch taken discards its own value and the other makes
-    /// none. The discard reports an Err where the statement starts, as a
-    /// statement's POP does.
+    /// so the branch taken discards its own value, each end where it
+    /// stands (`discard`), and the other makes none.
     fn if_stmt(&mut self, k: &Node) -> Result<(), Diag> {
         let mut to_end = Vec::new();
         self.cond(&k.kids[0], &mut to_end)?;
-        let pos = self.start_pos(k);
         self.enter(&k.kids[1]);
-        self.expr(&k.kids[1], false)?;
-        // A body that ends the frame (`if c: return e ;;`) leaves no
-        // value to drop (VM46).
-        if !self.proto.ends_closed() {
-            self.proto.emit(Op::Pop, 0, pos);
-        }
+        self.discard(&k.kids[1])?;
         self.patch_all(&to_end);
         Ok(())
     }
@@ -774,14 +836,32 @@ impl Compiler<'_> {
     /// The returns of `?` (VM10 f): UNWRAPTEST jumps to these after the
     /// function's own end, so its success path goes straight on. Each has
     /// its `?`'s place.
+    ///
+    /// Where nothing receives what the function returns (a `test`
+    /// block), the Err is discarded at its `?` (VM71).
     fn emit_stubs(&mut self) {
         for (at, pos) in std::mem::take(&mut self.stubs) {
             self.proto.patch(at, self.proto.code.len());
+            if self.discards {
+                self.proto.emit(Op::Pop, 0, pos);
+                self.emit_const(Const::Nil, pos);
+            }
             self.emit_return(pos);
         }
     }
 
+    /// `return e`. Where nothing receives what the function returns (a
+    /// `test` block), `e` is discarded at the `return` (VM71).
     fn return_expr(&mut self, n: &Node) -> Result<(), Diag> {
+        if self.discards {
+            self.expr(&n.kids[0], false)?;
+            if !self.proto.ends_closed() {
+                self.proto.emit(Op::Pop, 0, n.pos);
+                self.emit_const(Const::Nil, n.pos);
+                self.emit_return(n.pos);
+            }
+            return Ok(());
+        }
         let outer = std::mem::replace(&mut self.ret_pos, n.pos);
         self.expr(&n.kids[0], true)?;
         self.ret_pos = outer;
